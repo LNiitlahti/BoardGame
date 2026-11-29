@@ -464,7 +464,13 @@
       font-family: 'Quantico', sans-serif;
     }
     .modal-form-hint { font-size: 0.78rem; color: #9aa1ad; margin: 6px 0 18px; line-height: 1.5; }
-    .modal-form textarea, .modal-form input[type="number"] {
+    .code-status.shared {
+      background: rgba(200,179,126,0.12);
+      color: #c8b37e;
+      border: 1px solid rgba(200,179,126,0.3);
+    }
+    .modal-form input[type="text"] { margin-bottom: 0; }
+    .modal-form textarea, .modal-form input[type="number"], .modal-form input[type="text"] {
       width: 100%;
       background: rgba(10,11,16,0.6);
       border: 1px solid rgba(255,255,255,0.12);
@@ -475,7 +481,7 @@
       box-sizing: border-box;
     }
     .modal-form textarea { min-height: 140px; resize: vertical; font-family: 'Courier New', monospace; }
-    .modal-form textarea:focus, .modal-form input[type="number"]:focus {
+    .modal-form textarea:focus, .modal-form input[type="number"]:focus, .modal-form input[type="text"]:focus {
       outline: none; border-color: rgba(200,179,126,0.5);
     }
     .modal-form input[type="number"] { max-width: 100px; }
@@ -716,6 +722,33 @@
     </div>
   </div>
 
+  <!-- Shared Invite Link Modal -->
+  <div id="sharedLinkModal" class="custom-modal-overlay" onclick="closeSharedLinkModal(event)">
+    <div class="custom-modal" onclick="event.stopPropagation()" style="max-width: 520px;">
+      <h2>Shared Invite Link</h2>
+      <div class="modal-form">
+        <label class="modal-form-label" for="sharedLinkLabel">Label (optional)</label>
+        <input type="text" id="sharedLinkLabel" placeholder="e.g. Sota Jatkuu 3">
+        <p class="modal-form-hint">One link the whole group can register with — post it once in the group chat.</p>
+        <div class="modal-form-row">
+          <label class="modal-form-label" for="sharedLinkMaxUses" style="margin-bottom: 0; white-space: nowrap;">Max sign-ups:</label>
+          <input type="number" id="sharedLinkMaxUses" value="20" min="1" max="200">
+        </div>
+        <div class="modal-form-row">
+          <label class="modal-form-label" for="sharedLinkDays" style="margin-bottom: 0; white-space: nowrap;">Valid for (days):</label>
+          <input type="number" id="sharedLinkDays" value="7" min="1" max="60">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-stats" id="sharedLinkStatus"></div>
+        <div class="action-buttons">
+          <button class="btn-small btn-primary" id="sharedLinkSubmitBtn" onclick="submitSharedLink()">Create Link</button>
+          <button class="btn-small btn-secondary" onclick="closeSharedLinkModal()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="home-container">
     <!-- One-time notice banner (set by other pages via sessionStorage) -->
     <div id="homeNotice" class="home-notice" style="display: none;">
@@ -826,6 +859,7 @@
           <div class="action-buttons">
             <button class="btn-small btn-primary" onclick="generateReferralCode()">Generate Code</button>
             <button class="btn-small btn-primary" onclick="openBulkGenerateModal()">Bulk Generate</button>
+            <button class="btn-small btn-primary" onclick="openSharedLinkModal()">Shared Link</button>
             <button class="btn-small btn-secondary" onclick="viewReferralCodes()">View All</button>
           </div>
         </div>
@@ -1163,8 +1197,10 @@
 
       // Load referral code statistics
       const referralCodesSnapshot = await db.collection('referralCodes').get();
-      const totalCodes = referralCodesSnapshot.size;
-      const usedCodes = referralCodesSnapshot.docs.filter(doc => doc.data().used === true).length;
+      // Shared invite links are counted separately (they have no `used` flag).
+      const singleCodeDocs = referralCodesSnapshot.docs.filter(doc => doc.data().type !== 'shared');
+      const totalCodes = singleCodeDocs.length;
+      const usedCodes = singleCodeDocs.filter(doc => doc.data().used === true).length;
       const unusedCodes = totalCodes - usedCodes;
 
       document.getElementById('totalReferralCodes').textContent = totalCodes;
@@ -1715,6 +1751,39 @@
     // only pre-fill the intended recipient's name, so we reuse the existing `assignedName`
     // field for that — no new fields are introduced.
     async function createReferralCode(assignedName = null) {
+      return writeUniqueReferralCode(code => ({
+        code: code,
+        used: false,
+        createdAt: new Date().toISOString(),
+        createdBy: currentUser.uid,
+        assignedTo: null,
+        assignedEmail: null,
+        assignedAt: null,
+        assignedName: assignedName || null
+      }));
+    }
+
+    // Shared invite link: ONE code that up to `maxUses` players can register
+    // with until `expiresAt`. login.html bumps `useCount` by one per
+    // registration (firestore.rules' isSharedCodeClaim() enforces the limit
+    // and the expiry). expiresAt is a Firestore Timestamp so the rules can
+    // compare it against request.time.
+    async function createSharedReferralCode(label, maxUses, validDays) {
+      const expiresAt = new Date(Date.now() + validDays * 24 * 60 * 60 * 1000);
+      return writeUniqueReferralCode(code => ({
+        code: code,
+        type: 'shared',
+        label: label || null,
+        maxUses: maxUses,
+        useCount: 0,
+        expiresAt: firebase.firestore.Timestamp.fromDate(expiresAt),
+        createdAt: new Date().toISOString(),
+        createdBy: currentUser.uid
+      }));
+    }
+
+    // Picks a random unused 8-char code and writes buildDoc(code) to it.
+    async function writeUniqueReferralCode(buildDoc) {
       const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Excluding similar chars (0,O,1,I)
       const maxAttempts = 20;
 
@@ -1730,22 +1799,20 @@
           continue; // collision — try another random code
         }
 
-        // Create the referral code document
-        await db.collection('referralCodes').doc(code).set({
-          code: code,
-          used: false,
-          createdAt: new Date().toISOString(),
-          createdBy: currentUser.uid,
-          assignedTo: null,
-          assignedEmail: null,
-          assignedAt: null,
-          assignedName: assignedName || null
-        });
-
+        await db.collection('referralCodes').doc(code).set(buildDoc(code));
         return code;
       }
 
       throw new Error('Could not generate a unique referral code after multiple attempts.');
+    }
+
+    function sharedCodeExpiry(c) {
+      return c.expiresAt && typeof c.expiresAt.toDate === 'function' ? c.expiresAt.toDate() : null;
+    }
+
+    function isSharedCodeOpen(c) {
+      const expiry = sharedCodeExpiry(c);
+      return !!expiry && expiry > new Date() && (c.useCount || 0) < (c.maxUses || 0);
     }
 
     // Builds the shareable registration URL for a given code. Single source of truth
@@ -1874,6 +1941,92 @@
       }
     };
 
+    // ── Shared invite link ──
+    window.openSharedLinkModal = function() {
+      document.getElementById('sharedLinkLabel').value = '';
+      document.getElementById('sharedLinkMaxUses').value = '20';
+      document.getElementById('sharedLinkDays').value = '7';
+      document.getElementById('sharedLinkStatus').textContent = '';
+      const btn = document.getElementById('sharedLinkSubmitBtn');
+      btn.disabled = false;
+      btn.textContent = 'Create Link';
+      document.getElementById('sharedLinkModal').classList.add('active');
+    };
+
+    window.closeSharedLinkModal = function(event) {
+      if (!event || event.target.classList.contains('custom-modal-overlay')) {
+        document.getElementById('sharedLinkModal').classList.remove('active');
+      }
+    };
+
+    window.submitSharedLink = async function() {
+      const label = document.getElementById('sharedLinkLabel').value.trim();
+      const maxUses = parseInt(document.getElementById('sharedLinkMaxUses').value, 10);
+      const validDays = parseInt(document.getElementById('sharedLinkDays').value, 10);
+      const statusEl = document.getElementById('sharedLinkStatus');
+
+      if (!Number.isFinite(maxUses) || maxUses < 1 || maxUses > 200) {
+        statusEl.textContent = 'Max sign-ups must be between 1 and 200.';
+        return;
+      }
+      if (!Number.isFinite(validDays) || validDays < 1 || validDays > 60) {
+        statusEl.textContent = 'Valid days must be between 1 and 60.';
+        return;
+      }
+
+      const btn = document.getElementById('sharedLinkSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Creating...';
+      try {
+        const code = await createSharedReferralCode(label, maxUses, validDays);
+        const url = buildReferralUrl(code);
+        let copied = false;
+        if (navigator.clipboard) {
+          try {
+            await navigator.clipboard.writeText(url);
+            copied = true;
+          } catch (clipboardError) {
+            console.warn('[Home] Clipboard copy failed for shared link:', clipboardError);
+          }
+        }
+        errorHandler.showSuccess(
+          `Shared link created (${maxUses} sign-ups, ${validDays} days)` +
+          (copied ? ' — copied to clipboard!' : '.')
+        );
+        if (!copied) {
+          prompt('Copy this shared invite link:', url);
+        }
+        window.closeSharedLinkModal();
+        await loadGodData();
+        if (document.getElementById('referralCodesModal').classList.contains('active')) {
+          await viewReferralCodes();
+        }
+      } catch (error) {
+        console.error('[Home] Error creating shared link:', error);
+        statusEl.textContent = 'Could not create the link.';
+        errorHandler.handleFirebaseError(error, 'submitSharedLink');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Link';
+      }
+    };
+
+    // Closes a shared link early by moving its expiry to now.
+    window.closeSharedLink = async function(code) {
+      if (!confirm(`Close shared link ${code}? Nobody can register with it after this.`)) return;
+      try {
+        await db.collection('referralCodes').doc(code).update({
+          expiresAt: firebase.firestore.Timestamp.now()
+        });
+        errorHandler.showSuccess(`Shared link ${code} closed.`);
+        await loadGodData();
+        await viewReferralCodes();
+      } catch (error) {
+        console.error('[Home] Error closing shared link:', error);
+        errorHandler.handleFirebaseError(error, 'closeSharedLink');
+      }
+    };
+
     window.viewReferralCodes = async function() {
       try {
         const referralCodesSnapshot = await db.collection('referralCodes').get();
@@ -1892,7 +2045,12 @@
             createdAt: data.createdAt,
             assignedEmail: data.assignedEmail,
             assignedName: data.assignedName,
-            usedAt: data.usedAt  // Fixed: was assignedAt, now usedAt to match login.html
+            usedAt: data.usedAt,  // Fixed: was assignedAt, now usedAt to match login.html
+            type: data.type || 'single',
+            label: data.label,
+            maxUses: data.maxUses,
+            useCount: data.useCount,
+            expiresAt: data.expiresAt
           });
         });
 
@@ -1944,11 +2102,44 @@
     };
 
     // Show custom modal with referral codes
-    function showReferralCodesModal(codes) {
+    function showReferralCodesModal(allCodes) {
+      const sharedCodes = allCodes.filter(c => c.type === 'shared');
+      const codes = allCodes.filter(c => c.type !== 'shared');
       const unusedCodes = codes.filter(c => !c.used);
       const usedCodes = codes.filter(c => c.used);
 
       let html = '<div class="codes-grid">';
+
+      // Shared invite links section
+      if (sharedCodes.length > 0) {
+        html += '<div class="code-section">';
+        html += '<h3>Shared Invite Links</h3>';
+        sharedCodes.forEach(c => {
+          const open = isSharedCodeOpen(c);
+          const expiry = sharedCodeExpiry(c);
+          const expiryText = expiry ? expiry.toLocaleString([], { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Unknown';
+          const full = (c.useCount || 0) >= (c.maxUses || 0);
+          const statusText = open ? 'Open' : (full ? 'Full' : 'Closed');
+          const labelLine = c.label ? `<strong>${escapeHtml(c.label)}</strong><br>` : '';
+          html += `
+            <div class="code-item">
+              <div class="code-item-header">
+                <span class="code-value">${c.code}</span>
+                <span class="code-status ${open ? 'shared' : 'used'}">${statusText}</span>
+              </div>
+              <div class="code-details">
+                ${labelLine}${c.useCount || 0} / ${c.maxUses || 0} used · ${open ? 'expires' : 'ended'} ${expiryText}
+              </div>
+              ${open ? `
+              <div class="action-buttons" style="margin-top: 8px;">
+                <button class="btn-small btn-primary" onclick="copyReferralUrl('${c.code}')">Copy Link</button>
+                <button class="btn-small btn-secondary" onclick="closeSharedLink('${c.code}')">Close Link</button>
+              </div>` : ''}
+            </div>
+          `;
+        });
+        html += '</div>';
+      }
 
       // Available codes section
       if (unusedCodes.length > 0) {
@@ -2042,7 +2233,7 @@
     // prefixed with the assigned name when the code was pre-labeled). Reuses
     // buildReferralUrl() and the codes list already loaded by viewReferralCodes().
     window.copyAllUnusedUrls = async function() {
-      const unusedCodes = referralCodesCache.filter(c => !c.used);
+      const unusedCodes = referralCodesCache.filter(c => c.type !== 'shared' && !c.used);
 
       if (unusedCodes.length === 0) {
         errorHandler.showInfo('No available codes to copy.');
