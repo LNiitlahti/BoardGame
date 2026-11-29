@@ -54,8 +54,18 @@ async function main() {
     const headless = !!arg('headless', false);
     const port = Number(arg('port', 5531));
 
-    if (spawnSync('ffmpeg', ['-version']).status !== 0) die('ffmpeg not found on PATH');
+    const renderer = String(arg('renderer', board === '2' ? 'film' : 'css'));
+    if (renderer !== 'film' && renderer !== 'css') die('--renderer must be film or css');
+    if (renderer === 'film' && board !== '2') die('--renderer=film only exists for --board=2');
+    const stillsArg = arg('stills', false);
+    if (!stillsArg && spawnSync('ffmpeg', ['-version']).status !== 0) die('ffmpeg not found on PATH');
     fs.mkdirSync(outDir, { recursive: true });
+    if (renderer === 'film') {
+        if (!fs.existsSync(path.join(ROOT, 'node_modules/three/build/three.module.js'))) {
+            die('three is not installed: run `npm install three` in BoardGame/');
+        }
+        return renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, port, stillsArg });
+    }
 
     const clockSrc = fs.readFileSync(
         path.join(ROOT, 'full/scripts/cinematic/cine-virtual-clock.js'), 'utf8');
@@ -173,6 +183,116 @@ async function main() {
             nameWindows: info.nameWindows,
             renderedAt: new Date().toISOString(),
             sourceHash: sourceHash(ROOT)
+        };
+        fs.writeFileSync(path.join(outDir, 'cinematic-meta.json'), JSON.stringify(meta, null, 2));
+        console.log(`[render] done in ${Math.round((Date.now() - t0) / 1000)} s -> ${outDir}`);
+    } finally {
+        if (ffmpeg && ffmpeg.exitCode === null) ffmpeg.kill();
+        await browser.close();
+        server.close();
+    }
+}
+
+// --------------------------------------------------------------------------
+// WebGL "film" renderer (dev/cinematic-film/film.html). Every frame is a pure
+// function of song time, so there is no virtual clock: the page renders the
+// asked time (with in-page motion blur and supersampling) and we capture it.
+async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, port, stillsArg }) {
+    const ss = Math.max(1, Math.min(4, Math.round(Number(arg('ss', 2)) || 2)));
+    const server = await startServer(ROOT, port);
+    const browser = await puppeteer.launch({
+        headless,
+        channel: 'chrome',
+        defaultViewport: { width: W, height: H, deviceScaleFactor: 1 },
+        args: [`--window-size=${W},${H + 140}`, '--force-color-profile=srgb', '--hide-scrollbars',
+               '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--use-angle=d3d11',
+               '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+               '--disable-background-timer-throttling']
+    });
+    let ffmpeg = null;
+    try {
+        const page = await browser.newPage();
+        page.on('pageerror', e => console.error('[page error]', e.message));
+        page.on('console', m => { if (m.type() === 'error' || m.type() === 'warn') console.error(`[page ${m.type()}]`, m.text()); });
+        const url = `http://localhost:${port}/dev/cinematic-film/film.html?render=1&ss=${ss}`;
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        const t0wait = Date.now();
+        for (;;) {
+            const st = await page.evaluate(() => window.CINEMATIC && window.CINEMATIC.render);
+            if (st && st.error) die(`page failed: ${st.error}`);
+            if (st && st.armed) break;
+            if (Date.now() - t0wait > 120000) die('timed out waiting for the film page to load');
+            await sleep(200);
+        }
+        const info = await page.evaluate(() => window.CINEMATIC.render);
+        const cdp = await page.createCDPSession();
+        const renderAt = async (tMs, sub) => {
+            await page.evaluate((t, n) => { window.FILM.frame(t, n); }, tMs, sub);
+            const err = await page.evaluate(() => window.CINEMATIC.render.error);
+            if (err) die(`page error at ${(tMs / 1000).toFixed(2)} s: ${err}`);
+        };
+
+        if (stillsArg) {
+            const dir = path.join(outDir, 'stills');
+            fs.mkdirSync(dir, { recursive: true });
+            const times = String(stillsArg).split(',').map(Number).filter(Number.isFinite);
+            for (const t of times) {
+                await renderAt(t * 1000, blurN);
+                const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+                const f = path.join(dir, `still-${t.toFixed(2).padStart(7, '0')}.png`);
+                fs.writeFileSync(f, Buffer.from(data, 'base64'));
+                console.log(`[render] still ${t} s -> ${f}`);
+            }
+            return;
+        }
+
+        const fullS = info.durationMs / 1000;
+        const endS = Math.min(fullS, toArg !== null ? toArg : (previewS ? fromS + previewS : fullS));
+        if (!(endS > fromS)) die('--to must be after --from');
+        const lengthS = endS - fromS;
+        const partial = fromS > 0 || endS < fullS;
+        const totalFrames = Math.ceil(lengthS * FPS);
+        const mp4 = path.join(outDir, 'cinematic.mp4');
+        console.log(`[render] film, ${fromS}-${endS.toFixed(1)} s, ${totalFrames} frames, ` +
+            `${ss}x supersampling, ${blurN} motion-blur sub-frames -> ${mp4}`);
+
+        const vf = partial ? 'format=yuv420p'
+            : `fade=t=out:st=${(lengthS - FADE_S).toFixed(3)}:d=${FADE_S},format=yuv420p`;
+        ffmpeg = spawn('ffmpeg', [
+            '-y', '-loglevel', 'error',
+            '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
+            '-ss', fromS.toFixed(3), '-i', path.join(ROOT, 'full/audio/cinematic-music.mp3'),
+            '-map', '0:v', '-map', '1:a', '-t', lengthS.toFixed(3),
+            '-vf', vf,
+            '-c:v', 'libx264', '-preset', partial ? 'fast' : 'slow', '-crf', '17', '-tune', 'film',
+            '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k',
+            '-movflags', '+faststart', mp4
+        ], { stdio: ['pipe', 'inherit', 'inherit'] });
+        const ffmpegDone = new Promise((res, rej) => ffmpeg.on('close', c => c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`))));
+
+        const t0 = Date.now();
+        for (let f = 0; f < totalFrames; f++) {
+            await renderAt(fromS * 1000 + f * FRAME_MS, blurN);
+            const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 96, optimizeForSpeed: true });
+            if (!ffmpeg.stdin.write(Buffer.from(data, 'base64'))) {
+                await new Promise(r => ffmpeg.stdin.once('drain', r));
+            }
+            if (f % 60 === 0 || f === totalFrames - 1) {
+                const el = (Date.now() - t0) / 1000;
+                const eta = f > 0 ? (el / f) * (totalFrames - f) : 0;
+                process.stdout.write(`\r[render] frame ${f + 1}/${totalFrames}  ${(f / Math.max(el, 0.001)).toFixed(1)} fps  ETA ${Math.round(eta)} s   `);
+            }
+        }
+        ffmpeg.stdin.end();
+        await ffmpegDone;
+        process.stdout.write('\n');
+
+        const meta = {
+            version: 1, boardVersion: '2', durationMs: Math.round(lengthS * 1000),
+            fps: FPS, width: W, height: H, script: 'film', renderer: 'film',
+            motionBlur: blurN, supersample: ss, preview: partial,
+            fromMs: Math.round(fromS * 1000), nameWindows: info.nameWindows,
+            renderedAt: new Date().toISOString(), sourceHash: sourceHash(ROOT)
         };
         fs.writeFileSync(path.join(outDir, 'cinematic-meta.json'), JSON.stringify(meta, null, 2));
         console.log(`[render] done in ${Math.round((Date.now() - t0) / 1000)} s -> ${outDir}`);

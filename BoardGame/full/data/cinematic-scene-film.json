@@ -1,0 +1,912 @@
+{
+    "version": 1,
+    "_note": "WebGL 'film' cinematic of the 169-hex board (dev/cinematic-film/film.html, rendered by dev/tools/cinematic-render/render.js --renderer=film). Same story and act times as cinematic-scene-expansion.json. Act/drop times are ABSOLUTE song ms. Shot times `t` are SECONDS (easier to edit by ear); `snap: true` moves a cut onto the nearest drum beat within camera.snapMs. A shot lasts until the next shot. Pose: at = hex coord or [x,z] world, off = [dx,dz] offset, dist = camera distance, pitch = degrees above the board (90 = straight down), yaw = direction the camera sits in seen from the target (0 = +z), fov = vertical degrees, ty = target height, f = focus distance multiplier (focus pulls), ap = aperture multiplier (depth of field). Spec: docs/superpowers/specs/2026-11-29-film-cinematic-design.md.",
+    "acts": {
+        "void": 0,
+        "heartDrop": 33500,
+        "familiarDone": 79000,
+        "unrest": 138000,
+        "breath": 185000,
+        "break": 200800,
+        "settle": 267000,
+        "end": 287320
+    },
+    "drops": {
+        "heartFallMs": 1800,
+        "ring1FirstLandMs": 3200,
+        "ring1IntervalMs": 2400,
+        "ring1FallMs": 1200,
+        "cascadeGapMs": 1500,
+        "cascadeEndBeforeDoneMs": 3000,
+        "cascadeFallMs": 900,
+        "beatSnapMs": 350,
+        "heightUnits": 7,
+        "spinDegrees": 220
+    },
+    "eruption": {
+        "staggerMs": 1500,
+        "flightMs": 1100,
+        "ring7DelayMs": 180,
+        "nearAngleDeg": 90,
+        "startDepth": 2.2,
+        "arcHeight": 3.2,
+        "spinDegrees": 260,
+        "speedRamp": {
+            "slowMs": 1000,
+            "slowFactor": 0.34,
+            "catchMs": 2600
+        }
+    },
+    "nameWindows": [
+        {
+            "startMs": 79000,
+            "endMs": 185000
+        },
+        {
+            "startMs": 200800,
+            "endMs": 267000
+        }
+    ],
+    "camera": {
+        "snapMs": 400,
+        "shots": [
+            {
+                "name": "void-low",
+                "t": 0,
+                "ease": "sine",
+                "drift": 0.35,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 9,
+                        "pitch": 17,
+                        "yaw": 200,
+                        "fov": 32,
+                        "ap": 1.2
+                    },
+                    {
+                        "dist": 6.5,
+                        "pitch": 19,
+                        "yaw": 222
+                    }
+                ]
+            },
+            {
+                "name": "void-wide",
+                "t": 15,
+                "ease": "sine",
+                "drift": 0.25,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 24,
+                        "pitch": 34,
+                        "yaw": 140,
+                        "fov": 30,
+                        "ap": 0.8
+                    },
+                    {
+                        "dist": 16,
+                        "pitch": 40,
+                        "yaw": 165
+                    }
+                ]
+            },
+            {
+                "name": "heart-slam",
+                "t": 32.3,
+                "ease": "out",
+                "drift": 0.15,
+                "keys": [
+                    {
+                        "at": "q0r0",
+                        "ty": 0.25,
+                        "dist": 5.4,
+                        "pitch": 7,
+                        "yaw": 25,
+                        "fov": 38,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.5,
+                        "pitch": 9,
+                        "yaw": 36
+                    }
+                ]
+            },
+            {
+                "name": "ring1-medium",
+                "t": 37.6,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q0r0",
+                        "ty": 0,
+                        "dist": 10,
+                        "pitch": 34,
+                        "yaw": 70,
+                        "fov": 35,
+                        "ap": 1
+                    },
+                    {
+                        "dist": 9,
+                        "pitch": 36,
+                        "yaw": 105
+                    }
+                ]
+            },
+            {
+                "name": "ring1-low",
+                "t": 42.6,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q0r0",
+                        "off": [
+                            1.2,
+                            0.4
+                        ],
+                        "dist": 6,
+                        "pitch": 13,
+                        "yaw": 250,
+                        "ap": 1.3
+                    },
+                    {
+                        "dist": 5.6,
+                        "pitch": 15,
+                        "yaw": 226
+                    }
+                ]
+            },
+            {
+                "name": "ring1-high",
+                "t": 47.2,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q0r0",
+                        "dist": 12,
+                        "pitch": 52,
+                        "yaw": -10,
+                        "ap": 0.9
+                    },
+                    {
+                        "dist": 11,
+                        "pitch": 56,
+                        "yaw": 10
+                    }
+                ]
+            },
+            {
+                "name": "cascade-crane",
+                "t": 52,
+                "snap": true,
+                "ease": "inOut",
+                "drift": 0.2,
+                "keys": [
+                    {
+                        "at": "q0r0",
+                        "dist": 7,
+                        "pitch": 18,
+                        "yaw": 300,
+                        "fov": 36,
+                        "ap": 1.2
+                    },
+                    {
+                        "dist": 14,
+                        "pitch": 30,
+                        "yaw": 330,
+                        "ap": 1
+                    },
+                    {
+                        "dist": 24,
+                        "pitch": 44,
+                        "yaw": 360,
+                        "ap": 0.7
+                    },
+                    {
+                        "dist": 29,
+                        "pitch": 52,
+                        "yaw": 385,
+                        "ap": 0.5
+                    }
+                ]
+            },
+            {
+                "name": "heart-ignite",
+                "t": 79,
+                "snap": true,
+                "ease": "inOut",
+                "keys": [
+                    {
+                        "at": "q0r0",
+                        "dist": 5.5,
+                        "pitch": 62,
+                        "yaw": 20,
+                        "fov": 34,
+                        "ap": 1.2
+                    },
+                    {
+                        "dist": 8.5,
+                        "pitch": 38,
+                        "yaw": 62
+                    }
+                ]
+            },
+            {
+                "name": "hero-crystals",
+                "t": 93,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q-3r3",
+                        "dist": 4.6,
+                        "pitch": 24,
+                        "yaw": -60,
+                        "fov": 36,
+                        "ap": 1.6
+                    },
+                    {
+                        "at": "q-2r1",
+                        "dist": 4.2,
+                        "pitch": 27,
+                        "yaw": -84
+                    }
+                ]
+            },
+            {
+                "name": "hero-river",
+                "t": 107,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q2r-3",
+                        "dist": 4.8,
+                        "pitch": 30,
+                        "yaw": 200,
+                        "ap": 1.6
+                    },
+                    {
+                        "at": "q3r-4",
+                        "dist": 4.3,
+                        "pitch": 27,
+                        "yaw": 168
+                    }
+                ]
+            },
+            {
+                "name": "hero-amethyst",
+                "t": 121,
+                "snap": true,
+                "ease": "inOut",
+                "keys": [
+                    {
+                        "at": "q0r-3",
+                        "dist": 4.4,
+                        "pitch": 26,
+                        "yaw": 20,
+                        "ap": 1.7
+                    },
+                    {
+                        "at": "q-1r-4",
+                        "dist": 4.2,
+                        "pitch": 28,
+                        "yaw": -8
+                    },
+                    {
+                        "at": "q0r-2",
+                        "dist": 12,
+                        "pitch": 46,
+                        "yaw": -24,
+                        "ap": 1
+                    }
+                ]
+            },
+            {
+                "name": "unrest-orbit",
+                "t": 138,
+                "snap": true,
+                "ease": "sine",
+                "drift": 0.35,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 26,
+                        "pitch": 38,
+                        "yaw": -30,
+                        "fov": 32,
+                        "ap": 0.6
+                    },
+                    {
+                        "dist": 23,
+                        "pitch": 40,
+                        "yaw": 28
+                    }
+                ]
+            },
+            {
+                "name": "rim-crack",
+                "t": 150,
+                "snap": true,
+                "ease": "sine",
+                "drift": 0.5,
+                "keys": [
+                    {
+                        "at": "q5r0",
+                        "off": [
+                            0.4,
+                            0.7
+                        ],
+                        "dist": 3.6,
+                        "pitch": 20,
+                        "yaw": 44,
+                        "fov": 36,
+                        "f": 0.72,
+                        "ap": 1.9
+                    },
+                    {
+                        "dist": 3.2,
+                        "pitch": 17,
+                        "yaw": 22,
+                        "f": 1
+                    }
+                ]
+            },
+            {
+                "name": "rim-dust",
+                "t": 162,
+                "snap": true,
+                "ease": "sine",
+                "drift": 0.6,
+                "keys": [
+                    {
+                        "at": "q-5r2",
+                        "dist": 5.2,
+                        "pitch": 10,
+                        "yaw": -60,
+                        "fov": 38,
+                        "ap": 1.5
+                    },
+                    {
+                        "at": "q-5r3",
+                        "dist": 5,
+                        "pitch": 11,
+                        "yaw": -76
+                    }
+                ]
+            },
+            {
+                "name": "tremble-high",
+                "t": 174,
+                "snap": true,
+                "ease": "sine",
+                "drift": 0.8,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 21,
+                        "pitch": 62,
+                        "yaw": 0,
+                        "fov": 33,
+                        "ap": 0.6
+                    },
+                    {
+                        "dist": 18,
+                        "pitch": 66,
+                        "yaw": 14
+                    }
+                ]
+            },
+            {
+                "name": "breath-push",
+                "t": 185,
+                "ease": "sine",
+                "drift": 0.04,
+                "keys": [
+                    {
+                        "at": "q0r5",
+                        "off": [
+                            -0.43,
+                            0.75
+                        ],
+                        "dist": 11,
+                        "pitch": 26,
+                        "yaw": -30,
+                        "fov": 32,
+                        "ap": 1.3
+                    },
+                    {
+                        "dist": 2.5,
+                        "pitch": 14,
+                        "yaw": -30,
+                        "ap": 2.6
+                    }
+                ]
+            },
+            {
+                "name": "break-rocket",
+                "t": 200.8,
+                "continue": true,
+                "ease": "outExpo",
+                "drift": 0.1,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 36,
+                        "pitch": 48,
+                        "yaw": -10,
+                        "fov": 36,
+                        "ap": 0.5
+                    }
+                ]
+            },
+            {
+                "name": "new-world",
+                "t": 207,
+                "continue": true,
+                "ease": "sine",
+                "drift": 0.2,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 33,
+                        "pitch": 42,
+                        "yaw": 30,
+                        "fov": 34
+                    },
+                    {
+                        "dist": 30,
+                        "pitch": 40,
+                        "yaw": 58
+                    }
+                ]
+            },
+            {
+                "name": "corner-q0r7",
+                "t": 225,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q0r7",
+                        "dist": 5.4,
+                        "pitch": 24,
+                        "yaw": -12,
+                        "fov": 36,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.7,
+                        "pitch": 21,
+                        "yaw": -48
+                    }
+                ]
+            },
+            {
+                "name": "corner-q-7r7",
+                "t": 231,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q-7r7",
+                        "dist": 5.4,
+                        "pitch": 24,
+                        "yaw": -72,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.7,
+                        "pitch": 21,
+                        "yaw": -108
+                    }
+                ]
+            },
+            {
+                "name": "corner-q-7r0",
+                "t": 237,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q-7r0",
+                        "dist": 5.4,
+                        "pitch": 24,
+                        "yaw": -132,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.7,
+                        "pitch": 21,
+                        "yaw": -168
+                    }
+                ]
+            },
+            {
+                "name": "corner-q0r-7",
+                "t": 243,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q0r-7",
+                        "dist": 5.4,
+                        "pitch": 24,
+                        "yaw": 168,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.7,
+                        "pitch": 21,
+                        "yaw": 132
+                    }
+                ]
+            },
+            {
+                "name": "corner-q7r-7",
+                "t": 249,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q7r-7",
+                        "dist": 5.4,
+                        "pitch": 24,
+                        "yaw": 108,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.7,
+                        "pitch": 21,
+                        "yaw": 72
+                    }
+                ]
+            },
+            {
+                "name": "corner-q7r0",
+                "t": 255,
+                "snap": true,
+                "ease": "sine",
+                "keys": [
+                    {
+                        "at": "q7r0",
+                        "dist": 5.4,
+                        "pitch": 24,
+                        "yaw": 48,
+                        "ap": 1.5
+                    },
+                    {
+                        "dist": 4.7,
+                        "pitch": 21,
+                        "yaw": 12
+                    }
+                ]
+            },
+            {
+                "name": "the-middle",
+                "t": 261,
+                "snap": true,
+                "ease": "inOutCubic",
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 17,
+                        "pitch": 58,
+                        "yaw": 40,
+                        "fov": 34,
+                        "ap": 0.8
+                    },
+                    {
+                        "at": "q0r0",
+                        "dist": 5,
+                        "pitch": 32,
+                        "yaw": 0,
+                        "ap": 1.4
+                    }
+                ]
+            },
+            {
+                "name": "settle",
+                "t": 267,
+                "continue": true,
+                "ease": "inOut",
+                "drift": 0.05,
+                "keys": [
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 20,
+                        "pitch": 62,
+                        "yaw": 0,
+                        "fov": 35,
+                        "ap": 0.6
+                    },
+                    {
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 38,
+                        "pitch": 89.5,
+                        "yaw": 0,
+                        "ap": 0
+                    }
+                ]
+            }
+        ]
+    },
+    "look": [
+        {
+            "t": 0,
+            "key": 0,
+            "hemi": 0.04,
+            "rim": 0,
+            "fog": 0.05,
+            "exposure": 0.9,
+            "bloom": 0.9,
+            "warmth": -0.35,
+            "bars": 1
+        },
+        {
+            "t": 30,
+            "key": 0.2,
+            "hemi": 0.06,
+            "rim": 0.1,
+            "fog": 0.045,
+            "exposure": 0.92,
+            "bloom": 0.9,
+            "warmth": -0.3,
+            "bars": 1
+        },
+        {
+            "t": 33.5,
+            "key": 1.3,
+            "hemi": 0.25,
+            "rim": 0.5,
+            "fog": 0.03,
+            "exposure": 1.0,
+            "bloom": 0.8,
+            "warmth": -0.1,
+            "bars": 1
+        },
+        {
+            "t": 79,
+            "key": 2.2,
+            "hemi": 0.4,
+            "rim": 0.9,
+            "fog": 0.02,
+            "exposure": 1.05,
+            "bloom": 0.75,
+            "warmth": 0.2,
+            "bars": 1
+        },
+        {
+            "t": 138,
+            "key": 1.8,
+            "hemi": 0.33,
+            "rim": 0.8,
+            "fog": 0.022,
+            "exposure": 1.0,
+            "bloom": 0.8,
+            "warmth": 0,
+            "bars": 1
+        },
+        {
+            "t": 185,
+            "key": 0.7,
+            "hemi": 0.15,
+            "rim": 0.4,
+            "fog": 0.03,
+            "exposure": 0.92,
+            "bloom": 0.95,
+            "warmth": -0.4,
+            "bars": 1
+        },
+        {
+            "t": 200.6,
+            "key": 0.6,
+            "hemi": 0.12,
+            "rim": 0.4,
+            "fog": 0.03,
+            "exposure": 0.92,
+            "bloom": 0.95,
+            "warmth": -0.4,
+            "bars": 1
+        },
+        {
+            "t": 201.5,
+            "key": 2.6,
+            "hemi": 0.45,
+            "rim": 1.1,
+            "fog": 0.015,
+            "exposure": 1.1,
+            "bloom": 0.85,
+            "warmth": 0.25,
+            "bars": 1
+        },
+        {
+            "t": 267,
+            "key": 2.3,
+            "hemi": 0.42,
+            "rim": 1.0,
+            "fog": 0.015,
+            "exposure": 1.05,
+            "bloom": 0.75,
+            "warmth": 0.15,
+            "bars": 1
+        },
+        {
+            "t": 276,
+            "key": 2.0,
+            "hemi": 0.5,
+            "rim": 0.7,
+            "fog": 0.01,
+            "exposure": 1.0,
+            "bloom": 0.6,
+            "warmth": 0,
+            "bars": 1
+        },
+        {
+            "t": 283,
+            "key": 2.0,
+            "hemi": 0.55,
+            "rim": 0.6,
+            "fog": 0.008,
+            "exposure": 1.0,
+            "bloom": 0.55,
+            "warmth": 0,
+            "bars": 0
+        }
+    ],
+    "board": {
+        "thickness": 0.16,
+        "bevel": 0.03,
+        "gap": 0.015,
+        "sideTint": 0.6,
+        "roughness": 0.82
+    },
+    "fx": {
+        "heartColor": [
+            0.35,
+            0.8,
+            1.0
+        ],
+        "sideHeartColor": [
+            1.0,
+            0.55,
+            0.2
+        ],
+        "heartLight": 2.6,
+        "sideHeartLight": 2.4,
+        "voidGlowMax": 1.0,
+        "crackColor": [
+            1.0,
+            0.45,
+            0.12
+        ],
+        "crackBrightnessUnrest": 0.6,
+        "crackBrightnessBreath": 1.6,
+        "tremorMax": 0.06,
+        "tremorRing4Factor": 0.4,
+        "shockwaveMs": 2000,
+        "breakFlashMs": 900,
+        "beatDecayMs": 260,
+        "waveRingDelayMs": 55,
+        "landFlashMs": 500,
+        "dustPerLanding": 26,
+        "shake": {
+            "impact": {
+                "durationMs": 380,
+                "pos": 0.06,
+                "rot": 0.6
+            },
+            "break": {
+                "durationMs": 1700,
+                "pos": 0.35,
+                "rot": 2.4
+            }
+        },
+        "materials": {
+            "lava": {
+                "color": [
+                    1.0,
+                    0.38,
+                    0.08
+                ],
+                "base": 0.55,
+                "pulse": 0.35,
+                "periodMs": 2600,
+                "embers": 10
+            },
+            "water": {
+                "color": [
+                    0.25,
+                    0.75,
+                    1.0
+                ],
+                "base": 0.12,
+                "pulse": 0.14,
+                "periodMs": 4000,
+                "embers": 0
+            },
+            "magic": {
+                "color": [
+                    0.6,
+                    0.45,
+                    1.0
+                ],
+                "base": 0.18,
+                "pulse": 0.22,
+                "periodMs": 2200,
+                "embers": 4
+            },
+            "dust": {
+                "color": [
+                    1.0,
+                    0.9,
+                    0.75
+                ],
+                "base": 0,
+                "pulse": 0,
+                "periodMs": 6000,
+                "embers": 0
+            }
+        }
+    },
+    "atmosphere": {
+        "fogColor": [
+            0.02,
+            0.025,
+            0.04
+        ],
+        "fogSheets": 7,
+        "motes": 420,
+        "shafts": 5,
+        "cloudSpeed": [
+            0.012,
+            0.006
+        ]
+    },
+    "post": {
+        "ss": 2,
+        "dofFocusScale": 1,
+        "aperture": 0.0007,
+        "maxBlur": 0.008,
+        "bloomRadius": 0.55,
+        "bloomThreshold": 0.82,
+        "grain": 0.045,
+        "vignette": 0.42,
+        "barsAspect": 2.39,
+        "contrast": 1.06,
+        "saturation": 1.06,
+        "flareStrength": 1.0
+    }
+}

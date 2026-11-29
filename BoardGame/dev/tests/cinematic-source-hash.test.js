@@ -25,7 +25,9 @@ test('sourceFiles lists real inputs from the repo', () => {
         'full/audio/cinematic-music.mp3',
         'shared/data/hex-materials.json',
         'shared/scripts/board-layouts.js',
-        'full/scripts/cinematic/cinematic-controller.js'
+        'full/scripts/cinematic/cinematic-controller.js',
+        'full/data/cinematic-scene-film.json',
+        'dev/cinematic-film/film-main.js'
     ]) assert.ok(files.includes(must), `missing ${must}`);
     assert.ok(files.some(f => f.startsWith('shared/images/hexes/coords/')), 'legacy tile art missing');
     assert.ok(files.some(f => f.startsWith('shared/images/hexes/v2/')), 'v2 tile art missing');
