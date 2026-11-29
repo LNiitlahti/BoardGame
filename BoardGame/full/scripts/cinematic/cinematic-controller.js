@@ -596,8 +596,8 @@
         state.camera = new window.CineCamera(scene, rig);
         state.camera.applyPose(state.config.camera.dramatic);
 
-        // Glow follows the tile art each hex shows (mirrored outer rings on
-        // Version 2), so the layout must be set before tiles read materials.
+        // Each board version has its own art and so its own glow map; the
+        // layout must be set before tiles read materials.
         const cineBoard = window.CineView.getBoardModule();
         if (cineBoard && cineBoard.layout) state.materials.setLayout(cineBoard.layout);
 

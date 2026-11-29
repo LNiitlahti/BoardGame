@@ -27,6 +27,7 @@ test('sourceFiles lists real inputs from the repo', () => {
         'shared/scripts/board-layouts.js',
         'full/scripts/cinematic/cinematic-controller.js'
     ]) assert.ok(files.includes(must), `missing ${must}`);
-    assert.ok(files.some(f => f.startsWith('shared/images/hexes/coords/')), 'tile art missing');
+    assert.ok(files.some(f => f.startsWith('shared/images/hexes/coords/')), 'legacy tile art missing');
+    assert.ok(files.some(f => f.startsWith('shared/images/hexes/v2/')), 'v2 tile art missing');
     assert.ok(files.every(f => fs.existsSync(path.join(root, f))));
 });

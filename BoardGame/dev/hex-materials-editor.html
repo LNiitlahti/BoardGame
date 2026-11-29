@@ -82,7 +82,14 @@
 <body>
     <div class="panel" id="panel">
         <h2>Hex Materials Editor</h2>
-        <p class="hint">Pick a material, then click hexes to paint them. Loads any existing assignments from hex-materials.json on start.</p>
+        <p class="hint">Pick a material, then click hexes to paint them. Loads any existing assignments from hex-materials.json on start.
+            Each board has its own map (its own art); the copied JSON holds both.</p>
+        <p class="hint">Board:
+            <select id="boardSelect">
+                <option value="2">Version 2 (169)</option>
+                <option value="1">Legacy (91)</option>
+            </select>
+        </p>
 
         <div class="palette" id="palette">
             <div class="swatch" data-material="lava"><div class="dot"></div>Lava / Fire<span class="count">0</span></div>
@@ -113,26 +120,27 @@
     <script>
         const MATERIALS = ['lava', 'water', 'magic', 'dust'];
 
-        const boardModule = new BoardModule(1.5);
+        // ?board=1 opens Legacy; default is Version 2.
+        const params = new URLSearchParams(location.search);
+        const layout = BoardLayouts.get(params.get('board') === '1' ? 1 : 2);
+        document.getElementById('boardSelect').value = String(layout.version);
+        document.getElementById('boardSelect').addEventListener('change', e => {
+            params.set('board', e.target.value);
+            location.search = params.toString(); // unsaved edits: copy the JSON first
+        });
+
+        const boardModule = new BoardModule(1.5, layout);
         const renderer = new BoardRenderer(document.getElementById('hexBoard'), boardModule, {
             responsive: true, showHeartImages: true, hexScale: 1.5
         });
         renderer.render({}); // no team/room data needed for material tagging
         document.body.classList.add('effect-hex-images');
 
-        // Terrain images use the same per-coordinate CSS-injection approach
-        // as cinematic-test.html/view.html.
+        // Terrain images: the same CSS the live pages use for this board.
         (function applyHexImages() {
             const styleEl = document.createElement('style');
-            const hexCoords = boardModule.generateHexCoordinates();
-            let css = '';
-            hexCoords.forEach(([q, r]) => {
-                const coord = `q${q}r${r}`;
-                css += `body.effect-hex-images .board-hex[data-coord="${coord}"]::before {
-                    background-image: url('../shared/images/hexes/coords/${coord}.png');
-                }\n`;
-            });
-            styleEl.textContent = css;
+            styleEl.id = 'hex-images-dynamic-css';
+            styleEl.textContent = BoardLayouts.hexImagesCss(layout, window.BOARDGAME_BASE);
             document.head.appendChild(styleEl);
         })();
 
@@ -144,13 +152,16 @@
             hex.appendChild(ring);
         });
 
-        let doc = { version: 1, default: 'dust', materials: {} };
+        // Whole file: { version, default, boards: { legacy: {...}, v2: {...} } }.
+        // This page edits doc.boards[layout.name] and copies the whole doc.
+        let doc = { version: 2, default: 'dust', boards: {} };
+        const map = () => (doc.boards[layout.name] = doc.boards[layout.name] || {});
         let activeMaterial = 'lava';
 
         function applyAssignments() {
             document.querySelectorAll('.board-hex').forEach(hex => {
                 const coord = hex.dataset.coord;
-                const material = doc.materials[coord];
+                const material = map()[coord];
                 if (material) {
                     hex.dataset.material = material;
                 } else {
@@ -163,8 +174,8 @@
         function updateCounts() {
             const counts = { lava: 0, water: 0, magic: 0, dust: 0 };
             let assignedTotal = 0;
-            for (const coord in doc.materials) {
-                const m = doc.materials[coord];
+            for (const coord in map()) {
+                const m = map()[coord];
                 if (counts[m] !== undefined) { counts[m]++; assignedTotal++; }
             }
             for (const m of MATERIALS) {
@@ -181,7 +192,7 @@
                 const res = await fetch('../shared/data/hex-materials.json');
                 if (res.ok) {
                     const loaded = await res.json();
-                    if (loaded && typeof loaded === 'object' && loaded.materials) doc = loaded;
+                    if (loaded && typeof loaded === 'object' && loaded.boards) doc = loaded;
                 }
             } catch (e) {
                 console.warn('Could not load existing hex-materials.json, starting empty:', e);
@@ -203,16 +214,16 @@
             if (!hex) return;
             const coord = hex.dataset.coord;
             if (activeMaterial === '__clear') {
-                delete doc.materials[coord];
+                delete map()[coord];
             } else {
-                doc.materials[coord] = activeMaterial;
+                map()[coord] = activeMaterial;
             }
             applyAssignments();
         });
 
         document.getElementById('btnResetAll').addEventListener('click', () => {
-            if (!confirm('Clear ALL material assignments? This cannot be undone (unless you already copied the JSON).')) return;
-            doc.materials = {};
+            if (!confirm(`Clear ALL material assignments of this board (${layout.name})? This cannot be undone (unless you already copied the JSON).`)) return;
+            doc.boards[layout.name] = {};
             applyAssignments();
         });
 
