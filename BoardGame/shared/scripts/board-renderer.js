@@ -452,15 +452,10 @@ class BoardRenderer {
 
             let labelText = `q${q}r${r}`;
 
-            // Add special markers
-            if (hexType === 'mountain-heart') {
-                labelText = `❤️❤️\n${labelText}`;
+            // Hearts get the light-on-dark label style. No symbol markers:
+            // the tile art and heart overlays already show what a hex is.
+            if (hexType === 'mountain-heart' || hexType === 'side-heart') {
                 label.classList.add('heart');
-            } else if (hexType === 'side-heart') {
-                labelText = `❤️\n${labelText}`;
-                label.classList.add('heart');
-            } else if (hexType === 'starting-location') {
-                labelText = `⭐\n${labelText}`;
             }
 
             label.innerHTML = labelText.replace(/\n/g, '<br>');

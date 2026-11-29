@@ -404,13 +404,13 @@
         /*
          * ── Real board hexes ───────────────────────────────────────────
          * These are the actual tiles from the board, not swatches: the same
-         * sliced artwork (shared/images/hexes/coords/), the same clip-path,
+         * sliced Version 2 artwork (shared/images/hexes/v2/), the same clip-path,
          * bevel and heart overlays that board-renderer.js draws.
          *
          * Geometry is copied from board-renderer.js: a 66x58 flat-top hex
          * whose board container is rotated 30deg, with heart images
          * counter-rotated -30deg so they sit upright. The tile art is
-         * pre-rotated in the PNGs, so it must rotate WITH the hex — do not
+         * pre-rotated in the tile images, so it must rotate WITH the hex — do not
          * "fix" that or every tile ends up 30deg off from the live board.
          */
         .hex-indicator {
@@ -485,18 +485,6 @@
 
         .rb-hex-icon.mountain { width: 72px; height: 72px; }
         .rb-hex-icon.side     { width: 60px; height: 60px; }
-
-        /* Starting-location star, matching the ⭐ the renderer labels it with */
-        .rb-hex-star {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%) rotate(-30deg);
-            font-size: 26px;
-            line-height: 1;
-            pointer-events: none;
-            filter: drop-shadow(0 0 3px rgba(0,0,0,0.9));
-        }
 
         /* Room hexes: the dashed black/white "marching ants" outline from
            .room-border in admin.css, same 66x58 viewBox polygon. */
@@ -1099,27 +1087,27 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q0r0.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Mountain Heart</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q0r0.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Mountain Heart</span></td>
                             <td>1</td>
                             <td><strong>+2 points every round</strong> to whoever holds it</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-4r2.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Side Hearts</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-6r3.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Side Hearts</span></td>
                             <td>6</td>
                             <td><strong>+1 point every round</strong> each, to whoever holds it</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Starting location hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q0r-5.png)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-star" aria-hidden="true">⭐</span></span></span> Starting Locations</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Starting location hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q0r-7.webp)"></span><span class="rb-hex-bevel"></span></span></span> Starting Locations</span></td>
                             <td>6</td>
                             <td>Your <strong>first tile</strong> must go on one of these</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Room hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q1r-2.png)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-room" aria-hidden="true"></span></span></span> Rooms</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Room hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q1r-2.webp)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-room" aria-hidden="true"></span></span></span> Rooms</span></td>
                             <td>varies</td>
                             <td><strong>Draw 1 spell card</strong> when you place a tile here</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Normal hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-3r0.png)"></span><span class="rb-hex-bevel"></span></span></span> Normal Hexes</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Normal hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-3r0.webp)"></span><span class="rb-hex-bevel"></span></span></span> Normal Hexes</span></td>
                             <td>the rest</td>
                             <td>No effect — but they connect your territory</td>
                         </tr>
@@ -1418,11 +1406,11 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-4r2.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Side Heart (six of them)</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-6r3.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Side Heart (six of them)</span></td>
                             <td><strong>+1 per match held through</strong>, each — +2 in a normal two-match round</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q0r0.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Mountain Heart</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q0r0.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Mountain Heart</span></td>
                             <td><strong>+2 per match held through</strong> — +4 in a normal two-match round</td>
                         </tr>
                     </tbody>
@@ -1576,15 +1564,15 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Room hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q1r-2.png)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-room" aria-hidden="true"></span></span></span> Room</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Room hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q1r-2.webp)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-room" aria-hidden="true"></span></span></span> Room</span></td>
                             <td><strong>Draw 1 spell card</strong></td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-4r2.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Unclaimed Side Heart</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-6r3.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Unclaimed Side Heart</span></td>
                             <td><strong>Take control</strong> + <strong>draw 1 spell card</strong> — it starts paying +1/round</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q0r0.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Unclaimed Mountain Heart</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q0r0.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Unclaimed Mountain Heart</span></td>
                             <td><strong>Take control</strong> — it starts paying +2/round</td>
                         </tr>
                         <tr>
@@ -1592,7 +1580,7 @@
                             <td>Lets you open a <strong>challenge</strong> for it (see <a href="#challenge">§7</a>)</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Normal hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-3r0.png)"></span><span class="rb-hex-bevel"></span></span></span> Normal hex</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Normal hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-3r0.webp)"></span><span class="rb-hex-bevel"></span></span></span> Normal hex</span></td>
                             <td>Nothing directly — but it's a step toward something that isn't nothing</td>
                         </tr>
                     </tbody>
@@ -2331,23 +2319,23 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q0r0.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Mountain Heart</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Mountain Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q0r0.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon mountain" src="shared/images/hexes/mountain_heart_v3.png" alt=""></span></span> Mountain Heart</span></td>
                             <td>+2 per match held through</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-4r2.png)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Side Heart</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Side Heart hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-6r3.webp)"></span><span class="rb-hex-bevel"></span><img class="rb-hex-icon side" src="shared/images/hexes/side_heart_v3.png" alt=""></span></span> Side Heart</span></td>
                             <td>+1 per match held through</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Room hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q1r-2.png)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-room" aria-hidden="true"></span></span></span> Room</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Room hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q1r-2.webp)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-room" aria-hidden="true"></span></span></span> Room</span></td>
                             <td>Draw a spell card</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Starting location hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q0r-5.png)"></span><span class="rb-hex-bevel"></span><span class="rb-hex-star" aria-hidden="true">⭐</span></span></span> Starting Location</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Starting location hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q0r-7.webp)"></span><span class="rb-hex-bevel"></span></span></span> Starting Location</span></td>
                             <td>Where your first tile must go</td>
                         </tr>
                         <tr>
-                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Normal hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/coords/q-3r0.png)"></span><span class="rb-hex-bevel"></span></span></span> Normal</span></td>
+                            <td><span class="hex-indicator"><span class="rb-hex-wrap" role="img" aria-label="Normal hex"><span class="rb-hex"><span class="rb-hex-art" style="background-image:url(shared/images/hexes/v2/q-3r0.webp)"></span><span class="rb-hex-bevel"></span></span></span> Normal</span></td>
                             <td>No effect</td>
                         </tr>
                     </tbody>

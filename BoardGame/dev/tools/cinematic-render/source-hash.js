@@ -20,7 +20,8 @@ function sourceFiles(root) {
         'shared/data/hex-materials.json',
         'shared/scripts/board-layouts.js',
         ...listDir(root, 'full/scripts/cinematic', f => f.endsWith('.js')),
-        ...listDir(root, 'shared/images/hexes/coords', f => f.endsWith('.png'))
+        ...listDir(root, 'shared/images/hexes/coords', f => f.endsWith('.png')),
+        ...listDir(root, 'shared/images/hexes/v2', f => f.endsWith('.webp'))
     ].filter(f => fs.existsSync(path.join(root, f))).sort();
 }
 
