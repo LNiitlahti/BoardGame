@@ -403,13 +403,25 @@
       isRegistering = true;
 
       let userId;
+      let isSharedCode = false;
 
       // Check if referral code exists and is unused
       db.collection("referralCodes").doc(code).get().then(doc => {
         if (!doc.exists) {
           throw new Error('Invalid referral code');
         }
-        if (doc.data().used) {
+        const codeData = doc.data();
+        if (codeData.type === 'shared') {
+          // Shared invite link: many players, until it expires or fills up.
+          isSharedCode = true;
+          const expiresAt = codeData.expiresAt && codeData.expiresAt.toDate ? codeData.expiresAt.toDate() : null;
+          if (!expiresAt || expiresAt <= new Date()) {
+            throw new Error('This invite link has expired');
+          }
+          if ((codeData.useCount || 0) >= (codeData.maxUses || 0)) {
+            throw new Error('This invite link is full');
+          }
+        } else if (codeData.used) {
           throw new Error('This referral code has already been used');
         }
 
@@ -447,6 +459,17 @@
         });
       })
       .then(() => {
+        if (isSharedCode) {
+          // Count this sign-up. increment() is atomic, so two players
+          // registering at the same moment both get counted. The account
+          // already exists at this point, so a failed count (e.g. the link
+          // filled up in the last second) must not fail the registration.
+          return db.collection("referralCodes").doc(code).update({
+            useCount: firebase.firestore.FieldValue.increment(1)
+          }).catch(countError => {
+            console.warn('Shared invite link use was not counted:', countError);
+          });
+        }
         // Mark referral code as used
         return db.collection("referralCodes").doc(code).set({
           used: true,
