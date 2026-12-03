@@ -71,3 +71,8 @@ LORE.md
 
 # Claude Design sync bundle (upload artifact; .design-sync/ stays tracked)
 ds-bundle/
+
+# Firebase emulator logs (test loop)
+firestore-debug.log
+ui-debug.log
+functions-debug.log

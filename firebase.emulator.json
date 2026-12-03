@@ -1,0 +1,21 @@
+{
+  "_comment": "Local Emulator Suite config for the test loop ONLY. Used via `firebase --config firebase.emulator.json --project demo-boardgame emulators:...`. Kept separate from firebase.json on purpose so no deploy command can ever pick up these permissive rules.",
+  "firestore": {
+    "rules": "BoardGame/dev/tests/emulator/firestore.emulator.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": ["node_modules", ".git", "test", "*.local"]
+    }
+  ],
+  "emulators": {
+    "auth": { "port": 9099 },
+    "firestore": { "port": 8089 },
+    "functions": { "port": 5001 },
+    "ui": { "enabled": true, "port": 4000 },
+    "hub": { "port": 4400 },
+    "singleProjectMode": true
+  }
+}

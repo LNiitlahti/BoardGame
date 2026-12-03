@@ -1,0 +1,11 @@
+rules_version = '2';
+// EMULATOR-ONLY permissive rules. Never deploy.
+// User decision 2026-12-03: no rules may block the test loop; the live
+// ruleset is adjusted by hand as the last step before the event.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
