@@ -485,7 +485,7 @@ class BoardRenderer {
         const [mx, my] = this.boardModule.hexToPixel(mq, mr);
 
         const mountainHeartImg = document.createElement('img');
-        mountainHeartImg.src = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/mountain_heart_v3.png';
+        mountainHeartImg.src = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/mountain_heart_v4.webp';
         mountainHeartImg.className = 'heart-overlay-image mountain-heart';
         mountainHeartImg.style.left = `${mx}px`;
         mountainHeartImg.style.top = `${my}px`;
@@ -498,7 +498,7 @@ class BoardRenderer {
             const [x, y] = this.boardModule.hexToPixel(q, r);
 
             const sideHeartImg = document.createElement('img');
-            sideHeartImg.src = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/side_heart_v3.png';
+            sideHeartImg.src = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/side_heart_v4.webp';
             sideHeartImg.className = 'heart-overlay-image side-heart';
             sideHeartImg.style.left = `${x}px`;
             sideHeartImg.style.top = `${y}px`;
