@@ -3,7 +3,7 @@
 const { requireEmulatorGuard, TD, PLAYERS, BASE_URL } = require('./config');
 const { launchEmulatorBrowser, newContextPage, loginAs, waitForFirebase, Checker, shots, sleep, VIEWPORTS } = require('./browser');
 const { createLinkedTournament, linkUidToSlot } = require('./create-tournament');
-const { PHASE, openAdmin, phaseName, walkToPhase, startFirstMatch, confirmSlotWinner } = require('./flow');
+const { PHASE, openAdmin, phaseName, walkToPhase, startFirstMatch, confirmSlotWinner, resolveFlowConfirm, isModalOpen } = require('./flow');
 requireEmulatorGuard();
 const shot = shots('player-journey');
 
@@ -102,6 +102,124 @@ async function waitFor(page, fn, arg, timeout) {
     const strip1 = await text(ph, '#scoreStrip');
     c.check('score strip shows Tiimi 1', /Tiimi 1/.test(strip1), strip1);
     c.note('score strip before/after', `${strip0} -> ${strip1}`);
+
+    // 8b. Team-scoped upcoming / past match lists on team.html.
+    {
+      // Make sure a match is queued but NOT started (upcoming) by generating slot 2 only.
+      try {
+        const slotInfo = await td.evaluate(() => { const gs = (typeof gameState !== 'undefined' ? gameState : window.gameState); return { slots: gs.currentPhase?.slots || null, labels: [...document.querySelectorAll('button[onclick^="runSlotPrimaryAction"]')].map(b => `${b.getAttribute('onclick')}="${b.textContent.trim()}"${b.disabled ? ' (disabled)' : ''}`) }; });
+        c.note('phase slots before queueing an upcoming match', JSON.stringify(slotInfo));
+        const sel2 = 'button[onclick="runSlotPrimaryAction(2)"]';
+        if (await td.$(sel2)) {
+          const before = await td.evaluate(() => (gameState.gameQueue || []).length);
+          await td.click(sel2); await sleep(900);
+          if (await isModalOpen(td, 'matchDialog')) { await td.click('#matchDialogAddBtn'); await sleep(1600); }
+          await resolveFlowConfirm(td); await sleep(900);
+          const after = await td.evaluate(() => (gameState.gameQueue || []).map(m => m.status));
+          c.note('slot 2 queueing', `queue ${before} -> ${after.length}: ${JSON.stringify(after)}`);
+        } else c.note('slot 2 queueing', 'no slot 2 primary button on the admin page');
+      } catch (e) { c.note('slot 2 queueing failed', e.message); }
+      const snap = await td.evaluate(() => {
+        const gs = (typeof gameState !== 'undefined' ? gameState : window.gameState);
+        const teamOfPid = pid => String((gs.players?.[pid] || {}).teamId ?? '');
+        const sideIds = side => (side.playerIds || (side.players || []).map(p => (typeof p === 'string' ? p : (p.id || p.playerId || p.uid)))).filter(Boolean);
+        const queue = (gs.gameQueue || []).map(m => ({ id: m.id, game: m.game || m.gameType || m.gameId, status: m.status, isBreak: !!m.isBreak, isChallenge: !!m.isChallenge, teamIds: [...new Set((m.teams || m.sides || []).flatMap(sideIds).map(teamOfPid).filter(Boolean))] }));
+        const history = (gs.gameHistory || []).map(h => ({ game: h.gameId || h.gameType || h.game, teamIds: [...new Set([...(h.winningPlayerIds || []), ...(h.losingPlayerIds || [])].map(teamOfPid).filter(Boolean))], hasIds: !!((h.winningPlayerIds || []).length || (h.losingPlayerIds || []).length) }));
+        const uidTeam = {}; const teamPlayerNames = {};
+        Object.entries(gs.players || {}).forEach(([pid, p]) => {
+          if (p.uid) uidTeam[p.uid] = String(p.teamId);
+          const tid = String(p.teamId);
+          (teamPlayerNames[tid] = teamPlayerNames[tid] || []).push(...['name', 'nickname', 'displayName', 'gameNick', 'firstName'].map(k => p[k]).filter(v => typeof v === 'string' && v.trim()));
+        });
+        return { first: JSON.stringify((gs.gameQueue || [])[0] || null).slice(0, 1500), queue, history, uidTeam, teamPlayerNames, teams: (gs.teams || []).map(t => ({ id: String(t.id), name: t.name })) };
+      });
+      c.note('gameQueue[0] shape (from TD page)', snap.first);
+      c.note('queue summary', JSON.stringify(snap.queue.map(q => `${q.status}${q.isBreak ? '/break' : ''}:[${q.teamIds.join(',')}]`)));
+      c.note('history summary', JSON.stringify(snap.history));
+      const realQ = snap.queue.filter(q => !q.isBreak);
+      const doneQ = realQ.filter(q => q.status === 'completed');
+      const upcomingFor = tidTeam => realQ.filter(q => q.status !== 'completed' && q.teamIds.includes(tidTeam));
+      const historyFor = tidTeam => snap.history.filter(h => h.teamIds.includes(tidTeam));
+      const accTeam = acc => snap.uidTeam[acc.uid];
+      const doneTeams = new Set(doneQ.flatMap(q => q.teamIds));
+      const candidates = PLAYERS.slice(1, 10).filter(a => accTeam(a));
+      const inAcc = candidates.find(a => doneTeams.has(accTeam(a))) || PLAYERS[1];
+      const outAcc = candidates.find(a => !doneTeams.has(accTeam(a)) && upcomingFor(accTeam(a)).length) || candidates.find(a => !doneTeams.has(accTeam(a)));
+      c.note('team-scope players', `in-match ${inAcc && inAcc.uid} team ${inAcc && accTeam(inAcc)}; out-of-match ${outAcc && outAcc.uid} team ${outAcc && accTeam(outAcc)}; teams in completed matches: ${[...doneTeams].join(',')}`);
+
+      const phones = { [PLAYERS[1].uid]: ph };
+      const openPhoneFor = async acc => {
+        if (phones[acc.uid]) return phones[acc.uid];
+        const p = await newContextPage(browser, VIEWPORTS.phone, `phone-${acc.uid}`);
+        await loginAs(p, acc);
+        await p.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 20000 });
+        await p.goto(`${BASE_URL}/full/team.html?tournamentId=${tid}`, { waitUntil: 'domcontentloaded' });
+        await waitFor(p, () => (document.getElementById('teammatesList')?.textContent || '').trim().length > 0, null, 20000);
+        phones[acc.uid] = p;
+        return p;
+      };
+      const readLists = p => p.evaluate(() => {
+        const norm = s => (s || '').replace(/\s+/g, ' ').trim();
+        const cards = [...document.querySelectorAll('#upcomingMatchesList .mc')].map(e => ({ text: norm(e.textContent), players: [...e.querySelectorAll('.mc-player')].map(x => norm(x.textContent)), hasOurSide: !!e.querySelector('.mc-you') }));
+        const hist = [...document.querySelectorAll('#recentEventsList .rc')].map(e => ({ text: norm(e.textContent), isResult: !!e.querySelector('.rc-matchup'), win: [...e.querySelectorAll('.rc-win')].map(x => norm(x.textContent)).filter(t => t && t !== 'WIN'), loss: [...e.querySelectorAll('.rc-loss')].map(x => norm(x.textContent)) }));
+        const mp = document.getElementById('matchPanelSection');
+        return { upcomingText: norm(document.getElementById('upcomingMatchesList')?.textContent), cards, hist, histText: norm(document.getElementById('recentEventsList')?.textContent), panelVisible: !!mp && mp.offsetParent !== null, panelText: norm(mp?.textContent), panelSubtitle: norm(document.getElementById('matchPanelSubtitle')?.textContent), statusText: norm(document.getElementById('statusMessage')?.textContent) };
+      });
+      const shotSection = async (p, sel, name) => { await p.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: 'center' }), sel); await sleep(400); await shot(p, name); };
+      const settle = async p => { await sleep(3500); return readLists(p); };
+
+      const results = {};
+      for (const [label, acc] of [['in-match', inAcc], ['out-of-match', outAcc]]) {
+        if (!acc) { c.note(`team-scope ${label}`, 'no suitable linked player found'); continue; }
+        const p = await openPhoneFor(acc);
+        const tm = accTeam(acc);
+        const r = await settle(p);
+        results[label] = { acc, tm, r };
+        c.note(`${label} ${acc.uid} (team ${tm}) upcoming text`, r.upcomingText);
+        c.note(`${label} ${acc.uid} history text`, r.histText);
+        c.note(`${label} ${acc.uid} next-match panel`, `visible=${r.panelVisible} subtitle="${r.panelSubtitle}" status="${r.statusText}"`);
+        const expectedUp = upcomingFor(tm);
+        const names = snap.teamPlayerNames[tm] || [];
+        const foreign = r.cards.filter(cd => !cd.hasOurSide && !names.some(n => cd.text.includes(n)));
+        if (r.cards.length === 0) {
+          const emptyOk = /No upcoming matches scheduled/.test(r.upcomingText);
+          c.check(`upcoming list shows only own team matches (${label}, team ${tm})`, emptyOk && expectedUp.length === 0, `rendered 0 cards, text "${r.upcomingText}"; queue has ${expectedUp.length} not-done matches for team ${tm}`);
+          if (expectedUp.length === 0) c.note(`${label} upcoming list legitimately empty`, r.upcomingText);
+        } else {
+          c.check(`upcoming list shows only own team matches (${label}, team ${tm})`, foreign.length === 0 && r.cards.length <= expectedUp.length, `rendered ${r.cards.length} cards, ${foreign.length} without own team: ${JSON.stringify(foreign.map(f => f.text))}; queue not-done for team ${tm}: ${expectedUp.length}; cards: ${JSON.stringify(r.cards.map(x => x.text))}`);
+        }
+        await shotSection(p, '#upcomingMatchesSection', `05-${label}-upcoming-list`);
+        await shotSection(p, '#recentEventsSection', `06-${label}-recent-events`);
+        await shotSection(p, '#matchPanelSection', `07-${label}-next-match-panel`);
+      }
+
+      // Check 2: past results.
+      const rin = results['in-match'], rout = results['out-of-match'];
+      const resCards = x => (x ? x.r.hist.filter(h => h.isResult) : []);
+      if (!rin && !rout) c.check('past results list shows own team match', false, 'no phones to inspect');
+      else {
+        const inCards = resCards(rin), outCards = resCards(rout);
+        const bothEmpty = (!rin || rin.r.hist.length === 0 || /No recent events/.test(rin.r.histText)) && (!rout || rout.r.hist.length === 0 || /No recent events/.test(rout.r.histText));
+        const expIn = rin ? historyFor(rin.tm).length : 0;
+        const expOut = rout ? historyFor(rout.tm).length : 0;
+        const inOk = !!rin && inCards.length >= 1 && inCards.some(h => h.win.length || h.loss.length) && inCards.length <= Math.max(expIn, 1);
+        const outOk = !rout || outCards.length === expOut;
+        c.check('past results list shows own team match', !bothEmpty && inOk && outOk,
+          bothEmpty ? 'history section empty for both' : `in-match cards ${inCards.length} (expected ${expIn}): ${JSON.stringify(inCards.map(h => h.text))}; out-of-match cards ${outCards.length} (expected ${expOut}): ${JSON.stringify(outCards.map(h => h.text))}; out-of-match all history text "${rout ? rout.r.histText : 'n/a'}"`);
+      }
+
+      // Check 3: scheduled team must not see two empty sections.
+      let c3done = false;
+      for (const [label, x] of Object.entries(results)) {
+        const scheduled = upcomingFor(x.tm);
+        if (!scheduled.length) { c.note(`check3 ${label}`, `team ${x.tm} has no scheduled match in the queue, skipped`); continue; }
+        c3done = true;
+        const panelFilled = x.r.panelVisible && x.r.panelText.length > 0 && !/No matches assigned/.test(x.r.panelText);
+        c.check('next-match panel and upcoming list are not both empty for a scheduled team', panelFilled || x.r.cards.length > 0, `${label} team ${x.tm} has ${scheduled.length} scheduled in queue; panelVisible=${x.r.panelVisible} panel="${x.r.panelText.slice(0, 200)}"; upcoming="${x.r.upcomingText.slice(0, 200)}"`);
+      }
+      if (!c3done) c.note('check3', 'no checked player had a scheduled match, so the check was not evaluated');
+      for (const [uid, p] of Object.entries(phones)) if (p !== ph) await p.__context.close().catch(() => {});
+    }
 
     // 9. Admin also a player: second tab in the TD context.
     const tab = await td.__context.newPage();
