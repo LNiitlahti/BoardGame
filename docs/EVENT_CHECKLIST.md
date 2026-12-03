@@ -71,6 +71,7 @@ Full rehearsal against production (use the E2E-TEST tournament, never the event 
 - [ ] On the phone, look at team.html "Upcoming Matches" and the recent events list: only your own team's matches, and you can tell at a glance which are played and which are next. Last event's complaint; the filter was fixed in Aug 2026, your eyes decide whether it is clear.
 - [ ] Check what a challenge result does to points (open point in the runbook).
 - [ ] Check what a heart capture and a tile removal need on the board (open point in the runbook).
+- [ ] Time it once: finish the setup wizard, open god.html for the new tournament in the same tab. Under 10 s is normal. Longer than that: tell the test director, KI-11 is then not emulator-only.
 - [ ] Read the runbook for every "(verify on Tue rehearsal)" and fix the text by hand.
 - [ ] Anything that fails with "permission denied" in production: write it down. The emulator ran with permissive rules, so only production shows it.
 
