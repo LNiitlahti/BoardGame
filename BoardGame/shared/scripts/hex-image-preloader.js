@@ -13,7 +13,7 @@
 (function () {
     function hexImageUrls() {
         const base = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/';
-        const urls = [base + 'mountain_heart_v4.webp', base + 'side_heart_v4.webp'];
+        const urls = [base + 'mountain_heart_v4.webp', base + 'side_heart_v4.webp', base + 'mountain_heart_v4_gem.webp', base + 'side_heart_v4_gem.webp'];
 
         // Same axial-coordinate generation as BoardModule.generateHexCoordinates()
         // in board-module.js — duplicated here so this script has no dependency

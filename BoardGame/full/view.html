@@ -1166,41 +1166,37 @@
         /* Effect: Heart Glow */
         body.effect-heart-glow .board-hex.side-heart::before,
         body.effect-heart-glow .board-hex.mountain-heart::before {
-            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.6);
+            box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.25);
         }
 
         /* Effect: Pulse Animation on Hearts */
+        /* Pulse: only the gem layer brightens; the stone ring and its shadow stay still. */
+        .heart-overlay-image.mountain-heart, .board-hex.mountain-heart { --heart-glow: rgba(255, 190, 70, 0.6); }
+        .heart-overlay-image.side-heart, .board-hex.side-heart { --heart-glow: rgba(255, 70, 50, 0.55); }
+        .heart-gem-image.mountain-heart { --heart-glow: rgba(255, 190, 70, 0.7); }
+        .heart-gem-image.side-heart { --heart-glow: rgba(255, 70, 50, 0.65); }
+        .heart-overlay-image { filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55)); }
         body.effect-pulse-hearts .board-hex.side-heart,
-        body.effect-pulse-hearts .board-hex.mountain-heart {
-            animation: pulse-heart 7.2s ease-in-out infinite;
-            z-index: 20;
+        body.effect-pulse-hearts .board-hex.mountain-heart { z-index: 20; }
+        body.effect-pulse-hearts .heart-gem-image {
+          animation: pulse-heart-gem 6.4s ease-in-out infinite;
         }
-
-        @keyframes pulse-heart {
-            0%, 100% {
-                filter: brightness(1) drop-shadow(0 0 0px transparent);
-                transform: translate(-50%, -50%) scale(1);
-            }
-            50% {
-                filter: brightness(1.5) drop-shadow(0 0 8px rgba(255, 100, 150, 0.8));
-                transform: translate(-50%, -50%) scale(1.08);
-            }
-        }
-
-        /* Pulse animation for heart overlay images */
-        body.effect-pulse-hearts .heart-overlay-image {
-            animation: pulse-heart-image 7.2s ease-in-out infinite;
-        }
-
-        @keyframes pulse-heart-image {
-            0%, 100% {
-                filter: brightness(1) drop-shadow(0 0 0px transparent);
-                transform: translate(-50%, -50%) rotate(-30deg) scale(1);
-            }
-            50% {
-                filter: brightness(1.5) drop-shadow(0 0 8px rgba(255, 100, 150, 0.8));
-                transform: translate(-50%, -50%) rotate(-30deg) scale(1.08);
-            }
+        /* the six side hearts and the centre do not flicker in step */
+        body.effect-pulse-hearts .heart-gem-image:nth-child(3n) { animation-delay: -2.1s; animation-duration: 5.9s; }
+        body.effect-pulse-hearts .heart-gem-image:nth-child(3n+1) { animation-delay: -4.3s; animation-duration: 6.9s; }
+        @keyframes pulse-heart-gem {
+          0% { filter: brightness(1.0) saturate(1.00) drop-shadow(0 0 0px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          8% { filter: brightness(1.32) saturate(1.08) drop-shadow(0 0 5px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          15% { filter: brightness(1.14) saturate(1.03) drop-shadow(0 0 3px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          26% { filter: brightness(1.48) saturate(1.12) drop-shadow(0 0 8px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          34% { filter: brightness(1.22) saturate(1.05) drop-shadow(0 0 4px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          45% { filter: brightness(1.6) saturate(1.15) drop-shadow(0 0 10px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          53% { filter: brightness(1.28) saturate(1.07) drop-shadow(0 0 5px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          64% { filter: brightness(1.44) saturate(1.11) drop-shadow(0 0 7px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          72% { filter: brightness(1.18) saturate(1.04) drop-shadow(0 0 3px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          83% { filter: brightness(1.54) saturate(1.14) drop-shadow(0 0 9px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          91% { filter: brightness(1.3) saturate(1.07) drop-shadow(0 0 5px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+          100% { filter: brightness(1.0) saturate(1.00) drop-shadow(0 0 0px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
         }
 
         /* Effect: Rooms */

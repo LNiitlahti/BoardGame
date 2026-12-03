@@ -60,7 +60,7 @@ class BoardRenderer {
         const hexBorder = Math.round(2 * s);
         const labelFont = Math.round(9 * s);
         const mountainHeartSize = Math.round(72 * s);
-        const sideHeartSize = Math.round(60 * s);
+        const sideHeartSize = Math.round(66 * s);   // close to the centre heart (72); the stone ring should fill the hex
 
         // Use CSS transform: scale() on the container to make everything scale together
         // This is much simpler than recalculating all positions
@@ -172,12 +172,25 @@ class BoardRenderer {
             .heart-overlay-image.mountain-heart {
                 width: ${mountainHeartSize}px;
                 height: ${mountainHeartSize}px;
+                opacity: 0.5;    /* centre shrine half; the side hearts fainter at 35 % */
             }
 
             .heart-overlay-image.side-heart {
                 width: ${sideHeartSize}px;
                 height: ${sideHeartSize}px;
+                opacity: 0.35;   /* the stone ring is a faint mark; the gem layer on top stays solid */
             }
+
+            /* The gem alone, as a second layer on top of the picture: the pulse
+               brightens only this layer, the stone ring stays still. */
+            .heart-gem-image {
+                position: absolute;
+                transform: translate(-50%, -50%) rotate(-30deg);
+                pointer-events: none;
+                image-rendering: auto;
+            }
+            .heart-gem-image.mountain-heart { width: ${mountainHeartSize}px; height: ${mountainHeartSize}px; }
+            .heart-gem-image.side-heart { width: ${sideHeartSize}px; height: ${sideHeartSize}px; }
         `;
         document.head.appendChild(style);
         
@@ -491,6 +504,7 @@ class BoardRenderer {
         mountainHeartImg.style.top = `${my}px`;
         mountainHeartImg.alt = 'Mountain Heart';
         this.heartOverlayContainer.appendChild(mountainHeartImg);
+        this.heartOverlayContainer.appendChild(this._gemLayer('mountain_heart_v4_gem.webp', 'mountain-heart', mx, my));
 
         // Render side hearts
         this.boardModule.sideHeartLocations.forEach(coord => {
@@ -505,10 +519,23 @@ class BoardRenderer {
             sideHeartImg.alt = 'Side Heart';
             sideHeartImg.dataset.coord = coord;
             this.heartOverlayContainer.appendChild(sideHeartImg);
+            this.heartOverlayContainer.appendChild(this._gemLayer('side_heart_v4_gem.webp', 'side-heart', x, y));
         });
 
         // Insert at the beginning of container (below hexes)
         this.container.insertBefore(this.heartOverlayContainer, this.container.firstChild);
+    }
+
+    /** The gem-only layer drawn over a heart picture (see .heart-gem-image). */
+    _gemLayer(file, kind, x, y) {
+        const img = document.createElement('img');
+        img.src = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/' + file;
+        img.className = 'heart-gem-image ' + kind;
+        img.style.left = `${x}px`;
+        img.style.top = `${y}px`;
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        return img;
     }
 
     /**
