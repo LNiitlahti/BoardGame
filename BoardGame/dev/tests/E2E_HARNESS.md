@@ -1191,6 +1191,9 @@ npm run test:emulator -- --only=smoke                               # same thing
   Up to 4 suites can run at once, each on its own emulator instance (temporary config `firebase.emulator.slotN.json` in the repo root, removed on exit).
   Slot>0 runs log to `reports/logs/slotN/`; `--only` runs of different scenarios in parallel are the fast way to iterate.
   Screenshots are still per scenario name, so do not run the same scenario in two slots at once.
+- A round split over slots: each `--only` run leaves `reports/latest-slotN.json` (slot 0: `reports/latest.json`). Combine them into the next
+  `reports/round-NN.md` with `node dev/tests/emulator/merge-round.js --from=../reports/latest-slot1.json,../reports/latest-slot2.json,...`
+  (from BoardGame/). The header lists any non-optional scenario that is missing. Copy the json files aside first if another run will reuse the slot.
 
 ## Production smoke (Tier 2) — only when the owner asks
 
