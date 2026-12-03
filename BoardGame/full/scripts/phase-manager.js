@@ -205,6 +205,7 @@ class PhaseManager {
      * @param {Function}   [deps.logActionCallback]  (actionType, category, payload, prev) => void
      * @param {Function}   [deps.onDisplayRefresh]   () => void
      * @param {Function}   [deps.resolveDiscordChannelName]  (slot, sideId) => string|null
+     * @param {Function}   [deps.canSave]  () => boolean, false = refuse any state change
      */
     constructor(gameState, {
         uiManager,
@@ -212,12 +213,17 @@ class PhaseManager {
         saveCallback,
         logActionCallback,
         onDisplayRefresh,
-        resolveDiscordChannelName
+        resolveDiscordChannelName,
+        canSave
     }) {
         this._gameState = gameState;
         this._ui = uiManager;
         this._teams = teamManager;
         this._save = saveCallback;
+        // Optional pre-flight check (admin.html passes () => !window._isOffline).
+        // When it returns false the entry points below refuse before mutating
+        // anything, so the screen can never run ahead of Firestore (KI-02).
+        this._canSave = canSave || (() => true);
         this._logAction = logActionCallback || (() => {});
         this._refresh = onDisplayRefresh || (() => {});
         this._resolveDiscordChannelName = resolveDiscordChannelName || (() => null);
@@ -485,12 +491,20 @@ class PhaseManager {
         }
     }
 
+    /** True when a state change may proceed; shows the error and returns false otherwise. */
+    _refuseIfOffline() {
+        if (this._canSave()) return false;
+        this._ui?.showStatus('You are offline: nothing was changed. Wait for the connection, then try again.', 'error');
+        return true;
+    }
+
     /**
      * Advance to the next phase.
      * @param {boolean} force  Skip requirements check (emergency override)
      * @returns {Promise<boolean>}  true if advanced
      */
     async advancePhase(force = false) {
+        if (this._refuseIfOffline()) return false;
         if (this._advanceInFlight) return false;
         this._advanceInFlight = true;
         try {
@@ -738,6 +752,7 @@ class PhaseManager {
      * @returns {Promise<boolean>}
      */
     async loopBack() {
+        if (this._refuseIfOffline()) return false;
         const current = this.getCurrentPhase();
         const target = LOOP_TARGETS[current];
 
@@ -1074,6 +1089,7 @@ class PhaseManager {
      * hatch for recovering from misclicks and desyncs.
      */
     async setPhaseDirect({ name, roundNumber, slots }) {
+        if (this._refuseIfOffline()) return false;
         const gs = this._gameState;
         if (!PHASE_ORDER.includes(name)) {
             this._ui.showStatus(`Unknown phase: ${name}`, 'error');
@@ -1411,6 +1427,7 @@ class PhaseManager {
      * @param {boolean} force  Skip requirements check
      */
     async advanceSlot(slot, force = false) {
+        if (this._refuseIfOffline()) return false;
         if (this._slotAdvanceInFlight) return false;
         this._slotAdvanceInFlight = true;
         try {

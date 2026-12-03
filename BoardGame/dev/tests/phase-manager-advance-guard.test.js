@@ -122,3 +122,48 @@ test('setPhaseDirect rejects unknown phases', async () => {
     assert.strictEqual(ok, false);
     assert.strictEqual(gs.currentPhase.name, 'scoring_vp');
 });
+
+test('advancePhase refuses while canSave() is false and leaves the phase untouched', async () => {
+    const gs = {
+        status: 'playing',
+        currentPhase: { name: 'scoring_vp', roundNumber: 2 },
+        teams: [], gameQueue: [], board: {}
+    };
+    let saves = 0;
+    const statuses = [];
+    const pm = new PhaseManager(gs, {
+        uiManager: { showStatus: (m, t) => statuses.push([m, t]) },
+        saveCallback: async () => { saves++; },
+        canSave: () => false
+    });
+    pm.recheckRequirements = () => {};
+    pm.renderPhaseIndicator = () => {};
+
+    const advanced = await pm.advancePhase(true);
+
+    assert.strictEqual(advanced, false);
+    assert.strictEqual(gs.currentPhase.name, 'scoring_vp');
+    assert.strictEqual(saves, 0);
+    assert.ok(statuses.some(([m, t]) => /offline/i.test(m) && t === 'error'), JSON.stringify(statuses));
+});
+
+test('advanceSlot and setPhaseDirect refuse while canSave() is false', async () => {
+    const gs = {
+        status: 'playing',
+        currentPhase: { name: 'matches_in_progress', roundNumber: 1, slots: { 1: 'setup', 2: 'setup' } },
+        teams: [], gameQueue: [], board: {}
+    };
+    let saves = 0;
+    const pm = new PhaseManager(gs, {
+        uiManager: { showStatus() {} },
+        saveCallback: async () => { saves++; },
+        canSave: () => false
+    });
+    pm.recheckRequirements = () => {};
+    pm.renderPhaseIndicator = () => {};
+
+    assert.strictEqual(await pm.advanceSlot(1, true), false);
+    assert.strictEqual(await pm.setPhaseDirect({ name: 'scoring_vp', roundNumber: 2 }), false);
+    assert.strictEqual(gs.currentPhase.name, 'matches_in_progress');
+    assert.strictEqual(saves, 0);
+});

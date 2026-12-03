@@ -6411,13 +6411,13 @@ async function confirmAdvanceRound(triggerBtn) {
 async function saveGameState(triggerBtn) {
     if (!gameState || !currentTournamentId) {
         showStatus('No game state to save', 'warning');
-        return;
+        return false;
     }
 
     // Guard against offline saves
     if (window._isOffline) {
-        showToast('Cannot save while offline. Waiting for connection...', 'warning');
-        return;
+        showToast('Cannot save while offline. Nothing was saved.', 'warning');
+        return false;
     }
 
     const stopLoading = (typeof btnLoading === 'function' && triggerBtn) ? btnLoading(triggerBtn) : null;
@@ -6436,11 +6436,13 @@ async function saveGameState(triggerBtn) {
         await tournamentRef.set(cleanData, { merge: true });
 
         updateConnectionStatus('connected');
+        return true;
 
     } catch (error) {
         console.error('Error saving game state:', error);
         updateConnectionStatus('disconnected');
         showStatus('Error saving to Firebase', 'error');
+        return false;
     } finally {
         if (stopLoading) stopLoading();
     }

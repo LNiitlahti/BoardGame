@@ -197,14 +197,16 @@ async function waitUntil(page, fn, arg, timeout) {
       await td.setOfflineMode(true);
       let primaryErr = '', clicked = '';
       try { clicked = await clickOnce(); } catch (e) { primaryErr = e.message; }
+      const refusal = await td.evaluate(() => `status: "${(document.getElementById('statusMessage')?.textContent || '').trim()}" | toasts: "${[...document.querySelectorAll('.toast')].map(t => t.textContent.trim()).join(' / ')}"`).catch(() => 'n/a');
+      c.note(`${tag} message visible after the offline click`, refusal);
       await sleep(2000);
       const localOff = await currentPhaseKey(td);
       const flagOff = await td.evaluate(() => window._isOffline).catch(() => 'n/a');
       c.note(`${tag} while offline`, `clicked "${clicked}"${primaryErr ? ' (error: ' + primaryErr + ')' : ''}; local phase ${local0} -> ${localOff}; window._isOffline=${flagOff}; saveGameState calls: ${await sgLog()}; panel: ${await uiState()}`);
       await td.setOfflineMode(false);
       const tBack = Date.now();
-      const landed = await pollDoc(a0, 90, 5000);
-      const lat = landed.value !== a0 ? `landed ${((Date.now() - tBack) / 1000).toFixed(1)} s after reconnect (${landed.value})` : 'never within 90 s after reconnect';
+      const landed = await pollDoc(a0, 10, 1000);
+      const lat = landed.value !== a0 ? `landed ${((Date.now() - tBack) / 1000).toFixed(1)} s after reconnect (${landed.value})` : 'unchanged 10 s after reconnect';
       c.note(`${tag} time-to-land`, lat);
       c.note(`${tag} saveGameState calls after reconnect`, await sgLog());
       const win = consoleLog.slice(logStart);
@@ -233,20 +235,21 @@ async function waitUntil(page, fn, arg, timeout) {
       const docNow = await docPhase();
       c.note(`${tag} after reload`, `local before reload ${localBefore}; stored doc ${docNow}; page now shows ${await uiState()} (${(await currentPhaseKey(td)) === docNow ? 'matches the stored doc' : 'differs from the stored doc'})`);
       // a1 is the doc value BEFORE any repair click: only the original offline write counts as landed.
-      return { a0, a1: landed.value, repaired };
+      return { a0, a1: landed.value, repaired, local0, localOff };
     };
 
     try { await resolveAllMatchSlots(td); } catch (e) { c.note('resolveAllMatchSlots before admin offline', e.message); }
     const p1 = await offlineProbe('offline probe 1 (End Round)');
     const a0 = p1.a0, a1 = p1.a1;
     c.note('admin offline primary', `${a0} -> ${a1}`);
-    c.check('admin write queued offline lands after reconnect (phase advanced)', a1 !== null && a1 !== a0 && idx(a1) > idx(a0) || (a0 === 'matches_in_progress' && a1 !== a0), `${a0} -> ${a1}`);
-    c.check('admin write queued offline lands in the doc within 90 s of reconnect', a1 !== null && a1 !== a0, `${a0} -> ${a1}`);
+    c.check('offline click is refused: page phase unchanged', p1.localOff === p1.local0, `${p1.local0} -> ${p1.localOff}`);
+    c.check('offline click is refused: stored phase unchanged after reconnect', a1 === a0, `${a0} -> ${a1}`);
+    c.check('after reconnect one click advances exactly one phase', a0 === 'matches_in_progress' && p1.repaired === 'scoring_vp', `${a0} -> ${p1.repaired}`);
 
     // Second repetition at another phase (target VP Scoring; whatever phase the walk ends at is recorded).
     try { await walkToPhase(td, PHASE.VP); } catch (e) { c.note('walk to VP Scoring for second offline probe', `${e.message} (now at ${await phaseName(td)})`); }
     const p2 = await offlineProbe(`offline probe 2 (${await phaseName(td)})`);
-    c.check('second admin offline write lands in the doc within 90 s of reconnect', p2.a1 !== null && p2.a1 !== p2.a0, `${p2.a0} -> ${p2.a1}`);
+    c.check('second offline click is refused: stored phase unchanged after reconnect', p2.a1 === p2.a0, `${p2.a0} -> ${p2.a1}`);
 
     // 7. Session expiry.
     const uid = PLAYERS[0].uid;

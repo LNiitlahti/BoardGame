@@ -210,6 +210,7 @@
             uiManager: _uiShim,
             teamManager: _teamShim,
             saveCallback: (btn) => saveGameState(btn),
+            canSave: () => !window._isOffline,
             logActionCallback: logAction,
             onDisplayRefresh: () => {
                 if (typeof updateDisplay === 'function') updateDisplay();
