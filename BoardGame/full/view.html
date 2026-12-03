@@ -2853,7 +2853,7 @@
                 const hfPhase = document.getElementById('hfPhase');
                 if (hfPhase) hfPhase.textContent = 'Tournament not found';
                 const hfNow = document.getElementById('hfNow');
-                if (hfNow) hfNow.textContent = `No tournament with id "${tournamentId}". Open the TV from the link in the runbook.`;
+                if (hfNow) hfNow.textContent = `Wrong link: no tournament "${tournamentId}"`;
             }
         }, (error) => {
             console.error('Listener error:', error);
