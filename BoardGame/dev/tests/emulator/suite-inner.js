@@ -45,7 +45,7 @@ function renderRoundReport(round, date, results, label = '') {
   const pass = results.reduce((a, r) => a + r.pass, 0);
   const fail = results.reduce((a, r) => a + r.fail, 0);
   const lines = [
-    `# Round ${String(round).padStart(2, '0')} — ${date.toISOString().slice(0, 16).replace('T', ' ')} UTC${label ? ` — ${label}` : ''}`,
+    `# ${round ? 'Round ' + String(round).padStart(2, '0') : 'Dev run'} — ${date.toISOString().slice(0, 16).replace('T', ' ')} UTC${label ? ` — ${label}` : ''}`,
     '',
     `Tier 1 (emulator). ${pass} passed, ${fail} failed across ${results.length} scenarios.`,
     '',
@@ -130,11 +130,21 @@ async function main() {
   } finally {
     server.close();
   }
-  const round = nextRoundNumber(fs.readdirSync(REPORTS_DIR));
-  const md = renderRoundReport(round, new Date(), results, label);
-  const file = path.join(REPORTS_DIR, `round-${String(round).padStart(2, '0')}.md`);
+  // A partial run (--only=...) is a development run: it goes to reports/dev/
+  // and does not consume a round number. Only full-suite runs are rounds.
+  const partial = only.length > 0;
+  const round = partial ? 0 : nextRoundNumber(fs.readdirSync(REPORTS_DIR));
+  const md = renderRoundReport(round, new Date(), results, partial ? `dev run: ${only.join(',')}${label ? ' — ' + label : ''}` : label);
+  let file;
+  if (partial) {
+    const devDir = path.join(REPORTS_DIR, 'dev');
+    fs.mkdirSync(devDir, { recursive: true });
+    file = path.join(devDir, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${only.join('+')}.md`);
+  } else {
+    file = path.join(REPORTS_DIR, `round-${String(round).padStart(2, '0')}.md`);
+  }
   fs.writeFileSync(file, md);
-  fs.writeFileSync(path.join(REPORTS_DIR, 'latest.json'), JSON.stringify({ round, results }, null, 2));
+  fs.writeFileSync(path.join(REPORTS_DIR, 'latest.json'), JSON.stringify({ round, partial, results }, null, 2));
   console.log(`\n${md}\nReport: ${path.relative(REPO_ROOT, file).replace(/\\/g, '/')}`);
   process.exitCode = results.some(r => r.fail) ? 1 : 0;
 }
