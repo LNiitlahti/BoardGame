@@ -36,18 +36,19 @@ async function openAdmin(page, tid) {
 }
 
 // A browser context that just ran setup.html can sit in the emulator-only KI-11 transport stall
-// for up to ~55 s: every Firestore call queues, so the admin's first writes reach the TV late and
-// time-boxed checks fail for no app reason. One awaited server read tells when the channel is
-// healthy again; the stall length is printed so a run can be judged.
+// for up to ~55 s: reads still answer, but the context's Firestore WRITE stream queues, so the
+// admin's first phase save lands tens of seconds late (the TV lags and the flow refuses further
+// clicks while the save is in flight). One awaited write to a test-only collection tells when the
+// channel is healthy; the stall length is printed so a run can be judged.
 async function waitForServerRoundTrip(page, tid, timeout = 90000) {
   const t0 = Date.now();
   const ok = await page.evaluate(async (id, ms) => {
     if (!window.firebaseDB) return false;
-    const get = window.firebaseDB.collection('tournaments').doc(id).get({ source: 'server' }).then(() => true, () => false);
-    return Promise.race([get, new Promise(r => setTimeout(() => r(false), ms))]);
+    const write = window.firebaseDB.collection('e2e_probe').doc(id).set({ t: Date.now() }).then(() => true, () => false);
+    return Promise.race([write, new Promise(r => setTimeout(() => r(false), ms))]);
   }, tid, timeout).catch(() => false);
   const took = Date.now() - t0;
-  console.log(`[openAdmin] server round trip ${ok ? 'answered' : 'TIMED OUT'} after ${took} ms${took > 5000 ? ' (KI-11 transport stall)' : ''}`);
+  console.log(`[openAdmin] write round trip ${ok ? 'answered' : 'TIMED OUT'} after ${took} ms${took > 5000 ? ' (KI-11 transport stall)' : ''}`);
 }
 
 async function phaseName(page) {

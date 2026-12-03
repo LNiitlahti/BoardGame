@@ -27,7 +27,8 @@ const SCENARIOS = [
   { name: 'tablet-admin', file: 'emulator/e2e-em-tablet-admin.js', timeoutMin: 12 },
   { name: 'tv-watchdog', file: 'emulator/e2e-em-tv-watchdog.js', timeoutMin: 8 },
   { name: 'tv-soak', file: 'emulator/e2e-em-tv-soak.js', timeoutMin: 70, optional: true },
-  { name: 'god-load-probe', file: 'emulator/e2e-em-god-load-probe.js', timeoutMin: 30, optional: true }
+  { name: 'god-load-probe', file: 'emulator/e2e-em-god-load-probe.js', timeoutMin: 30, optional: true },
+  { name: 'tv-sync-probe', file: 'emulator/e2e-em-tv-sync-probe.js', timeoutMin: 10, optional: true }
 ];
 
 function parseScenarioOutput(text) {
