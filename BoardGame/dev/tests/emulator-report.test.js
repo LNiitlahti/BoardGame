@@ -28,3 +28,11 @@ test('nextRoundNumber counts existing round files', () => {
   assert.equal(nextRoundNumber(['round-01.md', 'round-02.md', 'prod-test-data.md']), 3);
   assert.equal(nextRoundNumber([]), 1);
 });
+
+test('mergeResults joins slot files in suite order and rejects duplicates', () => {
+  const { mergeResults } = require('./emulator/merge-round');
+  const a = JSON.stringify({ results: [{ name: 'viewer', pass: 1, fail: 0 }, { name: 'smoke', pass: 5, fail: 0 }] });
+  const b = JSON.stringify({ results: [{ name: 'registration', pass: 26, fail: 0 }] });
+  assert.deepStrictEqual(mergeResults([a, b]).map(r => r.name), ['smoke', 'registration', 'viewer']);
+  assert.throws(() => mergeResults([a, a]), /appears twice/);
+});
