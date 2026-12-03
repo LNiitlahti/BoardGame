@@ -1,0 +1,921 @@
+[
+ {
+  "id": "all-according-plan",
+  "data": {
+   "nameEn": "All According to My Plan",
+   "image": "shared/images/spell-cards/sarja5-k1.png",
+   "type": "tactical",
+   "id": "all-according-plan",
+   "effect": {
+    "target": "used_opponent_card",
+    "type": "copy_spell"
+   },
+   "rarity": "rare",
+   "description": "Valitse yksi vastustajien kortti käytettyjen korttien pakoista pelaa se välittömästi omana korttinasi",
+   "deck": "sarja5",
+   "targetType": "opponent-card",
+   "name": "Kaikki on minun suunnitelmaani",
+   "cardNumber": 1,
+   "timing": "anytime",
+   "descriptionEn": "Choose one opponent's card from a used-card pile and play it immediately as your own card."
+  }
+ },
+ {
+  "id": "betting-depths",
+  "data": {
+   "effect": {
+    "predictions": 3,
+    "penalty_all_wrong": {
+     "destroy_tiles": 2
+    },
+    "reward_per_correct": {
+     "points": 1,
+     "tiles": 1
+    },
+    "type": "bet"
+   },
+   "type": "bet",
+   "image": "shared/images/spell-cards/sarja6-k7.png",
+   "nameEn": "Betting from the Depths",
+   "description": "Kirjoittakaa lapulle. Kumpi tiimi voittaa, kenellä on parhaat statsit, kenellä on huonoimmat. Jos oikein +1 laatta ja voittopiste, jos kaikki väärin tuhotkaa 2 omaa laattaa laudalta",
+   "deck": "sarja6",
+   "cardNumber": 7,
+   "timing": "pre-game",
+   "name": "Vedonlyöntiä syvyyksissä",
+   "id": "betting-depths",
+   "descriptionEn": "Write it on a slip: which team wins, who has the best stats, who has the worst. For each correct prediction, +1 tile and 1 victory point. If all wrong, destroy 2 of your own tiles from the board.",
+   "rarity": "uncommon",
+   "targetType": "self"
+  }
+ },
+ {
+  "id": "echo-silence",
+  "data": {
+   "effect": {
+    "target": "single_player",
+    "duration": "one_game",
+    "type": "silence"
+   },
+   "cardNumber": 4,
+   "targetType": "opponent-player",
+   "nameEn": "Echo of Silence",
+   "deck": "sarja5",
+   "descriptionEn": "Choose one player from any team who cannot speak at all during the next game.",
+   "name": "Hiljaisuuden kaiku",
+   "image": "shared/images/spell-cards/sarja5-k4.png",
+   "timing": "pre-game",
+   "description": "Valitkaa yksi pelaaja mistä tahansa tiimistä hän ei saa puhua lainkaan seuraavan pelin aikana",
+   "rarity": "uncommon",
+   "type": "debuff",
+   "id": "echo-silence"
+  }
+ },
+ {
+  "id": "elf-protection",
+  "data": {
+   "effect": {
+    "type": "shield",
+    "duration": "next_game",
+    "protects": [
+     "tiles",
+     "negative_effects"
+    ]
+   },
+   "image": "shared/images/spell-cards/sarja5-k2.png",
+   "id": "elf-protection",
+   "deck": "sarja5",
+   "nameEn": "Elf Protection",
+   "name": "Haltiasuoja",
+   "timing": "post-game",
+   "targetType": "self",
+   "cardNumber": 2,
+   "description": "Pelatkaa hävityn ottelun jälkeen. Teihin ei voi kohdistaa negatiivisia efektejä ennen seuraavan ottelun loppua",
+   "rarity": "uncommon",
+   "descriptionEn": "Play after a lost match. Negative effects cannot target you until the end of the next match.",
+   "type": "defensive"
+  }
+ },
+ {
+  "id": "get-away",
+  "data": {
+   "effect": {
+    "target": "adjacent_opponent_tiles",
+    "type": "destroy_adjacent",
+    "condition": "team_wins"
+   },
+   "cardNumber": 3,
+   "descriptionEn": "If your team wins the next game, all opponent tiles touching yours are destroyed after the game.",
+   "name": "Irti minusta",
+   "id": "get-away",
+   "targetType": "opponents",
+   "nameEn": "Get Away From Me",
+   "deck": "sarja5",
+   "timing": "pre-game",
+   "description": "Jos tiiminne voittaa seuraavan pelin, kaikki vastustajien laatat jotka koskevat omianne tuhotaan pelin jälkeen",
+   "type": "pre-game",
+   "image": "shared/images/spell-cards/sarja5-k3.png",
+   "rarity": "common"
+  }
+ },
+ {
+  "id": "named-n1",
+  "data": {
+   "deck": "named",
+   "id": "named-n1",
+   "nameEn": "Watch It Die",
+   "rarity": "uncommon",
+   "name": "Katso kuinka se kuolee",
+   "targetType": "opponent-team",
+   "type": "debuff",
+   "image": "shared/images/spell-cards/named-n1.png",
+   "timing": "anytime",
+   "effect": {
+    "duration": 2,
+    "type": "forced_removal_condition"
+   },
+   "description": "Valitse joukkue. Kahden vuoron ajan sen on poistettava yksi oma laattansa jokaisen häviämänsä pelin jälkeen.",
+   "descriptionEn": "Choose a team. For two turns, they must remove one of their own tiles after every game they lose."
+  }
+ },
+ {
+  "id": "named-n2",
+  "data": {
+   "timing": "anytime",
+   "id": "named-n2",
+   "effect": {
+    "charges": 2,
+    "type": "marked_relocation_charge"
+   },
+   "targetType": "board",
+   "description": "2 käyttöä. Merkitse käytöllä mikä tahansa laatta. Pelivoiton laatanpoistolla kaikki merkityt laatat siirtyvät viereiseen ruutuun, poistavat siellä olevan laatan ja aktivoivat asetussäännön.",
+   "deck": "named",
+   "name": "Vettähän se vain oli",
+   "image": "shared/images/spell-cards/named-n2.png",
+   "type": "tactical",
+   "nameEn": "It Was Only Water",
+   "rarity": "rare",
+   "descriptionEn": "2 uses. Each use marks any tile. On a game-win tile-removal, all marked tiles move to an adjacent hex, destroying whatever's there and triggering the normal placement rule."
+  }
+ },
+ {
+  "id": "named-n3",
+  "data": {
+   "image": "shared/images/spell-cards/named-n3.png",
+   "deck": "named",
+   "type": "aggressive",
+   "timing": "anytime",
+   "effect": {
+    "type": "temporary_capture",
+    "duration": 2
+   },
+   "name": "Epävakaa todellisuus",
+   "targetType": "adjacent-enemies",
+   "rarity": "rare",
+   "nameEn": "Unstable Reality",
+   "descriptionEn": "Choose two opponent tiles that touch each other and touch at least one of your team's tiles. Take control of them. After two turns, they are removed from the game.",
+   "description": "Valitse kaksi vastustajan laattaa, jotka koskettavat toisiaan ja vähintään yhtä joukkueenne laattaa. Ottakaa laatat hallintaanne. Kahden vuoron kuluttua ne poistuvat pelistä.",
+   "id": "named-n3"
+  }
+ },
+ {
+  "id": "named-n4",
+  "data": {
+   "nameEn": "The Front Shifts",
+   "rarity": "uncommon",
+   "description": "Valitse kolmen oman vierekkäisen laatan muodostelma. Siirrä ja halutessasi käännä se mihin tahansa vapaaseen kohtaan. Laatat aktivoivat asetussäännön.",
+   "image": "shared/images/spell-cards/named-n4.png",
+   "id": "named-n4",
+   "descriptionEn": "Choose a formation of 3 of your own adjacent tiles. Move it, and optionally rotate it, to any free location. Tiles trigger the normal placement rule.",
+   "targetType": "board",
+   "deck": "named",
+   "type": "placement",
+   "timing": "anytime",
+   "effect": {
+    "amount": 3,
+    "type": "reposition",
+    "requiresConnectedFormation": true
+   },
+   "name": "Rintama vaihtuu"
+  }
+ },
+ {
+  "id": "named-n5",
+  "data": {
+   "targetType": "board",
+   "timing": "anytime",
+   "description": "Valitse toinen joukkue. Kahden vuoron ajan aina, kun se asettaa laattoja, joukkueenne saa asettaa yhtä monta laattaa.",
+   "deck": "named",
+   "effect": {
+    "duration": 2,
+    "type": "piggyback_condition"
+   },
+   "type": "tactical",
+   "descriptionEn": "Choose another team. For two turns, whenever they place tiles, your team may place an equal number of tiles.",
+   "name": "Rinnalla loppuun asti",
+   "image": "shared/images/spell-cards/named-n5.png",
+   "id": "named-n5",
+   "nameEn": "Together to the End",
+   "rarity": "uncommon"
+  }
+ },
+ {
+  "id": "named-n6",
+  "data": {
+   "nameEn": "Instinctive Dodge",
+   "rarity": "rare",
+   "deck": "named",
+   "image": "shared/images/spell-cards/named-n6.png",
+   "id": "named-n6",
+   "name": "Vaistonvarainen väistö",
+   "type": "defensive",
+   "targetType": "self",
+   "description": "Pelaa, kun teihin kohdistetaan negatiivinen efekti. Kolmen vuoron ajan poistettava laattanne siirtyy vapaaseen ruutuun kauemmas poistajan laatoista. Ellei siirto onnistu, laatta poistuu.",
+   "descriptionEn": "Play when a negative effect targets you. For three turns, a tile of yours that would be removed instead moves to a free hex farther from the remover's tiles. If no such move is possible, the tile is removed as normal.",
+   "timing": "reactive",
+   "effect": {
+    "duration": 3,
+    "type": "evasion_condition"
+   }
+  }
+ },
+ {
+  "id": "named-n7",
+  "data": {
+   "effect": {
+    "type": "blind_card_swap"
+   },
+   "descriptionEn": "Choose two teams to swap a card blind. Then swap a card with your chosen team: you choose your own card, theirs is chosen blind. All swapped cards return to their original hands after use or after two turns.",
+   "timing": "anytime",
+   "description": "Valitse kaksi joukkuetta vaihtamaan kortti sokkona. Vaihtakaa sitten kortti valitsemanne joukkueen kanssa: valitsette oman korttinne, heidän korttinsa valitaan sokkona. Kaikki vaihdetut kortit palautuvat alkuperäisiin käsiin käytön jälkeen tai kahden vuoron kuluttua.",
+   "type": "tactical",
+   "id": "named-n7",
+   "name": "Tuhoa suunnitelmat",
+   "image": "shared/images/spell-cards/named-n7.png",
+   "deck": "named",
+   "targetType": "opponent-card",
+   "rarity": "rare",
+   "nameEn": "Destroy the Plans"
+  }
+ },
+ {
+  "id": "named-n8",
+  "data": {
+   "description": "Toisesta peräkkäisestä voitostanne saatte asettaa yhden ylimääräisen laatan ja kolmannesta kaksi. Vaikutus päättyy ensimmäiseen häviöönne tai kolmanteen peräkkäiseen voittoonne.",
+   "image": "shared/images/spell-cards/named-n8.png",
+   "timing": "anytime",
+   "effect": {
+    "type": "win_streak_bonus"
+   },
+   "targetType": "self",
+   "descriptionEn": "From your 2nd consecutive win, place one extra tile; from your 3rd, two extra. Effect ends at your first loss or your 3rd consecutive win.",
+   "nameEn": "Primus",
+   "rarity": "rare",
+   "deck": "named",
+   "type": "permanent-buff",
+   "id": "named-n8",
+   "name": "Priimus"
+  }
+ },
+ {
+  "id": "rematch",
+  "data": {
+   "timing": "post-game",
+   "cardNumber": 9,
+   "deck": "sarja6",
+   "name": "Uusinta",
+   "id": "rematch",
+   "targetType": "match",
+   "rarity": "rare",
+   "descriptionEn": "Play a previous match again — all active effects stay in place, and the previous result is voided. Play after any confirmed match result. Choose that match: its result is fully reverted – any awarded victory points and hex/tile claims are undone – and the match is put back into a replayable, unconfirmed state as if it never happened. The admin then confirms a brand new result through the normal flow.",
+   "effect": {
+    "target": "confirmed_match",
+    "action": "full_revert",
+    "type": "rematch"
+   },
+   "type": "reversal",
+   "image": "shared/images/spell-cards/sarja6-k9.png",
+   "description": "Pelaa aikaisempi peli uudelleen, kaikki efektit pysyvät, aikaisempi tulos mitätöityy. Pelatkaa minkä tahansa vahvistetun ottelun tuloksen jälkeen. Valitkaa kyseinen ottelu: sen tulos peruutetaan kokonaan – annetut voittopisteet ja laattojen valtaukset perutaan – ja ottelu palautetaan pelattavaksi alusta, ikään kuin sitä ei olisi koskaan pelattu. Tuomari vahvistaa uuden tuloksen normaalisti.",
+   "nameEn": "Rematch"
+  }
+ },
+ {
+  "id": "rift-knowledge",
+  "data": {
+   "targetType": "opponent-draw",
+   "effect": {
+    "type": "counter",
+    "action": "cancel_and_discard",
+    "trigger": "opponent_event_draw"
+   },
+   "description": "Valitkaa vastustaja tiimi. heidän nostaessa kortin voitte katsoa mikä se on ja päättää estättekö sen noston",
+   "nameEn": "Rift of Deep Knowledge",
+   "cardNumber": 6,
+   "type": "counter",
+   "timing": "reactive",
+   "image": "shared/images/spell-cards/sarja6-k6.png",
+   "descriptionEn": "Choose an opponent team. When they draw a card, you may look at it and decide whether to prevent the draw.",
+   "id": "rift-knowledge",
+   "rarity": "rare",
+   "deck": "sarja6",
+   "name": "Syvän tiedon kuilu"
+  }
+ },
+ {
+  "id": "sarja1-k1",
+  "data": {
+   "nameEn": "The Mountain Speaks",
+   "descriptionEn": "Immediately replay all spells in the used-card pile.",
+   "deck": "sarja1",
+   "name": "Vuori Puhuu",
+   "effect": {
+    "note": "Only replays used-pile entries whose effect can resolve without additional admin/player input (ban, silence, shield, multiplier, streak_bonus, permanent_buff, modifier, counter, bonus_points). Entries needing a target/choice (challenge, bet, copy_spell, rematch, extra_placement, destroy_adjacent) are listed as skipped for manual processing.",
+    "type": "replay_used_pile"
+   },
+   "targetType": "self",
+   "rarity": "rare",
+   "id": "sarja1-k1",
+   "image": "shared/images/spell-cards/sarja1-k1.png",
+   "timing": "anytime",
+   "cardNumber": 1,
+   "description": "Pelaa välittömästi uudelleen kaikki käytettyjen korttien pakassa olevat loitsut",
+   "type": "replay"
+  }
+ },
+ {
+  "id": "sarja1-k2",
+  "data": {
+   "descriptionEn": "Place one tile on the board; destroy all adjacent opponent tiles.",
+   "timing": "placement",
+   "image": "shared/images/spell-cards/sarja1-k2.png",
+   "targetType": "adjacent-enemies",
+   "deck": "sarja1",
+   "description": "Aseta yksi laatta laudalle, tuhoa kaikki viereiset vastustajien laatat",
+   "cardNumber": 2,
+   "rarity": "common",
+   "name": "harkittu agressio",
+   "effect": {
+    "type": "destroy_adjacent",
+    "trigger": "on_placement",
+    "target": "adjacent_opponent_tiles"
+   },
+   "id": "sarja1-k2",
+   "nameEn": "Calculated Aggression",
+   "type": "aggressive"
+  }
+ },
+ {
+  "id": "sarja1-k3",
+  "data": {
+   "image": "shared/images/spell-cards/sarja1-k3.png",
+   "effect": {
+    "duration": "one_game",
+    "target": "single_player",
+    "type": "reminder"
+   },
+   "id": "sarja1-k3",
+   "deck": "sarja1",
+   "nameEn": "Juho Speaks",
+   "name": "Juho Puhuu",
+   "timing": "pre-game",
+   "targetType": "opponent-player",
+   "cardNumber": 3,
+   "description": "Valitse pelaaja. hän pelaa seuraavan ottelun kuulokkeissa häiritsevää taustamelua",
+   "rarity": "common",
+   "descriptionEn": "Choose a player. They play the next match with disruptive background noise in their headset.",
+   "type": "debuff"
+  }
+ },
+ {
+  "id": "sarja1-k4",
+  "data": {
+   "nameEn": "Sabotage",
+   "descriptionEn": "Choose an opponent team. Name one playable thing (character class, weapon type, race) that team may not use in the next game.",
+   "effect": {
+    "type": "ban",
+    "target": "game_element",
+    "duration": "next_game"
+   },
+   "type": "debuff",
+   "description": "Valitkaa vastustajatiimi. Määrittäkää yksi pelattava asia (hahmoluokka, aselaji, rotu), kyseinen tiimi ei saa käyttää sitä seuraavassa pelissä",
+   "rarity": "uncommon",
+   "id": "sarja1-k4",
+   "cardNumber": 4,
+   "image": "shared/images/spell-cards/sarja1-k4.png",
+   "deck": "sarja1",
+   "targetType": "opponent-team",
+   "timing": "pre-game",
+   "name": "Sabotaasia"
+  }
+ },
+ {
+  "id": "sarja1-k5",
+  "data": {
+   "rarity": "uncommon",
+   "timing": "persistent",
+   "deck": "sarja1",
+   "name": "Kiven Muisti",
+   "id": "sarja1-k5",
+   "targetType": "self",
+   "description": "Seuraavan kerran kun nostatte kortin loitsupakasta, nostakaa yksi lisää",
+   "nameEn": "Memory of Stone",
+   "effect": {
+    "trigger": "spell_draw",
+    "type": "modifier",
+    "uses": 1,
+    "modifier": "double_draw"
+   },
+   "descriptionEn": "Next time you draw a card from the spell deck, draw one extra.",
+   "image": "shared/images/spell-cards/sarja1-k5.png",
+   "type": "event-modifier",
+   "cardNumber": 5
+  }
+ },
+ {
+  "id": "sarja2-k1",
+  "data": {
+   "effect": {
+    "charges": 10,
+    "type": "charged_removal"
+   },
+   "type": "aggressive",
+   "id": "sarja2-k1",
+   "nameEn": "Glock 17",
+   "targetType": "adjacent-enemies",
+   "descriptionEn": "Card stays on the table with 10 ammo markers. Spend one ammo marker to remove an opponent tile touching your own. When all ammo is spent, the card leaves play.",
+   "description": "Kortti jää pöytään 10. ammusmerkillä. Kuluta yksi ammus merkki kortilta voit poistaa vastustajan laatan joka koskettaa omiasi. Kun kaikki ammukset on käytetty kortti poistuu pelistä",
+   "timing": "persistent",
+   "image": "shared/images/spell-cards/sarja2-k1.png",
+   "name": "Glock 17",
+   "rarity": "rare",
+   "deck": "sarja2",
+   "cardNumber": 1
+  }
+ },
+ {
+  "id": "sarja2-k2",
+  "data": {
+   "rarity": "uncommon",
+   "image": "shared/images/spell-cards/sarja2-k2.png",
+   "targetType": "board",
+   "cardNumber": 2,
+   "id": "sarja2-k2",
+   "timing": "anytime",
+   "type": "event-modifier",
+   "nameEn": "Chance Intervenes",
+   "description": "Pelaa ennen toteutusta. Korvaa tapahtuman valinta satunnaisella sallituista. Numeroi vaihtoehdot ja anna sattunais generaattorin tehdä päätös",
+   "descriptionEn": "Play before resolution. Replace an event's choice with a random one from the allowed options. Number the options and let a random-number generator decide.",
+   "deck": "sarja2",
+   "effect": {
+    "type": "reminder"
+   },
+   "name": "Sattuma puuttuu peliin"
+  }
+ },
+ {
+  "id": "sarja2-k3",
+  "data": {
+   "description": "Kun asetat uuden laatan, heitä d6. Saat asettaa laatan 1-6 ruutua lähimmästä omasta laatastasi. Kortti jää eteesi 2 käyttökertaa.",
+   "timing": "persistent",
+   "id": "sarja2-k3",
+   "image": "shared/images/spell-cards/sarja2-k3.png",
+   "deck": "sarja2",
+   "rarity": "uncommon",
+   "name": "huomaamatta ohi",
+   "cardNumber": 3,
+   "effect": {
+    "uses": 2,
+    "type": "reminder"
+   },
+   "descriptionEn": "When you place a new tile, roll a d6. You may place the tile 1-6 hexes from your nearest own tile. Card stays in front of you for 2 uses.",
+   "nameEn": "Slip By Unnoticed",
+   "targetType": "self",
+   "type": "placement"
+  }
+ },
+ {
+  "id": "sarja2-k4",
+  "data": {
+   "timing": "anytime",
+   "type": "placement",
+   "rarity": "common",
+   "description": "Poista kädestäsi yksi loitsu, aseta kaksi laattaa",
+   "descriptionEn": "Discard one spell from your hand, place two tiles.",
+   "deck": "sarja2",
+   "effect": {
+    "amount": 2,
+    "restrictions": [],
+    "type": "extra_placement"
+   },
+   "targetType": "board",
+   "name": "Taikuuden nälkä",
+   "image": "shared/images/spell-cards/sarja2-k4.png",
+   "cardNumber": 4,
+   "nameEn": "Hunger for Magic",
+   "id": "sarja2-k4"
+  }
+ },
+ {
+  "id": "sarja2-k5",
+  "data": {
+   "timing": "anytime",
+   "cardNumber": 5,
+   "targetType": "board",
+   "type": "placement",
+   "description": "Pelaa vain, kun hallussa vuoren sydän. Aktivoituu 1. vuoron ajan. Laatat voi asettaa mihin tahansa vapaaseen ruutuun. Kulutus: aseta 6 laattaa mihin tahansa, tuhoa vastustajan laatta alta",
+   "rarity": "rare",
+   "effect": {
+    "restrictions": [
+     "destroy_occupied"
+    ],
+    "type": "extra_placement",
+    "amount": 6,
+    "requiresMountainHeart": true
+   },
+   "deck": "sarja2",
+   "descriptionEn": "Only playable while holding Mountain's Heart. Active for 1 turn. Tiles may be placed on any free hex. Cost: place 6 tiles anywhere, destroying the opponent tile beneath each.",
+   "id": "sarja2-k5",
+   "image": "shared/images/spell-cards/sarja2-k5.png",
+   "nameEn": "Catalyst Key",
+   "name": "Katalyyttiavain"
+  }
+ },
+ {
+  "id": "sarja3-k1",
+  "data": {
+   "timing": "anytime",
+   "id": "sarja3-k1",
+   "cardNumber": 1,
+   "targetType": "board",
+   "deck": "sarja3",
+   "name": "Jäljitys",
+   "description": "Jos teidän laattanne koskettaa toisen joukkoeen laattaa voitte asettaa kaksi laattaa vastustaja joukkoeen laattojen viereen",
+   "image": "shared/images/spell-cards/sarja3-k1.png",
+   "rarity": "uncommon",
+   "effect": {
+    "type": "extra_placement",
+    "amount": 2,
+    "requiresTouchingOpponentTile": true,
+    "restrictions": [
+     "must_touch_opponent"
+    ]
+   },
+   "nameEn": "Tracking",
+   "descriptionEn": "If your tile touches another team's tile, you may place two tiles adjacent to that opponent team's tiles.",
+   "type": "placement"
+  }
+ },
+ {
+  "id": "sarja3-k2",
+  "data": {
+   "targetType": "opponent-team",
+   "nameEn": "Know Your Enemy",
+   "image": "shared/images/spell-cards/sarja3-k2.png",
+   "description": "Määrä vastustaja joukkoeen roolit, sijainnit, rodut / mikä tahansa päätettävissä oleva asia.",
+   "descriptionEn": "Demand the opponent team's roles, positions, races / any other decidable information.",
+   "name": "Tiedä vihollisesi",
+   "id": "sarja3-k2",
+   "effect": {
+    "type": "reminder"
+   },
+   "cardNumber": 2,
+   "deck": "sarja3",
+   "rarity": "common",
+   "type": "debuff",
+   "timing": "anytime"
+  }
+ },
+ {
+  "id": "sarja3-k3",
+  "data": {
+   "targetType": "board",
+   "nameEn": "A Better Route",
+   "description": "Voitte uudelleen asettaa max 5. Joukkoeenne laattaa",
+   "id": "sarja3-k3",
+   "deck": "sarja3",
+   "effect": {
+    "amount": 5,
+    "type": "reposition"
+   },
+   "name": "Parempi reitti",
+   "cardNumber": 3,
+   "rarity": "uncommon",
+   "image": "shared/images/spell-cards/sarja3-k3.png",
+   "descriptionEn": "You may re-place up to 5 of your team's tiles.",
+   "timing": "anytime",
+   "type": "placement"
+  }
+ },
+ {
+  "id": "sarja3-k4",
+  "data": {
+   "descriptionEn": "Prevent an opponent's played spell from resolving.",
+   "rarity": "rare",
+   "cardNumber": 4,
+   "timing": "reactive",
+   "targetType": "opponent-card",
+   "type": "counter",
+   "id": "sarja3-k4",
+   "nameEn": "Skillful Counter",
+   "description": "Estä vastustajan pelaama taika toteutumasta",
+   "image": "shared/images/spell-cards/sarja3-k4.png",
+   "deck": "sarja3",
+   "name": "Taitava vastaisku",
+   "effect": {
+    "action": "cancel_and_discard",
+    "type": "counter",
+    "uses": 1,
+    "trigger": "opponent_spell_cast"
+   }
+  }
+ },
+ {
+  "id": "sarja3-k5",
+  "data": {
+   "timing": "anytime",
+   "type": "instant",
+   "id": "sarja3-k5",
+   "rarity": "uncommon",
+   "description": "Katso jokaisen joukkoeen kädessä olevat kortit",
+   "descriptionEn": "Look at every team's hand of cards.",
+   "cardNumber": 5,
+   "effect": {
+    "type": "reveal_hands"
+   },
+   "image": "shared/images/spell-cards/sarja3-k5.png",
+   "name": "Kysy yrteiltä",
+   "nameEn": "Ask the Herbs",
+   "targetType": "board",
+   "deck": "sarja3"
+  }
+ },
+ {
+  "id": "sarja3-k6",
+  "data": {
+   "descriptionEn": "When you capture a side-heart for the first time, roll a d6: 1 tile-placement range +1; 2 you may replace a tile placement with a card draw; 3 Taitava vastaisku gets +1 extra use; 4 remove 1 adjacent opponent tile when you place your own; 5 you may challenge for mountain hearts without placing a tile; 6 all side-hearts transfer to your control.",
+   "rarity": "rare",
+   "image": "shared/images/spell-cards/sarja3-k6.png",
+   "id": "sarja3-k6",
+   "type": "trigger",
+   "timing": "reactive",
+   "nameEn": "It All Started With a Stone",
+   "cardNumber": 6,
+   "description": "Kun valtaatte sivusydämmen ensinmäistäkertaa laita 1 merkki\n1 – laatan asetusetäisyys +1\n2 – voitte korvata laatan asetuksen kortin nostolla\n3 – taitava vastaisku +1 käyttö lisää\n4 – poista 1 vastustajan viereinen laatta kun asetatte omanne\n5 – voitte haastaa vuorensydämiä ilman laatan asettamista\n6 – kaikki sivusydämmet siirtyvät hallintaanne",
+   "targetType": "self",
+   "deck": "sarja3",
+   "effect": {
+    "type": "first_heart_roll"
+   },
+   "name": "Kaikki alkoi kivestä"
+  }
+ },
+ {
+  "id": "sarja4-k1",
+  "data": {
+   "descriptionEn": "If the team's members are, in the next game, best or second-best by score placement within the winning team, get 2 tiles and 2 points.",
+   "description": "Jos tiimin jäsenet ovat seuraavassa pelissä voittavassa joukkoeessa pistesijoituksissa paras tai toiseksi paras 2laattaa ja 2 pisteet",
+   "name": "Ylimielistä tietoa",
+   "effect": {
+    "type": "conditional_bonus",
+    "bonus": {
+     "points": 2,
+     "tiles": 2
+    }
+   },
+   "deck": "sarja4",
+   "nameEn": "Arrogant Knowledge",
+   "id": "sarja4-k1",
+   "type": "pre-game",
+   "image": "shared/images/spell-cards/sarja4-k1.png",
+   "cardNumber": 1,
+   "timing": "pre-game",
+   "rarity": "common",
+   "targetType": "self"
+  }
+ },
+ {
+  "id": "sarja4-k2",
+  "data": {
+   "descriptionEn": "Choose three empty hexes adjacent to your tiles. No tile may be placed there for the next two turns.",
+   "id": "sarja4-k2",
+   "targetType": "board",
+   "timing": "anytime",
+   "image": "shared/images/spell-cards/sarja4-k2.png",
+   "description": "Valitkaa kolme tyhjää ruutua jotka teidän laattojenne vieressä. Niihin ei voi asettaa laattaa seuraavien kahden vuoron aikana",
+   "rarity": "uncommon",
+   "cardNumber": 2,
+   "type": "defensive",
+   "effect": {
+    "duration": 2,
+    "type": "placement_lockout"
+   },
+   "deck": "sarja4",
+   "nameEn": "Don't Come Any Closer",
+   "name": "Älä tule lähemmäs"
+  }
+ },
+ {
+  "id": "sarja4-k3",
+  "data": {
+   "timing": "anytime",
+   "deck": "sarja4",
+   "name": "Epävakaa loitsu",
+   "targetType": "board",
+   "descriptionEn": "Roll d6. Number teams 1-5. On 1-5, remove 3 tiles from that team. On 6, remove 2 tiles from every team except yours.",
+   "cardNumber": 3,
+   "rarity": "rare",
+   "description": "heitä d6. Numeroikaa tiimit 1-5. 1-5 poista kyseiseltä tiimiltä 3 laattaa. 6: poista kaikilta muilta tiimeiltä kuin teiltä 2. laattaa",
+   "effect": {
+    "type": "random_mass_removal"
+   },
+   "type": "aggressive",
+   "id": "sarja4-k3",
+   "image": "shared/images/spell-cards/sarja4-k3.png",
+   "nameEn": "Unstable Spell"
+  }
+ },
+ {
+  "id": "sarja4-k4",
+  "data": {
+   "rarity": "uncommon",
+   "deck": "sarja4",
+   "cardNumber": 4,
+   "id": "sarja4-k4",
+   "name": "Mielen siirto",
+   "targetType": "board",
+   "description": "Valitkaa kaksi pelaajaa; he vaihtavat keskenään paikkansa (tietokoneet / tuolit) seuraavaan otteluun.",
+   "timing": "pre-game",
+   "nameEn": "Mind Transfer",
+   "image": "shared/images/spell-cards/sarja4-k4.png",
+   "type": "debuff",
+   "descriptionEn": "Choose two players; they swap places (computers/seats) for the next match.",
+   "effect": {
+    "type": "reminder"
+   }
+  }
+ },
+ {
+  "id": "sarja4-k5",
+  "data": {
+   "timing": "anytime",
+   "id": "sarja4-k5",
+   "type": "rare-treasure",
+   "rarity": "rare",
+   "description": "5. vuoron koeaika. Valtaa Vuoren Sydän ja pidä hallussa 2 vuoroa. Onnistut: ota 6 loitsukorttia mistä tahansa joukkueista — kädestä, poistopakasta tai nostopakan päältä. Epäonnistut: kortti poistuu ilman vaikutusta",
+   "descriptionEn": "5-turn trial. Capture Mountain's Heart and hold it for 2 turns. Success: take 6 spell cards from any teams' hand, used pile, or draw pile. Failure: card leaves play with no effect.",
+   "cardNumber": 5,
+   "effect": {
+    "type": "conditional_card_grab",
+    "amount": 6
+   },
+   "image": "shared/images/spell-cards/sarja4-k5.png",
+   "name": "Magian keskittymä",
+   "nameEn": "Magical Focus",
+   "targetType": "board",
+   "deck": "sarja4"
+  }
+ },
+ {
+  "id": "sarja5-k5",
+  "data": {
+   "timing": "after-placement",
+   "image": "shared/images/spell-cards/sarja5-k5.png",
+   "deck": "sarja5",
+   "rarity": "uncommon",
+   "description": "Pelaa heti sydämmen valtauksen jälkeen. Täyttäkää valtaamanne sydämmen kaikki viereiset alueet laatoillanne",
+   "name": "Muinaiset puolustusmekanismit",
+   "cardNumber": 5,
+   "effect": {
+    "type": "fill_adjacent_to_heart"
+   },
+   "id": "sarja5-k5",
+   "descriptionEn": "Play immediately after capturing a heart. Fill all hexes adjacent to the heart you just captured with your own tiles.",
+   "nameEn": "Ancient Defense Mechanisms",
+   "targetType": "board",
+   "type": "instant"
+  }
+ },
+ {
+  "id": "sarja6-k1",
+  "data": {
+   "targetType": "board",
+   "rarity": "rare",
+   "timing": "anytime",
+   "image": "shared/images/spell-cards/sarja6-k1.png",
+   "type": "event-modifier",
+   "cardNumber": 1,
+   "description": "Seuraava peli on spellbreak yliajaa kaikki muut pelin valintaa koskevat tapahtumat. 2 käyttökertaa",
+   "nameEn": "Now We're Playing Spellbreak",
+   "effect": {
+    "uses": 2,
+    "type": "reminder"
+   },
+   "deck": "sarja6",
+   "id": "sarja6-k1",
+   "name": "Nyt pelataan Spellbreak",
+   "descriptionEn": "The next game is Spellbreak — overrides any other game-selection events. 2 uses."
+  }
+ },
+ {
+  "id": "sarja6-k2",
+  "data": {
+   "targetType": "center",
+   "effect": {
+    "type": "heart_lock",
+    "duration": 2
+   },
+   "id": "sarja6-k2",
+   "name": "Lukossa",
+   "deck": "sarja6",
+   "cardNumber": 2,
+   "nameEn": "Locked",
+   "timing": "anytime",
+   "type": "debuff",
+   "description": "Valitse vuoren sydän, se on seuraavat kaksi vuoroa lukossa. Sitä ei voi haastaa, vallata, eikä se tuota voittopisteitä, tai edistä loitsuja",
+   "image": "shared/images/spell-cards/sarja6-k2.png",
+   "descriptionEn": "Choose Mountain's Heart — it is locked for the next two turns. It cannot be challenged, cannot be captured, and does not generate victory points or advance spells.",
+   "rarity": "rare"
+  }
+ },
+ {
+  "id": "sarja6-k3",
+  "data": {
+   "targetType": "opponent-player",
+   "deck": "sarja6",
+   "descriptionEn": "Choose a player from your team and one opposing player. Both must use mouse settings you specify.",
+   "id": "sarja6-k3",
+   "nameEn": "Same Sensitivity",
+   "name": "Samat senssit",
+   "description": "Valitse tiimistäsi pelaaja ja toinen vastustaja pelaaja. Molemmat käyttävät määrittämiäsi hiiri asetuksia",
+   "effect": {
+    "type": "reminder"
+   },
+   "cardNumber": 3,
+   "rarity": "common",
+   "type": "debuff",
+   "image": "shared/images/spell-cards/sarja6-k3.png",
+   "timing": "pre-game"
+  }
+ },
+ {
+  "id": "sarja6-k4",
+  "data": {
+   "targetType": "opponent-card",
+   "id": "sarja6-k4",
+   "rarity": "uncommon",
+   "timing": "anytime",
+   "deck": "sarja6",
+   "description": "Valitse kortti, sen omistaja nostaa uuden kortin pakastaan, laittaa valitun kortin nostopakkaan ja sekoittaa sen",
+   "name": "Vaihtoon",
+   "cardNumber": 4,
+   "nameEn": "Substitution",
+   "effect": {
+    "type": "force_redraw"
+   },
+   "image": "shared/images/spell-cards/sarja6-k4.png",
+   "type": "debuff",
+   "descriptionEn": "Choose a card; its owner draws a new card from their deck, puts the chosen card into the draw pile, and shuffles it."
+  }
+ },
+ {
+  "id": "sarja6-k5",
+  "data": {
+   "effect": {
+    "type": "reminder"
+   },
+   "description": "Valitse seuraava pelattava peli, sekä päätä joukkue kokoonpano peliin",
+   "name": "Me halutaan pelata omia pelejä",
+   "deck": "sarja6",
+   "image": "shared/images/spell-cards/sarja6-k5.png",
+   "nameEn": "We Want to Play Our Own Games",
+   "timing": "anytime",
+   "id": "sarja6-k5",
+   "cardNumber": 5,
+   "targetType": "board",
+   "type": "event-modifier",
+   "descriptionEn": "Choose the next game to be played, and decide the team composition for it.",
+   "rarity": "uncommon"
+  }
+ },
+ {
+  "id": "sarja6-k8",
+  "data": {
+   "name": "Perus poisto",
+   "effect": {
+    "requiresAdjacency": false,
+    "charges": 2,
+    "type": "charged_removal"
+   },
+   "deck": "sarja6",
+   "id": "sarja6-k8",
+   "nameEn": "Basic Removal",
+   "type": "aggressive",
+   "timing": "anytime",
+   "targetType": "board",
+   "descriptionEn": "Remove a tile from the board. Two uses.",
+   "image": "shared/images/spell-cards/sarja6-k8.png",
+   "cardNumber": 8,
+   "rarity": "common",
+   "description": "Poista laatta laudalta. Kaksi käyttökertaa"
+  }
+ }
+]

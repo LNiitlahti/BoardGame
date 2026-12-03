@@ -1,0 +1,73 @@
+[
+ {
+  "id": "defaultRooms",
+  "data": {
+   "updatedAt": "2026-08-05T09:11:45.684Z",
+   "rooms": [
+    "q1r3",
+    "q3r0",
+    "q0r3",
+    "q-3r5",
+    "q-1r3",
+    "q1r1",
+    "q2r0",
+    "q3r-2",
+    "q5r-3",
+    "q3r-3",
+    "q1r-2",
+    "q0r-2",
+    "q1r-4",
+    "q-3r4",
+    "q-5r3",
+    "q-3r-2",
+    "q-4r1",
+    "q3r2",
+    "q-1r-3",
+    "q-2r0",
+    "q-2r1",
+    "q2r-3"
+   ]
+  }
+ },
+ {
+  "id": "defaultRoomsV2",
+  "data": {
+   "rooms": [
+    "q-5r-2",
+    "q-1r-6",
+    "q-7r2",
+    "q-1r-4",
+    "q2r-7",
+    "q-2r-2",
+    "q-5r2",
+    "q-6r4",
+    "q-4r2",
+    "q-3r1",
+    "q-1r-1",
+    "q1r-3",
+    "q4r-6",
+    "q-6r6",
+    "q-3r3",
+    "q2r-2",
+    "q4r-4",
+    "q0r1",
+    "q2r-1",
+    "q-4r6",
+    "q-3r5",
+    "q-2r4",
+    "q0r2",
+    "q3r-1",
+    "q5r-3",
+    "q7r-5",
+    "q4r0",
+    "q-2r7",
+    "q3r2",
+    "q5r0",
+    "q2r4",
+    "q4r3"
+   ],
+   "updatedBy": "lniitlahti@gmail.com (turnausta ei vielä nimetty)",
+   "updatedAt": "2026-10-23T15:13:22.116Z"
+  }
+ }
+]
