@@ -21,15 +21,27 @@ const SYSTEM_BROWSERS = [
   '/usr/bin/chromium',
 ];
 
+// When the emulator runner sets E2E_EMULATOR=1, every browser this harness
+// launches maps the Firebase production hosts to 127.0.0.1 so an existing
+// e2e script that still starts its own plain server cannot reach production.
+// www.gstatic.com (SDK download) stays reachable.
+function emulatorSafetyArgs() {
+  if (process.env.E2E_EMULATOR !== '1') return [];
+  const { HOST_RESOLVER_RULES } = require('./emulator/config');
+  return [`--host-resolver-rules=${HOST_RESOLVER_RULES}`];
+}
+
 async function launchBrowser(options = {}) {
+  const args = [...emulatorSafetyArgs(), ...(options.args || [])];
+  const merged = { headless: 'new', ...options, args };
   try {
-    return await puppeteer.launch({ headless: 'new', ...options });
+    return await puppeteer.launch(merged);
   } catch (err) {
     if (!/Could not find Chrome/i.test(err.message)) throw err;
     const executablePath = SYSTEM_BROWSERS.find(p => fs.existsSync(p));
     if (!executablePath) throw err;
     console.log(`[harness] bundled Chrome missing, using ${executablePath}`);
-    return puppeteer.launch({ headless: 'new', ...options, executablePath });
+    return puppeteer.launch({ ...merged, executablePath });
   }
 }
 
