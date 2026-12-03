@@ -3,7 +3,7 @@
 // and links the seeded player accounts through god.html, exactly as the TD
 // does at the event. Copied from e2e-full-flow.js ch2/ch3 (same selectors).
 //   const { tid } = await createLinkedTournament(browser, tdPage, { winCondition: 200, games: 5 });
-const { PLAYERS, BASE_URL } = require('./config');
+const { PLAYERS, TD, BASE_URL } = require('./config');
 const { waitForFirebase, sleep } = require('./browser');
 const harness = require('../e2e-harness');
 
@@ -38,7 +38,24 @@ async function createTournament(page, { tid = `e2e-em-${Date.now()}`, games = 5,
   return tid;
 }
 
-async function linkPlayers(page, tid, count = 10) {
+// KI-11: god.html stalls ~50 s on the page that just ran setup.html (same page, new page in the same
+// context and an about:blank hop all stall too). A fresh browser context loads in ~1 s, so run fn on one.
+async function withFreshTdPage(page, fn) {
+  const ctx = await page.browser().createBrowserContext();
+  try {
+    const fresh = await ctx.newPage();
+    await fresh.setViewport({ width: 1920, height: 1080 });
+    fresh.on('dialog', d => d.accept());
+    await harness.login(fresh, BASE_URL, TD.email, TD.password);
+    return await fn(fresh);
+  } finally { await ctx.close().catch(() => {}); }
+}
+
+async function linkPlayers(tdPage, tid, count = 10) {
+  return withFreshTdPage(tdPage, page => linkPlayersOn(page, tid, count));
+}
+
+async function linkPlayersOn(page, tid, count) {
   await harness.gotoTournamentPage(page, BASE_URL, 'full/god.html', tid);
   await page.waitForFunction(() => window.godApp && window.godApp.gameState && (window.godApp.gameState.teams || []).length > 0, { timeout: 120000 });
   await page.evaluate(() => window.switchGodTab('teams'));
@@ -64,7 +81,11 @@ async function linkPlayers(page, tid, count = 10) {
 }
 
 // Re-links one slot to an arbitrary account (used for the admin-also-player case).
-async function linkUidToSlot(page, tid, uid, teamIndex, slotIndex) {
+async function linkUidToSlot(tdPage, tid, uid, teamIndex, slotIndex) {
+  return withFreshTdPage(tdPage, page => linkUidToSlotOn(page, tid, uid, teamIndex, slotIndex));
+}
+
+async function linkUidToSlotOn(page, tid, uid, teamIndex, slotIndex) {
   await harness.gotoTournamentPage(page, BASE_URL, 'full/god.html', tid);
   await page.waitForFunction(() => window.godApp && window.godApp.gameState && (window.godApp.gameState.teams || []).length > 0, { timeout: 120000 });
   await page.evaluate(() => window.switchGodTab('teams'));

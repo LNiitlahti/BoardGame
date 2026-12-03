@@ -395,7 +395,25 @@ async function ch2CreateTournament(page, players) {
 
 // ── CH3: link real accounts into team slots (god.html) ────────────────────
 
-async function ch3LinkPlayers(page, players) {
+// KI-11: on the emulator, god.html stalls ~50 s on the page that just ran setup.html; only a fresh browser context avoids it.
+async function ch3LinkPlayers(tdPage, players) {
+  if (process.env.E2E_EMULATOR !== '1') return ch3LinkPlayersOn(tdPage, players);
+  const t0 = Date.now();
+  const ctx = await tdPage.browser().createBrowserContext();
+  try {
+    const fresh = await ctx.newPage();
+    await fresh.setViewport(VIEWPORT);
+    autoAcceptDialogs(fresh);
+    await login(fresh, BASE_URL, TD_EMAIL, TD_PASSWORD);
+    await ch3LinkPlayersOn(fresh, players);
+  } finally { await ctx.close().catch(() => {}); }
+  // The stall lives in the setup page's browser context, so tdPage's next Firestore load (admin.html) stalls
+  // the same ~55 s. Let it elapse here instead of failing later.
+  const rest = 60000 - (Date.now() - t0);
+  if (rest > 0) { log(`  waiting ${Math.round(rest / 1000)} s for the KI-11 stall on the TD context to clear`); await sleep(rest); }
+}
+
+async function ch3LinkPlayersOn(page, players) {
   chapter(3, 'Linking player accounts to team slots (god.html)');
 
   await gotoTournamentPage(page, BASE_URL, 'full/god.html', TOURNAMENT_ID);
