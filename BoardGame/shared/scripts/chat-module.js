@@ -31,6 +31,9 @@ class ChatModule {
         this.tournamentId = opts.tournamentId;
         this.teamId = opts.teamId != null ? String(opts.teamId) : null;
         this.messageLimit = opts.messageLimit || 100;
+        // Optional (user) => string. team.html passes its roster lookup so the
+        // sender label is the player's name, not the e-mail (KI-12).
+        this.resolveSenderName = typeof opts.resolveSenderName === 'function' ? opts.resolveSenderName : null;
 
         this.db = null;
         this.auth = null;
@@ -177,6 +180,17 @@ class ChatModule {
         });
     }
 
+    /** Display name for outgoing messages; never the raw e-mail address. */
+    _senderName() {
+        const u = this.currentUser || {};
+        let name = null;
+        try { name = this.resolveSenderName ? this.resolveSenderName(u) : null; } catch (e) { name = null; }
+        if (name && !String(name).includes('@')) return String(name);
+        if (u.displayName) return u.displayName;
+        if (u.email) return String(u.email).split('@')[0];
+        return 'Player';
+    }
+
     async _sendMessage(text) {
         text = text.trim();
         if (!text) return;
@@ -188,7 +202,7 @@ class ChatModule {
         const payload = {
             text: text,
             senderId: this.currentUser.uid,
-            senderName: this.currentUser.displayName || this.currentUser.email || 'Player',
+            senderName: this._senderName(),
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         };
         if (this.activeRoom === 'team') {
@@ -364,4 +378,5 @@ if (typeof window !== 'undefined') {
 }
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = ChatModule;
+    module.exports.ChatModule = ChatModule;
 }
