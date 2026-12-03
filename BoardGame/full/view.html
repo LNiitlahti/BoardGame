@@ -2571,11 +2571,32 @@
     // forces a clean reconnect without anyone having to walk up to the
     // machine. Harmless to repeat if the underlying cause hasn't cleared.
     const RELOAD_MS = 180000;
+    // A quiet tournament (long match, nobody clicking) produces no snapshots,
+    // which looks identical to a wedged listener. Before treating silence as
+    // a wedge, ask the server once: a one-shot server read that answers proves
+    // the channel is fine, so the clock is reset and no reload happens
+    // (KI-01, Dec 2026). Only when the probe itself fails for RELOAD_MS does
+    // the reload fire.
+    let probeInFlight = false;
+    async function probeServer() {
+        if (probeInFlight || !window.firebaseDB || !tournamentId) return;
+        probeInFlight = true;
+        try {
+            await window.firebaseDB.collection('tournaments').doc(tournamentId).get({ source: 'server' });
+            lastSnapshotAt = Date.now();
+            if (connectionState === 'stale') setConnectionState('live');
+        } catch (e) {
+            console.warn('[watchdog] server probe failed:', e && e.message);
+        } finally {
+            probeInFlight = false;
+        }
+    }
     function startConnectionWatchdog() {
         setInterval(() => {
             if (Date.now() - lastSnapshotAt > STALE_MS &&
-                (connectionState === 'live' || connectionState === 'connecting')) {
-                setConnectionState('stale');
+                (connectionState === 'live' || connectionState === 'connecting' || connectionState === 'stale')) {
+                if (connectionState !== 'stale') setConnectionState('stale');
+                probeServer();
             }
             // Never reload out from under an in-progress cinematic -- a hard
             // reload kills the audio/timeline instantly with no teardown,
