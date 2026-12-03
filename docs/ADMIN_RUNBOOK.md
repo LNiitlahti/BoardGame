@@ -152,7 +152,7 @@ Make the QR from exactly this address. When a player scans it, the login page op
 
 The register form asks: first name, last name, e-mail, confirm e-mail, password, confirm password, and the referral code (already filled). After "Register" the page says "Registration successful! Redirecting..." and goes to the front page. The new player has no team yet. You link them in god.html (section 2.2). Players who register after you have linked everyone are not in any team until you link them.
 
-Hand players the direct team.html link as well (KI-07). On a phone the team card on home.html may not be tappable.
+Hand players the direct team.html link as well (QR). On a phone the "Team Details" button on home.html also opens it.
 
 ### 3.4 Error messages and what to do
 
@@ -177,7 +177,7 @@ You use one big button in the command bar (the primary button). Its text changes
 
 Some buttons open a confirm window ("Begin Tournament?", "Skip Challenges?", "End Round N?", "Force Ready"). Read it and press the confirm button. The confirm windows have no Esc and no click-outside. Use "Cancel" or the x.
 
-If the page looks stuck after a Wi-Fi drop, reload first (section 8, KI-02).
+If the laptop lost Wi-Fi, a click is refused with "You are offline: nothing was changed". Nothing moved, on the server or on your screen. Wait for "Firebase: connected" and click once more (section 8).
 
 ### Round 1 start
 
@@ -215,7 +215,7 @@ The Rooms: placing a tile on a room hex draws a spell card for the team in the a
 3. A wrong entry: press the x on its row.
 4. When the table is done, press "Continue". The bar closes by itself and the entries are copied to the action log.
 5. If the bar is closed, the "Spell Log" button next to the primary button opens it. "Log spell cast" in the "More" menu is another way.
-6. The app does not stop a third spell for a team (KI-09). You count the physical cards. The physical cards are the truth (KI-03).
+6. The app does not stop a third spell for a team (KI-09). You count the physical cards. The physical cards are the truth.
 
 Never press "Spells" badge to On. Never use "Start spells" (it is for digital spells). The Spells badge stays Off.
 
@@ -272,6 +272,8 @@ Press "Break" in the command bar to pause. The primary button becomes "End Break
 4. Confirm the correct result.
 
 What Undo cannot undo: phase changes, breaks, queue clear, waived tiles. To go back in a phase use Set Phase.
+
+Undo only the newest action. Never try to take back an older result while newer results exist: the undo restores a snapshot and wipes every newer result (KI-19). For anything older, use "Correct points" and fix the board by hand.
 
 ### 5.2 Wrong points
 
@@ -337,20 +339,20 @@ Reload is safe on admin.html, view.html, team.html and god.html. The state lives
 
 | Symptom | What to do |
 |---|---|
-| TV is blank, only hex numbers, no message | Wrong or missing tournament id (KI-04, KI-05). Open the exact view.html link with `?tournamentId=`. |
-| TV flashes or reloads about every 4 minutes during a quiet match | Known (KI-01). It comes back by itself to the same screen. Leave the TV open. If it bothers the room, make a small change every few minutes, for example "Correct points" +1 then -1 on a team, or accept it. |
+| TV shows "Tournament not found" | Wrong tournament id in the link (KI-04). Open the exact view.html link with `?tournamentId=`. A bare view.html reopens the last tournament that TV showed (KI-05). |
+| TV reloads by itself | Fixed before the event (KI-01): a quiet match no longer reloads the TV. The TV reloads only after 3 minutes of failed contact with the server; then the laptop or the TV has lost the network. Check the Wi-Fi. |
 | TV shows an old phase | Reload the TV page. If it is still wrong, check your admin screen with a reload, see the next row. |
-| Admin screen and TV disagree (KI-02) | Reload admin.html. Look at the phase it shows. That is what the server holds (the TV follows the server). Redo the last click if it is gone. After any Wi-Fi drop on the laptop: reload admin.html BEFORE the next click. |
-| Admin laptop lost Wi-Fi | Reconnect, reload admin.html, check phase on TV, then continue. Do not click while offline. |
-| A player cannot see the match | They must be on team.html, logged in, and linked to a slot (god.html Teams). Ask them to reload. Check the match really contains them (edit match with the gear). Give them the direct team.html link (KI-07). |
+| Admin screen and TV disagree | Reload admin.html. Look at the phase it shows. That is what the server holds (the TV follows the server). Redo the last click if it is gone. |
+| Admin laptop lost Wi-Fi | Clicks are refused while offline ("You are offline: nothing was changed", KI-02 fixed). Reconnect, wait for "Firebase: connected", check the phase on the TV, then click once more. |
+| A player cannot see the match | They must be on team.html, logged in, and linked to a slot (god.html Teams). Ask them to reload. Check the match really contains them (edit match with the gear). Give them the direct team.html link. |
 | A player cannot register | Section 3.4. If the link is full or expired, make a new link. As a last resort create the account in god.html, tab "Users". |
-| Chat shows e-mail addresses (KI-12) | Tell players, or do not use chat. |
-| A result was confirmed twice or wrong | Press "Undo" once, check the window, confirm. Check points on the team rows. Two clicks at once normally record only one result. |
+| Chat shows an odd sender name | Fixed (KI-12): the label is the roster name. If a name still looks wrong, the player is not linked to a team slot (god.html Teams). |
+| A result was confirmed twice or wrong | Press "Undo" once, check the window, confirm. Check points on the team rows. Two clicks at once record only one result, but if two admins clicked at the same moment do not use Undo for that match: check the points and use "Correct points" (KI-20). |
 | Auto-generate refuses | It needs 5 teams with exactly 2 players each. Build the match by hand with "+ Match". |
 | Primary button grey "Waiting for placements..." | A team owes a tile. Place it, or waive it with the x on its pill. |
 | Primary button grey "Spells N/M..." | A digital spell turn is running. Spells should be Off. Use "More", "Force Advance" if it persists. |
 | Discord silent | Section 7. Move players by hand. |
-| Spell log entry missing in the action log (KI-03) | Ignore. Physical cards are the truth. |
+| Spell log entry missing in the action log | Fixed before the event (KI-03). If it still happens: ignore, physical cards are the truth. |
 | Wrong tournament id | Open admin.html, view.html with the right id from your notes. Never create the tournament again. |
 | Everything on admin.html is odd after many clicks | Reload. If still odd, use "Set Phase" to the phase it should be in. |
 | Cinematic video does not play | The app falls back to a live animation after 30 seconds. Wait. |

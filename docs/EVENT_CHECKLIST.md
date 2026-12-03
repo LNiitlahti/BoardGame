@@ -65,13 +65,13 @@ Full rehearsal against production (use the E2E-TEST tournament, never the event 
 - [ ] Walk one full turn: Begin Tournament, VP Scoring, Hex Scoring, Hex 1, Spells 1/4 with the Spell Log (log two cards, remove one), Hex 2, Challenges (skip once, create one once), Board Check, Spells 4/4, Matches with Auto-Generate, Open Lobby, Force Ready, Start, Confirm Game Result, Mark Match Done, End Round.
 - [ ] Try "Undo" on a result, "Correct points", "Set Phase" (needs god), "+ Match", "Games..." add and remove.
 - [ ] Check a 3v3+2v2 game (AoE4 or SC2): "Start both", and what Match 2 does (open point in the runbook).
-- [ ] Discord, the one thing the emulator cannot test: in god.html Discord tab open "Save setup" once more (the form must have saved the four Challenge channel pairs, not only Match 1/2), then create one challenge on the E2E tournament and open its lobby; the bot must pull the players. If it does not: the challenge channel pairs are not mapped. Note: the "Move now — challenge" button still uses the old single-channel key (KI-17) and may move nobody; the automatic pull on lobby open is the one that matters.
-- [ ] Rematch card: confirm a result, then press "Undo" at once, then confirm the result again. This is the event procedure for the Uusinta card (KI-18).
+- [ ] Discord, the one thing the emulator cannot test: in god.html Discord tab open "Save setup" once more (the form must have saved the four Challenge channel pairs, not only Match 1/2), then create one challenge on the E2E tournament and open its lobby; the bot must pull the players. If it does not: the challenge channel pairs are not mapped. Then press each of the four "Move now — challenge 1" to "… 4" buttons once with a player in the waiting room: each must move the player to that challenge channel (KI-17 fixed in code, untested live).
+- [ ] Rematch card: confirm a result, then press "Undo" at once, then confirm the result again. This is the event procedure for the Uusinta card (KI-18). Do not try undoing an older result: it wipes newer ones (KI-19).
 - [ ] Phone test: your own account on team.html: ready and vote. Check a second tab on the laptop with the same account (open point in the runbook).
 - [ ] On the phone, look at team.html "Upcoming Matches" and the recent events list: only your own team's matches, and you can tell at a glance which are played and which are next. Last event's complaint; the filter was fixed in Aug 2026, your eyes decide whether it is clear.
 - [ ] Check what a challenge result does to points (open point in the runbook).
 - [ ] Check what a heart capture and a tile removal need on the board (open point in the runbook).
-- [ ] Time it once: finish the setup wizard, open god.html for the new tournament in the same tab. Under 10 s is normal. Longer than that: tell the test director, KI-11 is then not emulator-only.
+- [ ] Time it once: finish the setup wizard, open god.html for the new tournament in the same tab. Under 10 s is normal. Then, in the admin.html tab the wizard opened, press the first phase button and watch the TV: the title must change within a few seconds. Longer than 10 s on either: tell the test director, KI-11 is then not emulator-only.
 - [ ] Read the runbook for every "(verify on Tue rehearsal)" and fix the text by hand.
 - [ ] Anything that fails with "permission denied" in production: write it down. The emulator ran with permissive rules, so only production shows it.
 
@@ -157,8 +157,8 @@ No code changes, no deploys, no new tournament.
 - [ ] 3. Spell windows: every cast logged by team and card name. Count the physical cards. Then "Continue".
 - [ ] 4. Challenges: at most 2. Skip with "Continue - No Challenges" when nobody asks.
 - [ ] 5. Results: say the winner out loud, press "Confirm Game Result", check the points on the TV, "Mark Match N Done".
-- [ ] 5b. Rematch (Uusinta) card played on a result: press "Undo" immediately, before any other confirm or point change. Undo only reverts the last action; if something was already done after it, use "Correct points" and remove the hex by hand (KI-18).
-- [ ] 6. Before "End Round" and after any Wi-Fi drop: reload admin.html and check the TV shows the same phase. Reload the TV only if it is stuck.
+- [ ] 5b. Rematch (Uusinta) card played on a result: press "Undo" immediately, before any other confirm or point change. Undo only reverts the newest action; if something was already done after it, use "Correct points" and remove the hex by hand (KI-18, KI-19). One person confirms results (KI-20).
+- [ ] 6. Before "End Round": check the TV shows the same phase as admin.html. After a Wi-Fi drop a click is refused with an offline message; wait for "Firebase: connected" and click once more (KI-02 fixed). Reload the TV only if it is stuck.
 
 Also every few turns:
 
@@ -177,4 +177,4 @@ node dev/tests/backup-firestore-dump.js --out=C:/domainkeskus/boardgame-backups/
 ```
 
 - [ ] Write every bug and surprise in `docs/KNOWN_ISSUES.md`, with what you did about it.
-- [ ] Tell players about the chat e-mail issue fix when it is done (KI-12), and decide what to fix before the next event.
+- [ ] Decide what to fix before the next event (KI-19 undo by delta, KI-11 god.html load order).
