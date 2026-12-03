@@ -34,9 +34,16 @@ async function waitFor(page, fn, arg, timeout) {
     await ph.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 20000 });
     await waitForFirebase(ph);
     await sleep(1500);
-    const href = await ph.evaluate(() => { const a = [...document.querySelectorAll('a')].find(x => (x.getAttribute('href') || '').includes('team.html')); if (a) a.setAttribute('data-e2e-team', '1'); return a ? a.getAttribute('href') : null; });
-    if (href && await visible(ph, 'a[data-e2e-team="1"]')) { c.note('team link on home', href); await Promise.all([ph.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => {}), ph.tap('a[data-e2e-team="1"]').catch(() => {})]); }
-    else if (href) c.note('team link on home exists but is not visible/tappable', href);
+    const btnSel = 'button[onclick="viewTeamDetails()"]';
+    const btnVisible = await visible(ph, btnSel);
+    c.check('home.html My Team card has a visible Team Details button on a phone', btnVisible, `selector ${btnSel}`);
+    if (btnVisible) {
+      await Promise.all([
+        ph.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => {}),
+        ph.tap(btnSel).catch(() => {})
+      ]);
+      c.check('Team Details button opens team.html', ph.url().includes('team.html'), ph.url());
+    }
     if (!ph.url().includes('team.html')) { c.note('no team link on home.html, using direct goto', ph.url()); await ph.goto(`${BASE_URL}/full/team.html?tournamentId=${tid}`, { waitUntil: 'domcontentloaded' }); }
     c.check('phone reached team.html', ph.url().includes('team.html'), ph.url());
     c.check('#scoreStrip present within 15 s', await waitFor(ph, () => !!document.getElementById('scoreStrip'), null, 15000));
