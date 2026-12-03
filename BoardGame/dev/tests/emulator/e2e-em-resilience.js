@@ -152,21 +152,101 @@ async function waitUntil(page, fn, arg, timeout) {
     c.check('player page has no page errors across the outage', p.__errors.length === 0, p.__errors.join(' | '));
     c.check('TV page has no page errors across the outage', tv.__errors.length === 0, tv.__errors.join(' | '));
 
-    // 6. Lost connection: admin.
+    // 6. Lost connection: admin. The click happens while the page is offline; the doc is then watched for
+    // 90 s (re-read every 5 s). Console output, saveGameState() outcomes, a repair click and a reload are
+    // recorded so the failure mode is stated precisely. Run twice, at two different phases.
+    const consoleLog = [];
+    const tConsole0 = Date.now();
+    td.on('console', (m) => consoleLog.push({ ms: Date.now() - tConsole0, type: m.type(), text: m.text().replace(/\s+/g, ' ').slice(0, 220) }));
+    const installSaveSpy = () => td.evaluate(() => {
+      if (window.__sgSpyInstalled || typeof window.saveGameState !== 'function') return !!window.__sgSpyInstalled;
+      window.__sgLog = [];
+      const orig = window.saveGameState;
+      window.saveGameState = async function (...args) {
+        const e = { t: Date.now(), isOffline: !!window._isOffline };
+        window.__sgLog.push(e);
+        try { const r = await orig.apply(this, args); e.done = Date.now(); e.result = 'resolved'; return r; }
+        catch (err) { e.done = Date.now(); e.result = 'rejected: ' + err.message; throw err; }
+      };
+      window.__sgSpyInstalled = true;
+      return true;
+    }).catch(() => false);
+    const sgLog = () => td.evaluate(() => (window.__sgLog || []).map(e => `${e.isOffline ? 'offlineFlag' : 'onlineFlag'}:${e.result || 'PENDING'}`).join(',') || 'no calls').catch(() => 'n/a');
+    const uiState = async () => `${await phaseName(td)} / local ${await currentPhaseKey(td)} / primary: ${await td.$eval('#flowPrimaryBtn', e => e.textContent.trim() + (e.disabled ? ' (disabled)' : '')).catch(() => 'n/a')}`;
+    // One click, no retries (flow.clickPrimary clicks twice and polls, which would blur an offline test).
+    const clickOnce = async () => {
+      await td.waitForSelector('#flowPrimaryBtn:not([disabled])', { timeout: 15000 });
+      const label = await td.$eval('#flowPrimaryBtn', el => el.textContent.trim());
+      await td.click('#flowPrimaryBtn');
+      await sleep(600);
+      await resolveFlowConfirm(td);
+      return label;
+    };
+    const pollDoc = async (from, seconds, stepMs) => {
+      const t0 = Date.now();
+      let v = await docPhase();
+      while (v === from && Date.now() - t0 < seconds * 1000) { await sleep(stepMs); v = await docPhase(); }
+      return { value: v, sec: ((Date.now() - t0) / 1000).toFixed(1) };
+    };
+    const offlineProbe = async (tag) => {
+      await installSaveSpy();
+      const a0 = await docPhase();
+      const local0 = await currentPhaseKey(td);
+      const logStart = consoleLog.length, errStart = td.__errors.length;
+      c.note(`${tag} start`, `doc ${a0} | ${await uiState()}`);
+      await td.setOfflineMode(true);
+      let primaryErr = '', clicked = '';
+      try { clicked = await clickOnce(); } catch (e) { primaryErr = e.message; }
+      await sleep(2000);
+      const localOff = await currentPhaseKey(td);
+      const flagOff = await td.evaluate(() => window._isOffline).catch(() => 'n/a');
+      c.note(`${tag} while offline`, `clicked "${clicked}"${primaryErr ? ' (error: ' + primaryErr + ')' : ''}; local phase ${local0} -> ${localOff}; window._isOffline=${flagOff}; saveGameState calls: ${await sgLog()}; panel: ${await uiState()}`);
+      await td.setOfflineMode(false);
+      const tBack = Date.now();
+      const landed = await pollDoc(a0, 90, 5000);
+      const lat = landed.value !== a0 ? `landed ${((Date.now() - tBack) / 1000).toFixed(1)} s after reconnect (${landed.value})` : 'never within 90 s after reconnect';
+      c.note(`${tag} time-to-land`, lat);
+      c.note(`${tag} saveGameState calls after reconnect`, await sgLog());
+      const win = consoleLog.slice(logStart);
+      const bad = win.filter(m => m.type === 'error' || m.type === 'warning' || m.type === 'warn' || /error|fail|offline|cannot save|unavailable/i.test(m.text));
+      c.note(`${tag} console during offline + 90 s`, `${win.length} messages, ${bad.length} error/warning/matching: ${bad.slice(0, 8).map(m => `[${m.type}@${m.ms}ms] ${m.text}`).join(' || ') || 'none'}`);
+      c.note(`${tag} page errors`, td.__errors.slice(errStart).join(' | ') || 'none');
+      c.note(`${tag} admin UI 90 s after reconnect`, `${await uiState()}; flowConfirmModal open: ${await isModalOpen(td, 'flowConfirmModal')}; doc ${landed.value}`);
+      const title = await td.evaluate(() => { const e = document.getElementById('connectionStatus'); return e ? (e.getAttribute('title') || e.textContent.trim()) : null; });
+      c.note(`${tag} connectionStatus title`, title === null ? 'element not present' : title);
+      let repaired = null;
+      if (landed.value === a0) {
+        // Repair attempt: one more click after reconnect.
+        let rep = '', repErr = '';
+        try { rep = await clickOnce(); } catch (e) { repErr = e.message; }
+        const fixed = await pollDoc(a0, 20, 1000);
+        c.note(`${tag} repair click`, `clicked "${rep}"${repErr ? ' (error: ' + repErr + ')' : ''}; doc ${a0} -> ${fixed.value} after ${fixed.sec} s; saveGameState calls: ${await sgLog()}; panel: ${await uiState()}`);
+        repaired = fixed.value;
+      } else c.note(`${tag} repair click`, 'not needed, the write landed');
+      // Reload: does the page show the stored or the local state?
+      const localBefore = await currentPhaseKey(td);
+      await td.reload({ waitUntil: 'domcontentloaded' });
+      await waitForFirebase(td);
+      await td.waitForFunction(`(${GS}.teams || []).length > 0`, { timeout: 60000 });
+      await td.waitForFunction(() => { const n = document.getElementById('flowPhaseName'); return !!(n && n.textContent.trim() && n.textContent.trim() !== '---'); }, { timeout: 30000 }).catch(() => {});
+      await sleep(2500);
+      const docNow = await docPhase();
+      c.note(`${tag} after reload`, `local before reload ${localBefore}; stored doc ${docNow}; page now shows ${await uiState()} (${(await currentPhaseKey(td)) === docNow ? 'matches the stored doc' : 'differs from the stored doc'})`);
+      // a1 is the doc value BEFORE any repair click: only the original offline write counts as landed.
+      return { a0, a1: landed.value, repaired };
+    };
+
     try { await resolveAllMatchSlots(td); } catch (e) { c.note('resolveAllMatchSlots before admin offline', e.message); }
-    const a0 = await docPhase();
-    await td.setOfflineMode(true);
-    let primaryErr = '';
-    try { await clickPrimary(td); } catch (e) { primaryErr = e.message; }
-    await sleep(2000);
-    await td.setOfflineMode(false);
-    let a1 = a0;
-    for (let i = 0; i < 20 && a1 === a0; i++) { await sleep(1000); a1 = await docPhase(); }
-    c.note('admin UI after reconnect', `${await phaseName(td)} / ${await currentPhaseKey(td)}; flowConfirmModal open: ${await isModalOpen(td, 'flowConfirmModal')}; primary: ${await td.$eval('#flowPrimaryBtn', e => e.textContent.trim() + (e.disabled ? ' (disabled)' : '')).catch(() => 'n/a')}`);
-    c.note('admin offline primary', `${a0} -> ${a1}${primaryErr ? ' (clickPrimary: ' + primaryErr + ')' : ''}`);
+    const p1 = await offlineProbe('offline probe 1 (End Round)');
+    const a0 = p1.a0, a1 = p1.a1;
+    c.note('admin offline primary', `${a0} -> ${a1}`);
     c.check('admin write queued offline lands after reconnect (phase advanced)', a1 !== null && a1 !== a0 && idx(a1) > idx(a0) || (a0 === 'matches_in_progress' && a1 !== a0), `${a0} -> ${a1}`);
-    const title = await td.evaluate(() => { const e = document.getElementById('connectionStatus'); return e ? (e.getAttribute('title') || e.textContent.trim()) : null; });
-    c.note('connectionStatus title', title === null ? 'element not present' : title);
+    c.check('admin write queued offline lands in the doc within 90 s of reconnect', a1 !== null && a1 !== a0, `${a0} -> ${a1}`);
+
+    // Second repetition at another phase (target VP Scoring; whatever phase the walk ends at is recorded).
+    try { await walkToPhase(td, PHASE.VP); } catch (e) { c.note('walk to VP Scoring for second offline probe', `${e.message} (now at ${await phaseName(td)})`); }
+    const p2 = await offlineProbe(`offline probe 2 (${await phaseName(td)})`);
+    c.check('second admin offline write lands in the doc within 90 s of reconnect', p2.a1 !== null && p2.a1 !== p2.a0, `${p2.a0} -> ${p2.a1}`);
 
     // 7. Session expiry.
     const uid = PLAYERS[0].uid;
