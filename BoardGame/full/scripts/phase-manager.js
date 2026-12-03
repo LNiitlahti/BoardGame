@@ -557,7 +557,7 @@ class PhaseManager {
             // spell window now or its manual log entries are orphaned.
             // gs.currentPhase still names the spell window, so the default
             // phaseContext attributes them correctly.
-            if (this.isSpellWindow(current)) this._clearSpellPhaseState();
+            if (this.isSpellWindow(current)) await this._clearSpellPhaseState();
             await this._autoInsertBreak('matches_in_progress');
             return true;
         }
@@ -591,7 +591,7 @@ class PhaseManager {
 
         // Clear spell phase state when leaving any spell window
         if (this.isSpellWindow(current)) {
-            this._clearSpellPhaseState();
+            await this._clearSpellPhaseState();
         }
 
         // Increment break interval counter when completing a round
@@ -717,29 +717,39 @@ class PhaseManager {
      *   reassigning currentPhase; setPhaseDirect() clears afterwards and must
      *   pass its captured previousPhase.
      */
-    _clearSpellPhaseState(phaseContext) {
+    async _clearSpellPhaseState(phaseContext) {
         const gs = this._gameState;
 
         // Finalize any manual spell-use entries recorded during this window
-        // into the audit log before they're discarded.
-        if (gs.spellWindowLog && gs.spellWindowLog.length > 0) {
-            const ctx = phaseContext || gs.currentPhase;
-            const roundNumber = ctx?.roundNumber;
-            const phase = ctx?.name;
-            for (const entry of gs.spellWindowLog) {
-                this._logAction('spell_used_manual', 'spell', {
-                    teamId: entry.teamId,
-                    teamName: entry.teamName,
-                    spellName: entry.spellName,
-                    phase,
-                    roundNumber
-                }, null);
-            }
-        }
+        // into the audit log before they're discarded. State is cleared
+        // synchronously; the log writes are awaited (KI-03) so a
+        // fire-and-forget write cannot be lost when the page moved on.
+        const entries = gs.spellWindowLog;
+        const ctx = phaseContext || gs.currentPhase;
         gs.spellWindowLog = null;
 
         if (gs.spellPhase?.isActive) {
             gs.spellPhase.isActive = false;
+        }
+
+        if (entries && entries.length > 0) {
+            const roundNumber = ctx?.roundNumber;
+            const phase = ctx?.name;
+            const writes = entries.map(entry => {
+                try {
+                    return Promise.resolve(this._logAction('spell_used_manual', 'spell', {
+                        teamId: entry.teamId,
+                        teamName: entry.teamName,
+                        spellName: entry.spellName,
+                        phase,
+                        roundNumber
+                    }, null)).catch(err => console.error('[PhaseManager] spell log write failed:', err));
+                } catch (err) {
+                    console.error('[PhaseManager] spell log write threw:', err);
+                    return Promise.resolve();
+                }
+            });
+            await Promise.all(writes);
         }
     }
 
@@ -788,7 +798,7 @@ class PhaseManager {
         }
 
         // Clear spell phase state before looping
-        this._clearSpellPhaseState();
+        await this._clearSpellPhaseState();
 
         gs.currentPhase = {
             name: target,
@@ -1068,7 +1078,7 @@ class PhaseManager {
         // Spell/casting state must not survive into the archived tournament.
         // currentPhase is already tournament_end here, so attribute any
         // spell-log entries to the window we just left (same as setPhaseDirect).
-        this._clearSpellPhaseState(previousPhase);
+        await this._clearSpellPhaseState(previousPhase);
 
         await this._save();
         this._logAction('phase_advanced', 'phase', {
@@ -1113,7 +1123,7 @@ class PhaseManager {
         // Spell/casting state must not leak into a phase that didn't start it.
         // currentPhase is already the destination here, so attribute any
         // spell-log entries to the window we just left.
-        this._clearSpellPhaseState(previousPhase);
+        await this._clearSpellPhaseState(previousPhase);
 
         await this._save();
         this._logAction('phase_set_manual', 'admin', {

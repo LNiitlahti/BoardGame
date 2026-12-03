@@ -191,3 +191,30 @@ test('endTournament finalizes the spell log before saving', async () => {
     assert.strictEqual(saves.length, 1);
     assert.strictEqual(saves[0], null, 'the log must already be cleared by the time we persist');
 });
+
+test('_clearSpellPhaseState waits for every log write before returning', async () => {
+    let resolved = 0;
+    const gs = baseGameState({
+        spellWindowLog: [
+            { id: 'sl_1', teamId: 't1', teamName: 'Red', spellName: 'Fireball', addedAt: 1 },
+            { id: 'sl_2', teamId: 't2', teamName: 'Blue', spellName: 'Shield', addedAt: 2 }
+        ]
+    });
+    const pm = makePhaseManager(gs, () => new Promise(r => setTimeout(() => { resolved++; r(); }, 20)));
+
+    const p = pm._clearSpellPhaseState();
+    assert.ok(p && typeof p.then === 'function', 'returns a promise');
+    assert.strictEqual(resolved, 0, 'writes still pending right after the call');
+    await p;
+    assert.strictEqual(resolved, 2, 'both writes awaited');
+    assert.strictEqual(gs.spellWindowLog, null);
+});
+
+test('_clearSpellPhaseState survives a rejected log write', async () => {
+    const gs = baseGameState({
+        spellWindowLog: [{ id: 'sl_1', teamId: 't1', teamName: 'Red', spellName: 'Fireball', addedAt: 1 }]
+    });
+    const pm = makePhaseManager(gs, () => Promise.reject(new Error('boom')));
+    await assert.doesNotReject(() => pm._clearSpellPhaseState());
+    assert.strictEqual(gs.spellWindowLog, null);
+});
