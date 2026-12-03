@@ -1,14 +1,15 @@
 // BoardGame/dev/tests/emulator/e2e-em-god-load-probe.js
 // KI-11 probe: god.html?tournamentId=<id> right after setup.html created the tournament
-// sometimes never gets past "Loading tournaments...". Observation only; changes nothing.
-const { requireEmulatorGuard, TD } = require('./config');
+// sometimes never gets past "Loading tournaments...". Variants V0..V4 compare ways of opening it.
+// Observation only; changes nothing in the app.
+const { requireEmulatorGuard, TD, PORTS } = require('./config');
 const { launchEmulatorBrowser, newContextPage, loginAs, waitForFirebase, Checker, sleep, BASE_URL } = require('./browser');
 const { createTournament } = require('./create-tournament');
 requireEmulatorGuard();
 
-const RUNS = Number(process.env.PROBE_RUNS || 6);
-const POLL_MS = 2000, MAX_MS = 150000, STEP4_AFTER_MS = 30000;
-const NET_RE = /google\.firestore|\/Listen\/|\/Write\/|:80\d\d|:81\d\d|:87\d\d|:88\d\d|channel\?/;
+const RUNS = Number(process.env.PROBE_RUNS || 3);
+const POLL_MS = 1000, MAX_MS = 120000;
+const NET_RE = new RegExp(`:${PORTS.firestore}/`);
 
 // Attach console / requestfailed / CDP network capture to a page.
 async function attach(page) {
@@ -61,76 +62,73 @@ const readState = page => page.evaluate(() => {
   } catch (e) { return { err: e.message }; }
 }).catch(e => ({ err: String(e.message).slice(0, 60) }));
 
-async function step4(page, tid) {
-  return page.evaluate(async (tid) => {
-    const withTimeout = (p, ms) => Promise.race([p.then(() => 'resolved', e => 'rejected:' + e.code), new Promise(r => setTimeout(() => r('timeout'), ms))]);
-    const snap = (ref) => new Promise(res => { let un; const t = setTimeout(() => { un && un(); res('timeout'); }, 20000);
-      un = ref.onSnapshot(() => { clearTimeout(t); un(); res('resolved'); }, e => { clearTimeout(t); res('rejected:' + e.code); }); });
-    const db = window.firebaseDB; const out = {};
-    const t0 = Date.now();
-    const r = await Promise.all([
-      withTimeout(db.collection('tournaments').get(), 20000).then(v => out.get = v),
-      snap(db.collection('tournaments')).then(v => out.snapColl = v),
-      snap(db.collection('tournaments').doc(tid)).then(v => out.snapDoc = v),
-      withTimeout(db.collection('users').limit(1).get(), 20000).then(v => out.usersGet = v)
-    ]);
-    out.ms = Date.now() - t0;
-    try { const fc = db._delegate && db._delegate._firestoreClient; out.client = fc ? ('asyncQueueKeys=' + Object.keys(fc.asyncQueue || {}).slice(0, 4).join(',') + ' onlineState=' + (fc.onlineComponents && fc.onlineComponents.remoteStore && fc.onlineComponents.remoteStore.onlineStateTracker && fc.onlineComponents.remoteStore.onlineStateTracker.state)) : 'n/a'; } catch (e) { out.client = 'err'; }
-    out.onLine = navigator.onLine;
-    return out;
-  }, tid).catch(e => ({ err: e.message }));
+const median = a => { const v = a.map(x => x === null ? Infinity : x).sort((x, y) => x - y); return v[Math.floor((v.length - 1) / 2)]; };
+const f = v => v === null ? 'never' : v + 's';
+
+// Opens god.html in `target` and polls list/teams once a second. Returns seconds or null.
+async function measure(target, url, rec) {
+  const nav0 = Date.now();
+  const nav = target.goto(url, { waitUntil: 'domcontentloaded' }).catch(e => rec.console.push({ type: 'goto', text: e.message, t: 0 }));
+  await nav;
+  const res = { list: null, teams: null };
+  while (Date.now() - nav0 < MAX_MS) {
+    const s = await readState(target); const el = Math.round((Date.now() - nav0) / 1000);
+    if (res.list === null && s.list) res.list = el;
+    if (res.teams === null && s.teams) res.teams = el;
+    if (res.teams !== null) break;
+    await sleep(POLL_MS);
+  }
+  return res;
 }
+
+const VARIANTS = ['V0', 'V1', 'V2', 'V3', 'V4'];
 
 (async () => {
   const c = new Checker('god-load-probe');
   const browser = await launchEmulatorBrowser();
+  const times = Object.fromEntries(VARIANTS.map(v => [v, []]));
   try {
-    for (let n = 1; n <= RUNS; n++) {
-      let p1, p2;
-      try {
-        p1 = await newContextPage(browser, undefined, `td-${n}`);
-        await loginAs(p1, TD);
-        await p1.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 30000 });
-        const tid = await createTournament(p1, { tid: `e2e-probe-${n}-${Date.now()}`, teams: 5, games: 5 });
-        const tCreated = Date.now();
-        // Second page: fresh context, logged in as TD.
-        p2 = await newContextPage(browser, undefined, `td2-${n}`);
-        await loginAs(p2, TD);
-        await p2.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 30000 });
-        const rec1 = await attach(p1), rec2 = await attach(p2);
-        const url = `${BASE_URL}/full/god.html?tournamentId=${encodeURIComponent(tid)}`;
-        const nav0 = Date.now();
-        await Promise.all([
-          p1.goto(url, { waitUntil: 'domcontentloaded' }).catch(e => rec1.console.push({ type: 'goto', text: e.message, t: 0 })),
-          p2.goto(url, { waitUntil: 'domcontentloaded' }).catch(e => rec2.console.push({ type: 'goto', text: e.message, t: 0 }))
-        ]);
-        const res = { 1: { list: null, teams: null }, 2: { list: null, teams: null } };
-        let s4 = null; const pages = { 1: p1, 2: p2 };
-        while (Date.now() - nav0 < MAX_MS) {
-          for (const k of [1, 2]) {
-            const s = await readState(pages[k]); const el = Math.round((Date.now() - nav0) / 1000);
-            if (res[k].list === null && s.list) res[k].list = el;
-            if (res[k].teams === null && s.teams) res[k].teams = el;
+    for (const v of VARIANTS) {
+      for (let n = 1; n <= RUNS; n++) {
+        let p1, extra;
+        try {
+          p1 = await newContextPage(browser, undefined, `td-${v}-${n}`);
+          await loginAs(p1, TD);
+          await p1.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 30000 });
+          const tid = await createTournament(p1, { tid: `e2e-probe-${v}-${n}-${Date.now()}`, teams: 5, games: 5 });
+          const url = `${BASE_URL}/full/god.html?tournamentId=${encodeURIComponent(tid)}`;
+          let target = p1;
+          if (v === 'V1') {
+            extra = await p1.browserContext().newPage();
+            await extra.setViewport({ width: 1920, height: 1080 });
+            extra.on('dialog', d => d.accept());
+            target = extra;
+          } else if (v === 'V2') {
+            await p1.goto('about:blank'); await sleep(3000);
+          } else if (v === 'V3') {
+            await sleep(20000);
+          } else if (v === 'V4') {
+            extra = await newContextPage(browser, undefined, `td2-${n}`);
+            await loginAs(extra, TD);
+            await extra.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 30000 });
+            target = extra;
           }
-          if (!s4 && Date.now() - nav0 > STEP4_AFTER_MS && (res[1].list === null || res[2].list === null)) {
-            const target = res[1].list === null ? p1 : p2;
-            s4 = { page: res[1].list === null ? 'p1' : 'p2', ...(await step4(target, tid)) };
-          }
-          if (res[1].teams !== null && res[2].teams !== null) break;
-          if (res[1].list !== null && res[2].list !== null && Date.now() - nav0 > 60000 && res[1].teams === null && res[2].teams === null) break;
-          await sleep(POLL_MS);
+          const rec = await attach(target);
+          const res = await measure(target, url, rec);
+          times[v].push(res.list);
+          c.note(`${v} run ${n}`, `list=${f(res.list)} teams=${f(res.teams)} | net: ${netSummary(rec)} | console=[${consSummary(rec).text}]`);
+        } catch (err) {
+          times[v].push(null);
+          c.note(`${v} run ${n}`, `EXCEPTION ${err.message}`);
+        } finally {
+          for (const p of [extra, p1]) { try { if (p && p.__context) await p.__context.close(); else if (p) await p.close(); } catch (_) {} }
         }
-        const f = v => v === null ? 'never' : v + 's';
-        const st1 = await readState(p1), st2 = await readState(p2);
-        const c1 = consSummary(rec1), c2 = consSummary(rec2);
-        c.note(`run ${n}`, `tid=${tid} setupToNav=${nav0 - tCreated}ms | P1(same page as setup) list=${f(res[1].list)} teams=${f(res[1].teams)} final=${JSON.stringify(st1)} | P2(fresh ctx) list=${f(res[2].list)} teams=${f(res[2].teams)} final=${JSON.stringify(st2)} | stalledBoth=${res[1].list === null && res[2].list === null} | P1 loadErrLogged=${c1.loadErr} console=[${c1.text}] | P1 net: ${netSummary(rec1)} | P2 console=[${c2.text}] P2 net: ${netSummary(rec2)} | reqfailed P1=${rec1.failed.length} P2=${rec2.failed.length} | step4=${JSON.stringify(s4)}`);
-        c.check('god.html list loads within 120 s', res[1].list !== null && res[1].list <= 120, `run ${n} list=${f(res[1].list)}`);
-      } catch (err) {
-        c.note(`run ${n}`, `EXCEPTION ${err.message}`);
-        c.check('god.html list loads within 120 s', false, `run ${n} exception ${err.message}`);
-      } finally {
-        for (const p of [p1, p2]) { try { if (p && p.__context) await p.__context.close(); } catch (_) {} }
       }
+    }
+    c.note('variant summary', VARIANTS.map(v => `${v}=[${times[v].map(f).join(',')}]`).join(' '));
+    for (const v of VARIANTS) {
+      const m = median(times[v]);
+      c.check(`${v} median list time < 15 s`, m < 15, `median=${m === Infinity ? 'never' : m + 's'}`);
     }
   } finally {
     c.finish(browser);
