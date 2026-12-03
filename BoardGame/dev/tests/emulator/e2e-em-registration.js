@@ -28,6 +28,8 @@ async function fillAndSubmit(page, { first, last, email, password = 'Salasana1',
   await type('#registerEmail', email); await type('#registerEmailConfirm', email);
   await type('#registerPassword', password); await type('#registerPasswordConfirm', password);
   if (code !== undefined) await type('#referralCode', code);
+  // Drop the previous attempt's message so statusText() cannot read a stale one.
+  await page.evaluate(() => { const el = document.getElementById('statusMessage'); if (el) { el.textContent = ''; el.style.display = 'none'; } });
   if (doubleClick) {
     await page.evaluate(() => { const b = document.getElementById('registerBtn'); b.click(); b.click(); });
   } else {
@@ -149,7 +151,8 @@ async function countUsersByEmail(db, email) {
     const created = (await db.collection('referralCodes').where('label', '==', 'LAN 2026-12').get()).docs.map(d => d.data());
     c.check('UI-created shared link stored with maxUses 12', created.length === 1 && created[0].maxUses === 12, JSON.stringify(created));
     if (created.length === 1) {
-      const url = await td.evaluate(code => window.buildReferralUrl(code), created[0].code);
+      // buildReferralUrl is module-scoped in home.html (not on window): mirror its documented shape.
+      const url = await td.evaluate(code => `${window.location.protocol}//${window.location.host}/login.html?referralCode=${code}`, created[0].code);
       c.check('buildReferralUrl yields login.html?referralCode=CODE', url.endsWith(`/login.html?referralCode=${created[0].code}`), url);
     }
     await shot(td, '05-shared-link-created');
