@@ -79,5 +79,5 @@ functions-debug.log
 
 # Emulator test run artifacts
 reports/logs/
-reports/latest.json
+reports/latest*.json
 reports/dev/
