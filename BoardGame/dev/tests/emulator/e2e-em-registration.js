@@ -127,10 +127,14 @@ async function countUsersByEmail(db, email) {
 
     // 8. Admin disables (closes) a shared link from home.html; next sign-up gets a clear message.
     const td = await newContextPage(browser, VIEWPORTS.tv, 'td');
+    // home.html's module-scoped `db` is assigned only after its firebase-ready handler runs
+    // (the page logs '[Home] User role:' right after); closeSharedLink before that fails.
+    const homeReady = new Promise(res => td.on('console', m => { if (m.text().startsWith('[Home] User role:')) res(); }));
     await loginAs(td, TD);
     await td.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 20000 });
     await waitForFirebase(td);
     await td.waitForFunction(() => typeof window.closeSharedLink === 'function', { timeout: 15000 });
+    await Promise.race([homeReady, sleep(20000)]);
     await td.evaluate(async code => { await window.closeSharedLink(code); }, REFERRAL.SHARED_TO_CLOSE);
     // Poll instead of a fixed sleep: the write can land late under load.
     let closed;
