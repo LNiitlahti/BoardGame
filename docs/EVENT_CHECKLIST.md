@@ -65,8 +65,10 @@ Full rehearsal against production (use the E2E-TEST tournament, never the event 
 - [ ] Walk one full turn: Begin Tournament, VP Scoring, Hex Scoring, Hex 1, Spells 1/4 with the Spell Log (log two cards, remove one), Hex 2, Challenges (skip once, create one once), Board Check, Spells 4/4, Matches with Auto-Generate, Open Lobby, Force Ready, Start, Confirm Game Result, Mark Match Done, End Round.
 - [ ] Try "Undo" on a result, "Correct points", "Set Phase" (needs god), "+ Match", "Games..." add and remove.
 - [ ] Check a 3v3+2v2 game (AoE4 or SC2): "Start both", and what Match 2 does (open point in the runbook).
-- [ ] Check a Discord "Move now" button on the E2E tournament only if its channels are mapped there. Otherwise skip.
+- [ ] Discord, the one thing the emulator cannot test: in god.html Discord tab open "Save setup" once more (the form must have saved the four Challenge channel pairs, not only Match 1/2), then create one challenge on the E2E tournament and open its lobby; the bot must pull the players. If it does not: the challenge channel pairs are not mapped. Note: the "Move now — challenge" button still uses the old single-channel key (KI-17) and may move nobody; the automatic pull on lobby open is the one that matters.
+- [ ] Rematch card: confirm a result, then press "Undo" at once, then confirm the result again. This is the event procedure for the Uusinta card (KI-18).
 - [ ] Phone test: your own account on team.html: ready and vote. Check a second tab on the laptop with the same account (open point in the runbook).
+- [ ] On the phone, look at team.html "Upcoming Matches" and the recent events list: only your own team's matches, and you can tell at a glance which are played and which are next. Last event's complaint; the filter was fixed in Aug 2026, your eyes decide whether it is clear.
 - [ ] Check what a challenge result does to points (open point in the runbook).
 - [ ] Check what a heart capture and a tile removal need on the board (open point in the runbook).
 - [ ] Read the runbook for every "(verify on Tue rehearsal)" and fix the text by hand.
@@ -154,6 +156,7 @@ No code changes, no deploys, no new tournament.
 - [ ] 3. Spell windows: every cast logged by team and card name. Count the physical cards. Then "Continue".
 - [ ] 4. Challenges: at most 2. Skip with "Continue - No Challenges" when nobody asks.
 - [ ] 5. Results: say the winner out loud, press "Confirm Game Result", check the points on the TV, "Mark Match N Done".
+- [ ] 5b. Rematch (Uusinta) card played on a result: press "Undo" immediately, before any other confirm or point change. Undo only reverts the last action; if something was already done after it, use "Correct points" and remove the hex by hand (KI-18).
 - [ ] 6. Before "End Round" and after any Wi-Fi drop: reload admin.html and check the TV shows the same phase. Reload the TV only if it is stuck.
 
 Also every few turns:

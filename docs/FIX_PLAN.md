@@ -13,7 +13,9 @@ Ranking is by event risk divided by change size. Each item names the exact file 
 | 5 | KI-04 wrong TV id shows an empty board | MINOR | `full/view.html` ~2089/2822: write "Tournament not found" into `#hfPhase` as well. | `e2e-em-viewer.js` wrong-id step |
 | 6 | KI-05 bare `view.html` shows nothing | MINOR | `full/view.html` ~2595: cache the id it was opened with (`localStorage.currentTournamentId`). | `e2e-em-viewer.js` bare-URL step |
 | 7 | KI-07 phone home.html team link not tappable | MINOR | mobile CSS of the home "Enter team" card; needs a look first. | `e2e-em-player-journey.js` step 2 |
+| 8 | KI-18 no one-click revert of a non-last result (Rematch card) | MINOR, asked for by the owner after the last event | admin.html: "Revert this result" on a finished match card, calling the same by-match-id revert `god-app.js` `_revertMatchByGameId` uses (UndoManager path, already tested). | new check in `e2e-em-admin-corrections.js`: confirm two results, revert the first |
+| 9 | KI-17 "Move now — challenge" sends the legacy key | MINOR | `full/scripts/discord-panel.js:653`: send `challenge1` (or one button per slot). | cannot be tested in the emulator; Tue rehearsal |
 
 Not proposed for fixing before the event (accepted or emulator-only): KI-06 tie marker, KI-08 tablet scroll, KI-09/10 spell-window policing, KI-11 god.html first-load stall (see KNOWN_ISSUES; harness works around it), KI-14 seasons, KI-15 setup overwrite (procedure), KI-16 Win At 200 (procedure).
 
-Order of work once started: 1, 2, 3 first (they can be done by three subagents in parallel, different files), then a full round; then 4–6 together, then a round; 7 only if time remains. Stop at the freeze whatever is left and record it in KNOWN_ISSUES with the event procedure.
+Order of work once started: 1, 2, 3 first (they can be done by three subagents in parallel, different files), then a full round; then 4–6 and 8 together, then a round; 7 and 9 only if time remains. Stop at the freeze whatever is left and record it in KNOWN_ISSUES with the event procedure.
