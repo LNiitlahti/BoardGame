@@ -99,6 +99,8 @@ async function detectAll(pages, bases, changed, maxMs = 15000) {
     await shot(pages[0], 'p1-match');
 
     // 3. Simultaneous votes.
+    const voteErrConsole = [];
+    pages.forEach((p, i) => p.on('console', m => { const t = m.text(); if (t.includes('Error submitting vote')) voteErrConsole.push(`p${i + 1}: ${t.slice(0, 200)}`); }));
     const voteRes = await Promise.all(pages.map(async (p) => {
       try {
         if (!(await p.$('#voteOptions .vote-option'))) return 'no-vote-ui';
@@ -107,18 +109,31 @@ async function detectAll(pages, bases, changed, maxMs = 15000) {
         return 'voted';
       } catch (e) { return 'err:' + e.message.slice(0, 60); }
     }));
-    await sleep(3000);
-    const errs3 = pages.flatMap(p => p.__errors);
-    c.check('no page errors after simultaneous voting', errs3.length === 0, errs3.slice(0, 3).join(' | '));
-    c.note('vote UI tapped', voteRes.map((r, i) => `p${i + 1}=${r}`).join(' '));
-    const votes = await td.evaluate(() => {
+    const readVotes = () => td.evaluate(() => {
       const gs = (typeof gameState !== 'undefined' ? gameState : window.gameState);
       const out = [];
       (gs.gameQueue || []).forEach(m => (m.votes || []).forEach(v => out.push({ match: m.id, uid: v.uid })));
       return out;
     });
     const tapped = voteRes.filter(r => r === 'voted').length;
+    const voteT0 = Date.now();
+    let votes = await readVotes();
+    let voteMs = null;
+    while (true) {
+      if (votes.length >= tapped) { voteMs = Date.now() - voteT0; break; }
+      if (Date.now() - voteT0 >= 30000) break;
+      await sleep(1000);
+      votes = await readVotes();
+    }
+    c.note('time until all votes recorded (ms)', voteMs === null ? 'never within 30 s' : String(voteMs));
+    const errs3 = pages.flatMap(p => p.__errors);
+    c.check('no page errors after simultaneous voting', errs3.length === 0, errs3.slice(0, 3).join(' | '));
+    c.note('vote UI tapped', voteRes.map((r, i) => `p${i + 1}=${r}`).join(' '));
     c.note('votes recorded', `${votes.length} in gameQueue (UI tapped on ${tapped} pages)`);
+    const statuses = await Promise.all(pages.map(p => p.evaluate(() => document.getElementById('statusMessage')?.textContent?.trim() || '').catch(() => '')));
+    c.note('vote status per phone', statuses.map((s, i) => `p${i + 1}=${s}`).join(' '));
+    const badStatus = statuses.map((s, i) => `p${i + 1}=${s}`).filter(s => s.includes('Error submitting vote'));
+    c.check('no phone reported a vote error', badStatus.length === 0 && voteErrConsole.length === 0, `statuses: ${badStatus.join(' | ') || 'none'}; console: ${voteErrConsole.join(' | ') || 'none'}`);
     const seen = {}; let dup = [];
     votes.forEach(v => { const k = v.match + '|' + v.uid; if (seen[k]) dup.push(k); seen[k] = 1; });
     c.check('no duplicate votes per uid', dup.length === 0, dup.join(','));
