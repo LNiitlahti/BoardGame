@@ -64,14 +64,62 @@ async function resolveFlowConfirm(page) {
   return true;
 }
 
-// Clicks the primary flow button and accepts the confirm modal when it appears.
+async function flowSnapshot(page) {
+  return page.evaluate(() => {
+    const m = document.getElementById('flowConfirmModal');
+    const btn = document.getElementById('flowPrimaryBtn');
+    return {
+      label: (document.getElementById('flowPhaseName')?.textContent || '').trim(),
+      primary: btn ? btn.textContent.trim() : '',
+      primaryDisabled: btn ? btn.disabled : true,
+      modalOpen: !!m && getComputedStyle(m).display !== 'none'
+    };
+  }).catch(() => ({ label: '', primary: '', primaryDisabled: true, modalOpen: false }));
+}
+
+// Polls every 100 ms until fn(snapshot) is truthy; returns the snapshot or null on timeout.
+async function pollFlow(page, fn, timeoutMs) {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const snap = await flowSnapshot(page);
+    if (fn(snap)) return snap;
+    if (Date.now() >= end) return null;
+    await sleep(100);
+  }
+}
+
+// Clicks the primary flow button, accepts the confirm modal if it opens, and waits until the
+// phase label or primary text changes. Returns { before, after, label } (label = primary text
+// that was clicked). One retry of the click, then throws with the before/after state.
 async function clickPrimary(page) {
   await page.waitForSelector('#flowPrimaryBtn:not([disabled])', { timeout: 15000 });
-  const label = await page.$eval('#flowPrimaryBtn', el => el.textContent.trim()).catch(() => '');
-  await page.click('#flowPrimaryBtn');
-  await sleep(600);
-  await resolveFlowConfirm(page);
-  return label;
+  const before = await flowSnapshot(page);
+  const changed = (s) => s.label !== before.label || s.primary !== before.primary;
+  let after = before;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt === 2) {
+      // the first click did nothing visible: re-check, the flow may have moved meanwhile
+      const cur = await flowSnapshot(page);
+      if (changed(cur)) { after = cur; break; }
+      await page.waitForSelector('#flowPrimaryBtn:not([disabled])', { timeout: 15000 });
+    }
+    await page.click('#flowPrimaryBtn');
+    const seen = await pollFlow(page, (s) => s.modalOpen || changed(s), 10000);
+    if (!seen) { after = await flowSnapshot(page); continue; }
+    if (seen.modalOpen && !changed(seen)) {
+      await page.click('#flowConfirmBtn');
+      const done = await pollFlow(page, changed, 15000);
+      after = done || await flowSnapshot(page);
+      if (!done) continue;
+    } else {
+      after = seen;
+    }
+    // let the adapter finish re-rendering the panel before the caller reads it
+    await sleep(300);
+    after = await flowSnapshot(page);
+    return { before, after, label: before.primary };
+  }
+  throw new Error(`clickPrimary: no change after clicking "${before.primary}" twice. before=${JSON.stringify(before)} after=${JSON.stringify(after)}`);
 }
 
 async function pendingHexWins(page, phaseLabel) {
@@ -133,6 +181,7 @@ async function placePendingHexes(page, phaseLabel) {
 // it returns the label reached after leaving Matches (usually 'VP Scoring' of the next round).
 async function walkToPhase(page, target, { maxSteps = 40, onPhase = null, winnerIndex = 0 } = {}) {
   let last = null;
+  let stalls = 0;
   for (let i = 0; i < maxSteps; i++) {
     const now = await phaseName(page);
     if (now !== last && onPhase) await onPhase(now, page);
@@ -144,8 +193,18 @@ async function walkToPhase(page, target, { maxSteps = 40, onPhase = null, winner
       const pills = await page.$$eval('#flowActions .phase-req-item, #flowActions .req-unmet', els => els.map(e => e.textContent.trim())).catch(() => []);
       throw new Error(`walkToPhase: stuck at "${now}" heading for "${target}": primary disabled. Requirements: ${JSON.stringify(pills)}`);
     }
-    await clickPrimary(page);
-    if ((await phaseName(page)) === now) await sleep(800);
+    try {
+      await clickPrimary(page);
+      stalls = 0;
+    } catch (e) {
+      if (++stalls > 2) {
+        const pills = await page.$$eval('#flowActions .phase-req-item, #flowActions .req-unmet', els => els.map(x => x.textContent.trim())).catch(() => []);
+        throw new Error(`walkToPhase: step at "${now}" heading for "${target}" did not change the label ${stalls} times (${e.message}). Requirements: ${JSON.stringify(pills)}`);
+      }
+      i--; // a stalled step does not consume the maxSteps budget
+      await sleep(500);
+      continue;
+    }
     // Round End is transient: leaving Matches runs round_advance, which auto-advances into
     // VP Scoring of the next round (or Break/Finished) within the same click. Treat having
     // left Matches as having passed through Round End and return the label actually reached.
