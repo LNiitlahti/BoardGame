@@ -1152,3 +1152,53 @@ and is safe for later tasks to keep reusing/mutating.
   closure (`_primaryAction`), not inspectable from the DOM — the only way to
   know where the flow is is to read `#flowPhaseName`, and most primaries then
   route through `#flowConfirmModal` → `#flowConfirmBtn`.
+
+## Emulator tier (Tier 1) — added 2026-12-03 for the Dec 2026 LAN test campaign
+
+Runs the unmodified app against the Firebase Local Emulator Suite. No application
+file is changed: `emulator/patched-server.js` serves `shared/scripts/firebase-loader.js`
+with `useEmulator()` calls injected in flight and a synthetic `shared/scripts/firebase.js`
+for project `demo-boardgame`. Chrome is started with `--host-resolver-rules` that map
+`*.googleapis.com`, `*.cloudfunctions.net`, `*.firebaseio.com`, `*.firebaseapp.com` to
+127.0.0.1 (only `fonts.googleapis.com` is excluded), so a page cannot reach production
+even if the patch were missing. Every scenario refuses to start unless `E2E_EMULATOR=1`.
+
+```
+cd BoardGame
+node dev/tests/emulator/run-emulator-suite.js                       # full round: every scenario, writes reports/round-NN.md
+node dev/tests/emulator/run-emulator-suite.js --only=smoke          # one or more scenarios (comma separated), writes reports/dev/
+node dev/tests/emulator/run-emulator-suite.js --list
+node dev/tests/emulator/run-emulator-suite.js --only=tv-soak --minutes=60
+npm run test:emulator -- --only=smoke                               # same thing (package.json is gitignored, so this alias is local only)
+```
+
+- Needs: Java 21 (`run-emulator-suite.js` prepends `C:/Program Files/Microsoft/jdk-21.0.13.103-hotspot/bin` itself),
+  global `firebase-tools`, `functions/node_modules` installed (firebase-admin is loaded from there), puppeteer in `BoardGame/node_modules`.
+- Emulator config: repo-root `firebase.emulator.json` (ports auth 9099, firestore 8089, functions 5001, hub 4400; permissive rules in
+  `emulator/firestore.emulator.rules`). The patched static server uses 8080.
+- Each scenario starts from a wiped emulator seeded by `emulator/seed.js`: god `td@e2e.test`, second god `admin2@e2e.test`,
+  14 players `player01..14@e2e.test` (fixed uids), referral codes for every registration case, `config/defaultRooms(V2)` and
+  the 43 spell cards from `emulator/fixtures/` (copied from the 2026-12-03 production backup; no personal data).
+- Scenario list and timeouts: `SCENARIOS` in `emulator/suite-inner.js`. `tv-soak` is optional and runs only with `--only`.
+- Output: `reports/round-NN.md` (full runs only; counts + failures), `reports/dev/<timestamp>-<names>.md` (partial runs),
+  `reports/logs/<scenario>.log` (gitignored), screenshots in `dev/tests/screenshots/emulator/<scenario>/`.
+- Scenario scripts print `CHECK PASS|FAIL <name> :: <detail>`, `NOTE <name> :: <detail>` and one `SUMMARY <name> pass=N fail=M`
+  line; the runner parses those. A check that fails because the app behaves that way is a finding and stays in the script.
+- Shared helpers: `emulator/browser.js` (launch, contexts, `Checker`, viewports phone 390 / tablet 820 / tv 1920),
+  `emulator/create-tournament.js` (setup wizard + god.html linking), `emulator/flow.js` (admin.html phase walker, match slots, undo).
+- Only one emulator run at a time on a machine (fixed ports).
+
+## Production smoke (Tier 2) — only when the owner asks
+
+```
+cd BoardGame
+node dev/tests/prod-smoke.js                                              # dry run: prints the read/write estimate, exits
+BASE_URL=https://boardgame.niitlahti.fi node dev/tests/prod-smoke.js --yes # real run, max 3 per day
+```
+
+Creates one tournament named `E2E-TEST-<date>` through the real setup wizard, links the 10 standing e2e player accounts,
+plays one match, checks the TV, finishes. Never deletes anything; never writes outside that tournament except the standing
+players' `assignedTournamentId` (written by god.html's own link action). Appends everything it created to
+`reports/prod-test-data.md`, counts runs in `reports/prod-smoke-runs.json`, refuses when `E2E_EMULATOR` is set or when
+`BASE_URL` is not https. `.env.e2e` keeps `BASE_URL=http://localhost:8080` for the older scripts, so pass the https
+URL on the command line as shown.
