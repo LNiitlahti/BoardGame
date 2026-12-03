@@ -1186,7 +1186,11 @@ npm run test:emulator -- --only=smoke                               # same thing
   line; the runner parses those. A check that fails because the app behaves that way is a finding and stays in the script.
 - Shared helpers: `emulator/browser.js` (launch, contexts, `Checker`, viewports phone 390 / tablet 820 / tv 1920),
   `emulator/create-tournament.js` (setup wizard + god.html linking), `emulator/flow.js` (admin.html phase walker, match slots, undo).
-- Only one emulator run at a time on a machine (fixed ports).
+- Parallel runs: the runner picks a port slot N (first of 0..3 whose six ports are free and whose `reports/logs/emulator-slot-N.lock` can be taken);
+  every port is the slot-0 port + N*100 (slot 1: web 8180, firestore 8189, auth 9199, functions 5101). Force one with `E2E_PORT_SLOT=N`.
+  Up to 4 suites can run at once, each on its own emulator instance (temporary config `firebase.emulator.slotN.json` in the repo root, removed on exit).
+  Slot>0 runs log to `reports/logs/slotN/`; `--only` runs of different scenarios in parallel are the fast way to iterate.
+  Screenshots are still per scenario name, so do not run the same scenario in two slots at once.
 
 ## Production smoke (Tier 2) — only when the owner asks
 

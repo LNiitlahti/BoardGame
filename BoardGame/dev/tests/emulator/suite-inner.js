@@ -6,7 +6,7 @@
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
-const { PORTS, TD, PLAYERS, requireEmulatorGuard } = require('./config');
+const { PORTS, SLOT, TD, PLAYERS, requireEmulatorGuard } = require('./config');
 
 const BOARDGAME_DIR = path.resolve(__dirname, '..', '..', '..');
 const REPO_ROOT = path.resolve(BOARDGAME_DIR, '..');
@@ -34,6 +34,17 @@ function parseScenarioOutput(text) {
   if (!m) return { pass: 0, fail: 1, failures: ['no SUMMARY line (script crashed)'] };
   const failures = [...text.matchAll(/^FAILURE (.+)$/gm)].map(x => x[1]);
   return { pass: Number(m[1]), fail: Number(m[2]), failures };
+}
+
+// Writes the next free round-NN.md; the wx flag makes two simultaneous full
+// runs bump the number instead of overwriting each other.
+function writeRoundFile(dir, build) {
+  let n = nextRoundNumber(fs.readdirSync(dir));
+  for (;;) {
+    const file = path.join(dir, `round-${String(n).padStart(2, '0')}.md`);
+    try { fs.writeFileSync(file, build(n), { flag: 'wx' }); return { file, round: n }; }
+    catch (e) { if (e.code !== 'EEXIST') throw e; n++; }
+  }
 }
 
 function nextRoundNumber(files) {
@@ -115,7 +126,7 @@ async function main() {
   PLAYERS.forEach((p, i) => { env[`PLAYER${i + 1}_EMAIL`] = p.email; env[`PLAYER${i + 1}_PASSWORD`] = p.password; });
 
   const results = [];
-  const logsDir = path.join(REPORTS_DIR, 'logs');
+  const logsDir = path.join(REPORTS_DIR, 'logs', SLOT > 0 ? `slot${SLOT}` : '');
   fs.mkdirSync(logsDir, { recursive: true });
   try {
     for (const sc of chosen) {
@@ -133,21 +144,22 @@ async function main() {
   // A partial run (--only=...) is a development run: it goes to reports/dev/
   // and does not consume a round number. Only full-suite runs are rounds.
   const partial = only.length > 0;
-  const round = partial ? 0 : nextRoundNumber(fs.readdirSync(REPORTS_DIR));
-  const md = renderRoundReport(round, new Date(), results, partial ? `dev run: ${only.join(',')}${label ? ' — ' + label : ''}` : label);
-  let file;
+  const labelText = partial ? `dev run: ${only.join(',')}${label ? ' — ' + label : ''}` : label;
+  let file, round = 0, md;
   if (partial) {
+    md = renderRoundReport(0, new Date(), results, labelText);
     const devDir = path.join(REPORTS_DIR, 'dev');
     fs.mkdirSync(devDir, { recursive: true });
-    file = path.join(devDir, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${only.join('+')}.md`);
+    file = path.join(devDir, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}${SLOT > 0 ? `-slot${SLOT}` : ''}-${only.join('+')}.md`);
+    fs.writeFileSync(file, md);
   } else {
-    file = path.join(REPORTS_DIR, `round-${String(round).padStart(2, '0')}.md`);
+    const w = writeRoundFile(REPORTS_DIR, n => { md = renderRoundReport(n, new Date(), results, labelText); return md; });
+    file = w.file; round = w.round;
   }
-  fs.writeFileSync(file, md);
-  fs.writeFileSync(path.join(REPORTS_DIR, 'latest.json'), JSON.stringify({ round, partial, results }, null, 2));
+  fs.writeFileSync(path.join(REPORTS_DIR, SLOT > 0 ? `latest-slot${SLOT}.json` : 'latest.json'), JSON.stringify({ round, partial, results }, null, 2));
   console.log(`\n${md}\nReport: ${path.relative(REPO_ROOT, file).replace(/\\/g, '/')}`);
   process.exitCode = results.some(r => r.fail) ? 1 : 0;
 }
 
 if (require.main === module) main().catch(err => { console.error(err); process.exit(1); });
-module.exports = { parseScenarioOutput, renderRoundReport, nextRoundNumber, SCENARIOS };
+module.exports = { writeRoundFile, parseScenarioOutput, renderRoundReport, nextRoundNumber, SCENARIOS };

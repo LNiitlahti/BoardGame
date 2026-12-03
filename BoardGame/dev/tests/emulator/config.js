@@ -2,7 +2,11 @@
 // Shared constants for the emulator test tier. EMULATOR ONLY. Nothing here
 // may ever name the production project.
 const PROJECT_ID = 'demo-boardgame';
-const PORTS = { auth: 9099, firestore: 8089, functions: 5001, ui: 4000, hub: 4400, web: 8080 };
+// Port slot: E2E_PORT_SLOT=N shifts every port by N*100 so several emulator
+// suites can run side by side. Slot 0 (default) = the original ports.
+const SLOT = Number(process.env.E2E_PORT_SLOT || 0);
+const BASE_PORTS = { auth: 9099, firestore: 8089, functions: 5001, ui: 4000, hub: 4400, web: 8080 };
+const PORTS = Object.fromEntries(Object.entries(BASE_PORTS).map(([k, v]) => [k, v + SLOT * 100]));
 const HOST = '127.0.0.1';
 
 // Chrome --host-resolver-rules: every Firebase/Google API host resolves to
@@ -51,4 +55,4 @@ function requireEmulatorGuard() {
 
 const BASE_URL = process.env.BASE_URL || `http://localhost:${PORTS.web}`;
 
-module.exports = { PROJECT_ID, PORTS, HOST, HOST_RESOLVER_RULES, BLOCKED_HOST_REGEX, TD, ADMIN2, PLAYERS, REFERRAL, requireEmulatorGuard, BASE_URL };
+module.exports = { PROJECT_ID, PORTS, SLOT, BASE_PORTS, HOST, HOST_RESOLVER_RULES, BLOCKED_HOST_REGEX, TD, ADMIN2, PLAYERS, REFERRAL, requireEmulatorGuard, BASE_URL };
