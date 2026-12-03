@@ -650,7 +650,7 @@ const DiscordPanel = {
             <div style="display:flex; gap:10px; margin-bottom:10px;">
                 <button class="btn secondary" onclick="DiscordPanel.moveNow('1')">Move now — match 1</button>
                 <button class="btn secondary" onclick="DiscordPanel.moveNow('2')">Move now — match 2</button>
-                <button class="btn secondary" onclick="DiscordPanel.moveNow('challenge')">Move now — challenge</button>
+                ${[1, 2, 3, 4].map(n => `<button class="btn secondary" onclick="DiscordPanel.moveNow('challenge${n}')">Move now — challenge ${n}</button>`).join('')}
             </div>
             <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
                 <thead>
