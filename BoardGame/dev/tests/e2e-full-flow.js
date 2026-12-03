@@ -399,7 +399,8 @@ async function ch3LinkPlayers(page, players) {
   chapter(3, 'Linking player accounts to team slots (god.html)');
 
   await gotoTournamentPage(page, BASE_URL, 'full/god.html', TOURNAMENT_ID);
-  await page.waitForFunction(() => window.godApp && window.godApp.gameState && (window.godApp.gameState.teams || []).length > 0, { timeout: 25000 });
+  // 120 s: god.html can take ~50 s to populate gameState.teams on its first load under the emulator (KI-11).
+  await page.waitForFunction(() => window.godApp && window.godApp.gameState && (window.godApp.gameState.teams || []).length > 0, { timeout: 120000 });
 
   await page.evaluate(() => window.switchGodTab('teams'));
   await sleep(800);
