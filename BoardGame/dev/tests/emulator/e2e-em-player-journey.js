@@ -183,8 +183,14 @@ async function waitFor(page, fn, arg, timeout) {
         const foreign = r.cards.filter(cd => !cd.hasOurSide && !names.some(n => cd.text.includes(n)));
         if (r.cards.length === 0) {
           const emptyOk = /No upcoming matches scheduled/.test(r.upcomingText);
-          c.check(`upcoming list shows only own team matches (${label}, team ${tm})`, emptyOk && expectedUp.length === 0, `rendered 0 cards, text "${r.upcomingText}"; queue has ${expectedUp.length} not-done matches for team ${tm}`);
+          // team.html shows the team's next match in "Your Next Match" and leaves it out of
+          // "Upcoming Matches" (renderUpcomingMatches skips currentDisplayedMatchId), so a
+          // team with exactly one scheduled match legitimately has an empty list.
+          const shownInPanel = r.panelVisible && names.some(n => r.panelText.includes(n));
+          const listOk = emptyOk && (expectedUp.length === 0 || (expectedUp.length === 1 && shownInPanel));
+          c.check(`upcoming list shows only own team matches (${label}, team ${tm})`, listOk, `rendered 0 cards, text "${r.upcomingText}"; queue has ${expectedUp.length} not-done matches for team ${tm}; next-match panel visible=${r.panelVisible} shows own player=${shownInPanel}`);
           if (expectedUp.length === 0) c.note(`${label} upcoming list legitimately empty`, r.upcomingText);
+          else if (shownInPanel) c.note(`${label} single upcoming match shown in the next-match panel, list empty by design`, r.panelSubtitle);
         } else {
           c.check(`upcoming list shows only own team matches (${label}, team ${tm})`, foreign.length === 0 && r.cards.length <= expectedUp.length, `rendered ${r.cards.length} cards, ${foreign.length} without own team: ${JSON.stringify(foreign.map(f => f.text))}; queue not-done for team ${tm}: ${expectedUp.length}; cards: ${JSON.stringify(r.cards.map(x => x.text))}`);
         }
