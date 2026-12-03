@@ -13,8 +13,9 @@ const BLOCKED_HOST_PATTERNS = [
   '*.googleapis.com', '*.cloudfunctions.net', '*.firebaseio.com',
   '*.firebaseapp.com', '*.firebase.com', '*.google-analytics.com'
 ];
-const HOST_RESOLVER_RULES = BLOCKED_HOST_PATTERNS.map(p => `MAP ${p} ${HOST}`).join(', ');
-const BLOCKED_HOST_REGEX = /(^|\.)(googleapis\.com|cloudfunctions\.net|firebaseio\.com|firebaseapp\.com|firebase\.com|google-analytics\.com)$/;
+// fonts.googleapis.com is a CDN stylesheet host, not a Firebase API: exempt so pages render with fonts.
+const HOST_RESOLVER_RULES = [...BLOCKED_HOST_PATTERNS.map(p => `MAP ${p} ${HOST}`), 'EXCLUDE fonts.googleapis.com'].join(', ');
+const BLOCKED_HOST_REGEX = /^(?!fonts\.googleapis\.com$).*(^|\.)(googleapis\.com|cloudfunctions\.net|firebaseio\.com|firebaseapp\.com|firebase\.com|google-analytics\.com)$/;
 
 // Deterministic accounts. The emulator is wiped before every script, so the
 // uids are fixed on purpose: tests can address users without lookups.
