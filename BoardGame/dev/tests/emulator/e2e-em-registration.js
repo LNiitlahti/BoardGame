@@ -132,8 +132,14 @@ async function countUsersByEmail(db, email) {
     await waitForFirebase(td);
     await td.waitForFunction(() => typeof window.closeSharedLink === 'function', { timeout: 15000 });
     await td.evaluate(async code => { await window.closeSharedLink(code); }, REFERRAL.SHARED_TO_CLOSE);
-    await sleep(800);
-    const closed = (await db.collection('referralCodes').doc(REFERRAL.SHARED_TO_CLOSE).get()).data();
+    // Poll instead of a fixed sleep: the write can land late under load.
+    let closed;
+    for (const deadline = Date.now() + 15000; ; ) {
+      closed = (await db.collection('referralCodes').doc(REFERRAL.SHARED_TO_CLOSE).get()).data();
+      if (closed.expiresAt && closed.expiresAt.toDate() <= new Date()) break;
+      if (Date.now() >= deadline) break;
+      await sleep(250);
+    }
     c.check('closeSharedLink sets expiresAt to the past', closed.expiresAt.toDate() <= new Date(), String(closed.expiresAt?.toDate?.()));
     p = await openRegister(browser, REFERRAL.SHARED_TO_CLOSE);
     await fillAndSubmit(p, { first: 'Closed', last: 'Link', email: 'closed@e2e.test' });

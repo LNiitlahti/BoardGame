@@ -54,7 +54,7 @@ require('dotenv').config({ path: __dirname + '/.env.e2e' });
 const path = require('path');
 const { startServer } = require('./e2e-server');
 const {
-  login, gotoTournamentPage, puppeteer,
+  login, gotoTournamentPage, launchBrowser,
   assert, sleep, screenshot, createDisposablePlayer, VIEWPORT
 } = require('./e2e-harness');
 
@@ -1048,7 +1048,7 @@ async function main() {
   log(`  base url   : ${BASE_URL}\n`);
 
   const server = await startServer(path.resolve(__dirname, '..', '..'), PORT);
-  const browser = await puppeteer.launch({
+  const browser = await launchBrowser({
     headless: HEADED ? false : 'new',
     args: [`--window-size=${VIEWPORT.width},${VIEWPORT.height}`],
     // Several evaluate() calls await real Firestore round-trips (account
