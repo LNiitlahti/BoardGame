@@ -81,3 +81,4 @@ functions-debug.log
 reports/logs/
 reports/latest*.json
 reports/dev/
+firebase.emulator.slot*.json
