@@ -63,7 +63,9 @@ async function seed() {
     ...PLAYERS.map(p => ({ acc: p, roles: {} }))
   ];
   for (const { acc, roles } of accounts) {
-    await auth.createUser({ uid: acc.uid, email: acc.email, password: acc.password, displayName: acc.firstName, emailVerified: true });
+    // No displayName on the Auth account on purpose: login.html registration never sets one,
+    // so chat and other displayName readers must be tested the way production users look.
+    await auth.createUser({ uid: acc.uid, email: acc.email, password: acc.password, emailVerified: true });
     await db.collection('users').doc(acc.uid).set(userDoc(acc, roles));
   }
   const batch = db.batch();
