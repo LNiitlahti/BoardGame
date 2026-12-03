@@ -2615,6 +2615,14 @@
         legacyParamNames: ['tournament', 'gameId'],
         cached: sessionStorage.getItem('currentTournamentId') || localStorage.getItem('currentTournamentId')
     });
+    // Remember the id so a later bare view.html on this TV reopens the same
+    // tournament (home.html/admin.js already do this; view.html did not, KI-05).
+    if (tournamentId) {
+        try {
+            sessionStorage.setItem('currentTournamentId', tournamentId);
+            localStorage.setItem('currentTournamentId', tournamentId);
+        } catch (e) { /* storage blocked: fall through, the URL still works */ }
+    }
 
     // Team color defaults (maps to CSS variables --t1 through --t5)
     const TEAM_COLORS = {
