@@ -76,3 +76,7 @@ ds-bundle/
 firestore-debug.log
 ui-debug.log
 functions-debug.log
+
+# Emulator test run artifacts
+reports/logs/
+reports/latest.json
