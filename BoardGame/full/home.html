@@ -2210,10 +2210,11 @@
     // Copy referral URL to clipboard
     // Printable A4 invite (QR of the referral link). The button sits inside the
     // click-to-copy card, so stop the card's copy handler from firing too.
-    window.downloadReferralPdf = function(event, code) {
+    window.downloadReferralPdf = async function(event, code) {
       if (event) event.stopPropagation();
       try {
-        window.ReferralInvitePdf.download({ code, url: buildReferralUrl(code) });
+        // Loads the brand fonts (shared/vendor/invite-fonts.js) on first use.
+        await window.ReferralInvitePdf.download({ code, url: buildReferralUrl(code) });
       } catch (error) {
         console.error('[Home] Error building the invite PDF:', error);
         errorHandler.showError('Could not build the invite PDF: ' + (error.message || error));
