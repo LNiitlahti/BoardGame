@@ -1085,7 +1085,7 @@ class DisplayManager {
             const playersHtml = players.map((p, i) => {
                 const w = p.id ? (playerWins[p.id] || 0) : 0;
                 const sep = i < players.length - 1 ? '<span class="sc-psep">&middot;</span>' : '';
-                return `<div class="sc-player"><span class="sc-pname">${p.name || 'Player'}</span><span class="sc-pstar"><span class="star">\u2605</span><span class="pcount">${w}</span></span></div>${sep}`;
+                return `<div class="sc-player"><span class="sc-pname">${p.name || 'Player'}</span><span class="sc-pstar"><span class="star">${typeof iconSvg === 'function' ? iconSvg('trophy', '#f7d27a') : ''}</span><span class="pcount">${w}</span></span></div>${sep}`;
             }).join('');
 
             return `
@@ -2356,6 +2356,8 @@ class DisplayManager {
         const round = data.currentPhase?.roundNumber || data.currentRound;
         if (roundEl) roundEl.textContent = round ? `Round ${round}` : '';
         if (phaseEl) phaseEl.textContent = (phase && FRAME_PHASE_TITLES[phase]) || data.name || '';
+        // The phase on <body>: stylesheets key effects on it (heart flare in scoring_hex, fog in spell windows).
+        if (document.body.dataset.phase !== (phase || '')) document.body.dataset.phase = phase || '';
         if (nowEl) {
             const line = this._buildNowLine(data);
             let html = this._escapeText(line.text);
@@ -2437,25 +2439,23 @@ class DisplayManager {
         if (!container) return;
         const teams = data.teams || [];
         const totals = teams.map(t => this._getTeamTotalPoints(t));
-        const best = Math.max(0, ...totals);
-        const leaders = totals.filter(p => p === best).length;
         // Per-player contribution = match wins (each win is +1 to the team);
         // heart income is team-level and stays on the split line.
         const playerWins = this._getPlayerWinCounts();
+        const active = this._teamsThatActed(data, teams, totals);
 
         container.innerHTML = teams.map((team, i) => {
             const color = team.color || (window.TEAM_COLORS || {})[team.id];
             const total = totals[i];
             const wins = Math.min(team.gamesWon || 0, total);
             const hearts = Math.max(0, total - wins);
-            const isLeader = best > 0 && total === best && leaders === 1;
             const playersHTML = (team.players || []).map(p => {
                 const icon = p.id ? this._getPlayerStatusIcon(p.id) : '';
                 const w = p.id ? (playerWins[p.id] || 0) : 0;
-                return `<span class="fsc-player">${icon ? `<span class="fsc-status">${icon}</span>` : ''}<span class="fsc-pname">${this._escapeText(p.name || 'Player')}</span><span class="fsc-pwins">★${w}</span></span>`;
+                return `<span class="fsc-player">${icon ? `<span class="fsc-status">${icon}</span>` : ''}<span class="fsc-pname">${this._escapeText(p.name || 'Player')}</span><span class="fsc-pwins">${typeof iconSvg === 'function' ? iconSvg('trophy', '#f7d27a') : ''}${w}</span></span>`;
             }).join('');
             return `
-                <div class="fsc${isLeader ? ' fsc-lead' : ''}" style="--c:${color};">
+                <div class="fsc" data-team-id="${this._escapeText(String(team.id))}" style="--c:${color};">
                     <div class="fsc-head">
                         <div class="fsc-left">
                             <span class="fsc-name">${this._escapeText(team.name || 'Team ' + team.id)}</span>
@@ -2466,6 +2466,46 @@ class DisplayManager {
                     ${playersHTML ? `<div class="fsc-players">${playersHTML}</div>` : ''}
                 </div>`;
         }).join('');
+        this._applyTeamFlashes(container, active);
+    }
+
+    /**
+     * Teams whose points or hex holdings changed since the previous render.
+     * The first render (TV load, reload) records the state and flashes nobody.
+     */
+    _teamsThatActed(data, teams, totals) {
+        const hexCounts = {};
+        Object.values(data.board || {}).forEach(id => {
+            if (id === null || id === undefined) return;
+            hexCounts[id] = (hexCounts[id] || 0) + 1;
+        });
+        const now = {};
+        teams.forEach((t, i) => { now[t.id] = `${totals[i]}|${hexCounts[t.id] || 0}`; });
+        const prev = this._teamActivitySignature;
+        this._teamActivitySignature = now;
+        if (!prev) return [];
+        return teams.filter(t => (t.id in prev) && prev[t.id] !== now[t.id]).map(t => t.id);
+    }
+
+    /**
+     * Team-coloured flash on a score card that fades over FSC_FLASH_MS.
+     * The strip is rebuilt on every snapshot, so a running flash is re-applied
+     * with a negative animation delay instead of restarting from the top.
+     */
+    _applyTeamFlashes(container, newlyActive) {
+        const FSC_FLASH_MS = 4000;
+        const now = Date.now();
+        this._teamFlashStart = this._teamFlashStart || {};
+        newlyActive.forEach(id => { this._teamFlashStart[id] = now; });
+        Object.keys(this._teamFlashStart).forEach(id => {
+            const elapsed = now - this._teamFlashStart[id];
+            if (elapsed >= FSC_FLASH_MS) { delete this._teamFlashStart[id]; return; }
+            const card = container.querySelector(`.fsc[data-team-id="${id}"]`);
+            if (!card) return;
+            card.style.animationDelay = `-${elapsed}ms`;
+            card.classList.add('fsc-active');
+            card.addEventListener('animationend', () => card.classList.remove('fsc-active'), { once: true });
+        });
     }
 
     /**
