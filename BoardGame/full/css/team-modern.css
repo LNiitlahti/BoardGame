@@ -1587,6 +1587,18 @@
     clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
     pointer-events: none;
     z-index: 6;
+    /* 'color' blend: the tile keeps its light and shadow but takes the team hue,
+       so a blue tile under red control looks red, not purple. */
+    mix-blend-mode: color;
+    filter: saturate(0.7);
+    /* Claimed hex: crisp team outline + 22 % tint through one SVG mask (same as view.html) */
+    --hex-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 58' preserveAspectRatio='none'%3E%3Cpolygon points='16.5,0 49.5,0 66,29 49.5,58 16.5,58 0,29' fill='white' fill-opacity='0.55'/%3E%3C/svg%3E");
+    mask-image: var(--hex-mask);
+    -webkit-mask-image: var(--hex-mask);
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
 }
 .board-hex.team-1::after { background: var(--team-1-alpha); }
 .board-hex.team-2::after { background: var(--team-2-alpha); }
@@ -1605,9 +1617,9 @@ body.effect-heart-glow .board-hex.mountain-heart::before {
 
 /* Effect: Pulse Animation on Hearts */
 /* Pulse: only the gem layer brightens; the stone ring and its shadow stay still. */
-.heart-gem-image.mountain-heart { --heart-glow: rgba(255, 190, 70, 0.7); }
-.heart-gem-image.side-heart { --heart-glow: rgba(255, 70, 50, 0.65); }
-.heart-overlay-image { filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55)); }
+.heart-gem-image.mountain-heart { --heart-glow: rgba(255, 200, 90, 0.9); }
+.heart-gem-image.side-heart { --heart-glow: rgba(255, 80, 60, 0.85); }
+.heart-overlay-image { filter: drop-shadow(3px 5px 4px rgba(0, 0, 0, 0.55)); }   /* light from the upper left, like the tiles */
 body.effect-pulse-hearts .board-hex.side-heart,
 body.effect-pulse-hearts .board-hex.mountain-heart { z-index: 20; }
 body.effect-pulse-hearts .heart-gem-image {
@@ -1617,18 +1629,18 @@ body.effect-pulse-hearts .heart-gem-image {
 body.effect-pulse-hearts .heart-gem-image:nth-child(3n) { animation-delay: -2.1s; animation-duration: 5.9s; }
 body.effect-pulse-hearts .heart-gem-image:nth-child(3n+1) { animation-delay: -4.3s; animation-duration: 6.9s; }
 @keyframes pulse-heart-gem {
-  0% { filter: brightness(1.0) saturate(1.00) drop-shadow(0 0 0px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  8% { filter: brightness(1.32) saturate(1.08) drop-shadow(0 0 5px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  15% { filter: brightness(1.14) saturate(1.03) drop-shadow(0 0 3px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  26% { filter: brightness(1.48) saturate(1.12) drop-shadow(0 0 8px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  34% { filter: brightness(1.22) saturate(1.05) drop-shadow(0 0 4px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  45% { filter: brightness(1.6) saturate(1.15) drop-shadow(0 0 10px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  53% { filter: brightness(1.28) saturate(1.07) drop-shadow(0 0 5px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  64% { filter: brightness(1.44) saturate(1.11) drop-shadow(0 0 7px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  72% { filter: brightness(1.18) saturate(1.04) drop-shadow(0 0 3px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  83% { filter: brightness(1.54) saturate(1.14) drop-shadow(0 0 9px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  91% { filter: brightness(1.3) saturate(1.07) drop-shadow(0 0 5px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
-  100% { filter: brightness(1.0) saturate(1.00) drop-shadow(0 0 0px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  0% { filter: brightness(1.30) saturate(1.10) drop-shadow(0 0 6px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  8% { filter: brightness(1.65) saturate(1.18) drop-shadow(0 0 11px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  15% { filter: brightness(1.45) saturate(1.13) drop-shadow(0 0 9px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  26% { filter: brightness(1.83) saturate(1.22) drop-shadow(0 0 14px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  34% { filter: brightness(1.54) saturate(1.15) drop-shadow(0 0 10px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  45% { filter: brightness(1.96) saturate(1.25) drop-shadow(0 0 16px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  53% { filter: brightness(1.61) saturate(1.17) drop-shadow(0 0 11px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  64% { filter: brightness(1.78) saturate(1.21) drop-shadow(0 0 13px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  72% { filter: brightness(1.50) saturate(1.14) drop-shadow(0 0 9px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  83% { filter: brightness(1.89) saturate(1.24) drop-shadow(0 0 15px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  91% { filter: brightness(1.63) saturate(1.17) drop-shadow(0 0 11px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
+  100% { filter: brightness(1.30) saturate(1.10) drop-shadow(0 0 6px var(--heart-glow, rgba(255, 150, 90, 0.6))); }
 }
 }
 
@@ -1642,23 +1654,65 @@ body.effect-rooms .board-hex.room .room-border { display: block; }
    never gets clipped by an adjacent hex painting on top of it. */
 body.effect-rooms .board-hex.room { z-index: 30; }
 
-/* Dashed black/white "marching ants" hex outline (dash length 6, stroke width 3) */
+/* Room: a bone-white frame drawn 16 % inside the hex edge, clear of the territory border. The ring itself is the masked
+   ::before; the dark halo is a filter on the parent, because a filter on the masked element
+   would be cut away by its own mask. Always in the same place, free or held. */
 .room-border {
     display: none;
     position: absolute;
-    top: 50%; left: 50%;
-    width: 100%; height: 100%;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
     transform: translate(-50%, -50%);
     z-index: 8;
     pointer-events: none;
-    background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 58'%3E%3Cpolygon points='16.5,0 49.5,0 66,29 49.5,58 16.5,58 0,29' fill='none' stroke='black' stroke-width='3' stroke-dasharray='6 6' stroke-dashoffset='0'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 58'%3E%3Cpolygon points='16.5,0 49.5,0 66,29 49.5,58 16.5,58 0,29' fill='none' stroke='white' stroke-width='3' stroke-dasharray='6 6' stroke-dashoffset='6'/%3E%3C/svg%3E");
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
+    /* Solid dark hairline on both sides of the ring plus a soft shadow, so the ring
+       still shows on tiles that are as pale as the ring. */
+    filter: drop-shadow(0 0 0.8px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.5));
 }
+.room-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: rgba(232, 226, 212, 0.96);
+    /* Brushed-metal sheen across the ring so it reads as a worn frame, not a flat UI line. */
+    background-image: linear-gradient(135deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.05) 38%, rgba(0,0,0,0.32) 62%, rgba(255,255,255,0.35) 100%);
+    --room-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 66 58' preserveAspectRatio='none'%3E%3Cpolygon points='19.1,4.6 46.9,4.6 60.7,29 46.9,53.4 19.1,53.4 5.3,29' fill='white' fill-opacity='0' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+    mask-image: var(--room-mask);
+    -webkit-mask-image: var(--room-mask);
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+}
+/* Held room: the white ring takes half of the team colour. */
+.board-hex.team-1 .room-border::before { background-color: color-mix(in srgb, var(--team-1-alpha, rgba(239,68,68,1)) 50%, white); }
+.board-hex.team-2 .room-border::before { background-color: color-mix(in srgb, var(--team-2-alpha, rgba(59,130,246,1)) 50%, white); }
+.board-hex.team-3 .room-border::before { background-color: color-mix(in srgb, var(--team-3-alpha, rgba(34,197,94,1)) 50%, white); }
+.board-hex.team-4 .room-border::before { background-color: color-mix(in srgb, var(--team-4-alpha, rgba(234,179,8,1)) 50%, white); }
+.board-hex.team-5 .room-border::before { background-color: color-mix(in srgb, var(--team-5-alpha, rgba(168,85,247,1)) 50%, white); }
+
 
 /* Effect: Hex Images */
+/* Held hex: lift the tile art a little so the team hue reads on dark tiles too. */
+body.effect-hex-images .board-hex.occupied::before { filter: brightness(1.06); }
+/* Held hex, three layers: the soft team recolour (::after above), a team-coloured border
+   around the whole territory (.territory-layer, drawn by the renderer), and a faint team
+   banner across the top third of the tile. */
+.board-hex.team-1 { --hex-c: var(--team-1-alpha, rgba(239,68,68,1)); }
+.board-hex.team-2 { --hex-c: var(--team-2-alpha, rgba(59,130,246,1)); }
+.board-hex.team-3 { --hex-c: var(--team-3-alpha, rgba(34,197,94,1)); }
+.board-hex.team-4 { --hex-c: var(--team-4-alpha, rgba(234,179,8,1)); }
+.board-hex.team-5 { --hex-c: var(--team-5-alpha, rgba(168,85,247,1)); }
+.board-hex.occupied .hex-bevel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.3;
+    background: linear-gradient(to bottom, var(--hex-c) 0%, var(--hex-c) 28%, transparent 66%);
+}
 body.effect-hex-images .board-hex::before {
     background-size: cover;
     background-position: center;

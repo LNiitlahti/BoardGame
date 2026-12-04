@@ -191,6 +191,41 @@ class BoardRenderer {
             }
             .heart-gem-image.mountain-heart { width: ${mountainHeartSize}px; height: ${mountainHeartSize}px; }
             .heart-gem-image.side-heart { width: ${sideHeartSize}px; height: ${sideHeartSize}px; }
+            /* Capture flash: a hex that just changed hands flares its team ring and bounces once. */
+            .board-hex.just-captured { animation: hexCapture 1.4s ease-out 1; z-index: 35; }
+            @keyframes hexCapture {
+                0%   { filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
+                12%  { filter: brightness(2.2); transform: translate(-50%, -50%) scale(1.18); }
+                30%  { filter: brightness(1.3); transform: translate(-50%, -50%) scale(0.97); }
+                100% { filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
+            }
+            /* Territory layer: team-coloured lines along the edges of held hexes (see _renderTerritory). */
+            .territory-layer { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 32; overflow: visible; } /* above room hexes (30) so the line is not cut at their edge */
+            .territory-line { stroke: currentColor; stroke-width: 3.5px; fill: none; stroke-linecap: round; }
+            .territory-glow { stroke: currentColor; stroke-width: 9px; fill: none; stroke-linecap: round; opacity: 0.3; }
+            /* Solid team-colour fill that fades out smoothly into the normal claimed look. */
+            .capture-flash {
+                position: absolute; inset: 2px; pointer-events: none; z-index: 7;
+                clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+                animation: captureFlashFade 2.2s ease-out 1 both;
+            }
+            @keyframes captureFlashFade {
+                0%   { opacity: 0.9; }
+                25%  { opacity: 0.8; }
+                100% { opacity: 0; }
+            }
+            /* Faint flipped copy of the gem just below it: a reflection on the stone. */
+            .heart-gem-reflection {
+                position: absolute;
+                pointer-events: none;
+                opacity: 0.18;
+                filter: blur(0.6px);
+                transform: translate(-50%, -50%) rotate(-30deg) scaleY(-1) translateY(-34%);
+                -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.9), transparent 70%);
+                mask-image: linear-gradient(to top, rgba(0,0,0,0.9), transparent 70%);
+            }
+            .heart-gem-reflection.mountain-heart { width: ${mountainHeartSize}px; height: ${mountainHeartSize}px; }
+            .heart-gem-reflection.side-heart { width: ${sideHeartSize}px; height: ${sideHeartSize}px; }
         `;
         document.head.appendChild(style);
         
@@ -400,7 +435,34 @@ class BoardRenderer {
         if (this._applyScaling) this._applyScaling();
     }
 
+    /** One-shot capture flash on every hex whose team changed since the last render. */
+    _flashChangedHexes(prevBoard, board) {
+        const coords = new Set([...Object.keys(prevBoard), ...Object.keys(board)]);
+        coords.forEach(coord => {
+            if ((prevBoard[coord] || null) === (board[coord] || null)) return;
+            const hex = this.container.querySelector(`[data-coord="${coord}"]`);
+            if (!hex) return;
+            hex.classList.add('just-captured');
+            hex.addEventListener('animationend', () => hex.classList.remove('just-captured'), { once: true });
+            setTimeout(() => hex.classList.remove('just-captured'), 2500);
+            // A solid fill in the new owner's colour that fades into the normal claimed look.
+            if (board[coord] !== null && board[coord] !== undefined) {
+                const flash = document.createElement('div');
+                flash.className = 'capture-flash';
+                // The page adds the team-N class after render() returns, so read the
+                // claimed-hex colour on the next frame.
+                requestAnimationFrame(() => { flash.style.background = getComputedStyle(hex, '::after').backgroundColor; });
+                flash.addEventListener('animationend', () => flash.remove(), { once: true });
+                setTimeout(() => flash.remove(), 3000);
+                hex.appendChild(flash);
+            }
+        });
+    }
+
     render(gameData = {}) {
+        // Remember who held each hex before this render: hexes that change hands get a one-shot flash.
+        const prevBoard = this._prevBoard || null;
+        this._prevBoard = { ...(gameData.board || {}) };
         // Clear existing hexes
         this.container.innerHTML = '';
 
@@ -476,6 +538,93 @@ class BoardRenderer {
 
             this.container.appendChild(hex);
         });
+        this._renderTerritory(gameData);
+        if (prevBoard) this._flashChangedHexes(prevBoard, gameData.board || {});
+    }
+
+    /**
+     * Territory borders: one SVG over the board with a team-coloured line on each edge of a
+     * held hex. Mode comes from document.body.dataset.territory, default 'region': an edge is
+     * drawn only where the neighbour is not held by the same team (one outline per connected
+     * territory); 'ring' draws all six edges of every held hex; 'none' draws nothing.
+     */
+    _renderTerritory(gameData) {
+        const old = this.container.querySelector('.territory-layer');
+        if (old) old.remove();
+        const mode = (typeof document !== 'undefined' && document.body && document.body.dataset.territory) || 'region';
+        if (mode !== 'region' && mode !== 'ring') return;
+        const board = gameData.board || {};
+        const size = this.nativeBoardSize();
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('class', 'territory-layer');
+        svg.setAttribute('width', size);
+        svg.setAttribute('height', size);
+        svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+        const w = this._hexW || 66, h = this._hexH || 58;
+        const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+        // Flat-top hex corners, clockwise from the left point.
+        const cornersOf = (x, y) => [[x - w / 2, y], [x - w / 4, y - h / 2], [x + w / 4, y - h / 2], [x + w / 2, y], [x + w / 4, y + h / 2], [x - w / 4, y + h / 2]];
+        const inset = (p, c, t) => [p[0] + (c[0] - p[0]) * t, p[1] + (c[1] - p[1]) * t];
+        const edgesByTeam = {};
+        Object.keys(board).forEach(coord => {
+            const team = board[coord];
+            if (team === null || team === undefined) return;
+            const m = /^q(-?\d+)r(-?\d+)$/.exec(coord);
+            if (!m) return;
+            const q = Number(m[1]), r = Number(m[2]);
+            const [x, y] = this.boardModule.hexToPixel(q, r);
+            const corners = cornersOf(x, y);
+            for (let i = 0; i < 6; i++) {
+                const a = corners[i], b = corners[(i + 1) % 6];
+                if (mode === 'region') {
+                    // The neighbour across this edge is the one whose centre is nearest to the
+                    // edge midpoint mirrored through this hex's centre.
+                    const target = [a[0] + b[0] - x, a[1] + b[1] - y];
+                    let best = null, bestDist = Infinity;
+                    dirs.forEach(([dq, dr]) => {
+                        const [nx, ny] = this.boardModule.hexToPixel(q + dq, r + dr);
+                        const d = (nx - target[0]) ** 2 + (ny - target[1]) ** 2;
+                        if (d < bestDist) { bestDist = d; best = `q${q + dq}r${r + dr}`; }
+                    });
+                    if (board[best] === team) continue;
+                }
+                (edgesByTeam[team] = edgesByTeam[team] || []).push({ a, b, c: [x, y] });
+            }
+        });
+        Object.keys(edgesByTeam).forEach(team => {
+            const g = document.createElementNS(ns, 'g');
+            g.setAttribute('class', `territory team-${team}`);
+            g.dataset.team = team;
+            let dGlow = '', dLine = '';
+            edgesByTeam[team].forEach(({ a, b, c }) => {
+                const a2 = inset(a, c, 0.13), b2 = inset(b, c, 0.13);
+                dGlow += `M${a2[0].toFixed(1)} ${a2[1].toFixed(1)}L${b2[0].toFixed(1)} ${b2[1].toFixed(1)}`;
+                const a1 = inset(a, c, 0.04), b1 = inset(b, c, 0.04);
+                dLine += `M${a1[0].toFixed(1)} ${a1[1].toFixed(1)}L${b1[0].toFixed(1)} ${b1[1].toFixed(1)}`;
+            });
+            const glow = document.createElementNS(ns, 'path');
+            glow.setAttribute('class', 'territory-glow');
+            glow.setAttribute('d', dGlow);
+            const line = document.createElementNS(ns, 'path');
+            line.setAttribute('class', 'territory-line');
+            line.setAttribute('d', dLine);
+            g.appendChild(glow);
+            g.appendChild(line);
+            svg.appendChild(g);
+        });
+        this.container.appendChild(svg);
+        // Colour: the page's own claimed-hex colour (the team-N class is added after render()
+        // returns, so read it on the next frame); the tournament's team colour as fallback.
+        requestAnimationFrame(() => {
+            svg.querySelectorAll('g.territory').forEach(g => {
+                const hex = this.container.querySelector(`.board-hex.occupied[data-team="${g.dataset.team}"]`);
+                const fromPage = hex ? getComputedStyle(hex, '::after').backgroundColor : null;
+                const t = (gameData.teams || []).find(t => String(t.id) === g.dataset.team);
+                const fallback = (t && t.color) || (window.TEAM_COLORS || [])[Number(g.dataset.team) - 1] || '#ffffff';
+                g.style.color = fromPage && fromPage !== 'rgba(0, 0, 0, 0)' ? fromPage : fallback;
+            });
+        });
     }
 
     /**
@@ -492,6 +641,7 @@ class BoardRenderer {
             this.heartOverlayContainer.classList.add('hidden');
         }
 
+        this._gemCount = 0;
         // Render mountain heart (center)
         const mountainHeartCoord = this.boardModule.mountainHeartLocation;
         const [mq, mr] = mountainHeartCoord.match(/-?\d+/g).map(Number);
@@ -504,6 +654,7 @@ class BoardRenderer {
         mountainHeartImg.style.top = `${my}px`;
         mountainHeartImg.alt = 'Mountain Heart';
         this.heartOverlayContainer.appendChild(mountainHeartImg);
+        this.heartOverlayContainer.appendChild(this._gemLayer('mountain_heart_v4_gem.webp', 'mountain-heart', mx, my, true));
         this.heartOverlayContainer.appendChild(this._gemLayer('mountain_heart_v4_gem.webp', 'mountain-heart', mx, my));
 
         // Render side hearts
@@ -519,6 +670,7 @@ class BoardRenderer {
             sideHeartImg.alt = 'Side Heart';
             sideHeartImg.dataset.coord = coord;
             this.heartOverlayContainer.appendChild(sideHeartImg);
+            this.heartOverlayContainer.appendChild(this._gemLayer('side_heart_v4_gem.webp', 'side-heart', x, y, true));
             this.heartOverlayContainer.appendChild(this._gemLayer('side_heart_v4_gem.webp', 'side-heart', x, y));
         });
 
@@ -527,10 +679,14 @@ class BoardRenderer {
     }
 
     /** The gem-only layer drawn over a heart picture (see .heart-gem-image). */
-    _gemLayer(file, kind, x, y) {
+    _gemLayer(file, kind, x, y, reflection = false) {
         const img = document.createElement('img');
+        if (!reflection) {
+            this._gemCount = (this._gemCount || 0) + 1;
+            img.style.setProperty('--flare-delay', `${(this._gemCount - 1) * 0.22}s`);
+        }
         img.src = (window.BOARDGAME_BASE || '.') + '/shared/images/hexes/' + file;
-        img.className = 'heart-gem-image ' + kind;
+        img.className = (reflection ? 'heart-gem-reflection ' : 'heart-gem-image ') + kind;
         img.style.left = `${x}px`;
         img.style.top = `${y}px`;
         img.alt = '';
