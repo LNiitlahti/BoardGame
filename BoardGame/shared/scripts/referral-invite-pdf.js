@@ -76,20 +76,24 @@
                 doc.text(t.text, t.x, t.y, { align: t.align });
             }
         }
-        // Dark modules as horizontal runs with a hair of bleed, so no white
-        // seams appear between neighbouring modules on screen or on paper.
+        // The whole symbol is ONE filled path (one subpath per horizontal run of
+        // dark modules). Separate rectangles leave anti-aliased hairlines where
+        // they touch; a single nonzero fill renders touching subpaths seamlessly.
         const { x, y, cell, quiet, modules } = L.qr;
-        const bleed = cell * 0.015;
+        const ops = [];
         for (let r = 0; r < modules; r++) {
             let c = 0;
             while (c < modules) {
                 if (!qr.isDark(r, c)) { c++; continue; }
                 let end = c;
                 while (end < modules && qr.isDark(r, end)) end++;
-                doc.rect(x + (c + quiet) * cell - bleed, y + (r + quiet) * cell - bleed, (end - c) * cell + 2 * bleed, cell + 2 * bleed, 'F');
+                const x0 = x + (c + quiet) * cell, x1 = x + (end + quiet) * cell;
+                const y0 = y + (r + quiet) * cell, y1 = y0 + cell;
+                ops.push({ op: 'm', c: [x0, y0] }, { op: 'l', c: [x1, y0] }, { op: 'l', c: [x1, y1] }, { op: 'l', c: [x0, y1] }, { op: 'h' });
                 c = end;
             }
         }
+        doc.path(ops).fill();
         return doc;
     }
 
