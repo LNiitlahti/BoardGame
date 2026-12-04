@@ -1069,11 +1069,17 @@
                     const matchup = (game.teams || game.sides || [])
                         .map(side => getMatchTeamPlayers(side).map(p => p.name).filter(Boolean).join(', ') || 'TBD')
                         .join(' vs ');
+                    // Team-level line ("Tiimi 1 vs Tiimi 2 (split: Tiimi 4)", 3v3) from the same
+                    // detail the lobby card shows, so the admin reads teams first, players second.
+                    const detail = (_phaseManager.getSlotMatchDetails(slot) || []).find(d => d.id === game.id);
+                    const teamsLine = detail ? _phaseManager.describeMatchSides(detail) : '';
+                    const format = detail && /^[1-9]\d*(v[1-9]\d*)+$/.test(detail.format || '') ? detail.format : '';
                     const voteButtonsHtml = _liveMatchVoteButtonsHtml(game);
                     return `
                         <div class="live-match-card">
                             <div class="live-match-info">
-                                <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}</span>
+                                <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
+                                ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
                                 <span class="live-match-players">${_esc(matchup)}</span>
                             </div>
                             <div class="live-match-actions">
@@ -1239,11 +1245,17 @@
                     const matchup = (game.teams || game.sides || [])
                         .map(side => getMatchTeamPlayers(side).map(p => p.name).filter(Boolean).join(', ') || 'TBD')
                         .join(' vs ');
+                    // Team-level line ("Tiimi 1 vs Tiimi 2 (split: Tiimi 4)", 3v3) from the same
+                    // detail the lobby card shows, so the admin reads teams first, players second.
+                    const detail = (_phaseManager.getSlotMatchDetails(slotId) || []).find(d => d.id === game.id);
+                    const teamsLine = detail ? _phaseManager.describeMatchSides(detail) : '';
+                    const format = detail && /^[1-9]\d*(v[1-9]\d*)+$/.test(detail.format || '') ? detail.format : '';
                     const voteButtonsHtml = _liveMatchVoteButtonsHtml(game);
                     return `
                         <div class="live-match-card">
                             <div class="live-match-info">
-                                <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}</span>
+                                <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
+                                ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
                                 <span class="live-match-players">${_esc(matchup)}</span>
                             </div>
                             <div class="live-match-actions">

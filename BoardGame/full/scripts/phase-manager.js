@@ -1829,13 +1829,19 @@ class PhaseManager {
             sides: (m.teams || m.sides || []).map(side => {
                 const teamId = side.id ?? side.teamId ?? side.players?.[0]?.teamId;
                 const team = teamById.get(String(teamId));
+                // The match generator names sides "TEAM A"/"TEAM B": that says nothing
+                // to the admin, so such a name never labels a side.
+                const sideName = side.name && !/^team[\s_]?[a-z]$/i.test(String(side.name).trim()) ? side.name : '';
                 return {
                     teamId,
                     // Side ids are usually 'TEAM_A'/'TEAM_B', not team ids, and a
                     // side can mix players from several teams: name it after
                     // its players' teams ("Red Dragons + Blue Owls").
-                    teamName: team?.name || side.name || this._sideTeamsLabel(side, teamById) ||
+                    teamName: team?.name || sideName || this._sideTeamsLabel(side, teamById) ||
                         (teamId !== undefined && !/^TEAM_[A-Z]$/.test(String(teamId)) ? `Team ${teamId}` : 'TBD'),
+                    playerIds: this._sidePlayerIds(side),
+                    playerNames: this._sideTeamsLabel(side, teamById, { names: true }),
+                    teamIds: this._sideTeamIds(side, teamById),
                     // Resolved from the tournament's real Discord config
                     // (slot + side id -> channel), not the legacy
                     // match.discordChannels counter -- see
@@ -1844,19 +1850,63 @@ class PhaseManager {
                 };
             })
         })).map(d => {
+            // A team with players on both sides is "split": name it once per match
+            // ("Red Dragons vs Blue Owls (split: Green Foxes)") instead of on each side.
+            if (d.sides.length >= 2) {
+                const split = d.sides[0].teamIds.filter(id => d.sides.slice(1).some(s => s.teamIds.includes(id)));
+                d.splitTeamNames = split.map(id => teamById.get(id)?.name).filter(Boolean);
+                if (split.length) {
+                    d.sides.forEach(s => {
+                        const own = s.teamIds.filter(id => !split.includes(id)).map(id => teamById.get(id)?.name).filter(Boolean);
+                        if (own.length) s.teamName = own.join(' + ');
+                    });
+                }
+            } else {
+                d.splitTeamNames = [];
+            }
+            d.format = d.sides.map(s => s.playerIds.length).join('v');
             // Fully split match (every team on both sides): identical team
             // labels say nothing, so name each side by its players instead.
             const names = d.sides.map(s => s.teamName);
             if (names.length >= 2 && names[0] !== 'TBD' && names.every(n => n === names[0])) {
-                const match = queue.find(m => m.id === d.id);
-                const sides = match ? (match.teams || match.sides || []) : [];
-                d.sides.forEach((s, i) => {
-                    const players = sides[i] ? this._sideTeamsLabel(sides[i], teamById, { names: true }) : '';
-                    if (players) s.teamName = players;
-                });
+                d.sides.forEach(s => { if (s.playerNames) s.teamName = s.playerNames; });
+                d.splitTeamNames = [];
             }
             return d;
         });
+    }
+
+    /** Player ids of one side, whichever stored shape (playerIds[] and/or players[]). */
+    _sidePlayerIds(side) {
+        const ids = [];
+        (side.playerIds || []).forEach(pid => { if (pid != null && !ids.includes(String(pid))) ids.push(String(pid)); });
+        (side.players || []).forEach(p => { const pid = p && (p.id ?? p.uid); if (pid != null && !ids.includes(String(pid))) ids.push(String(pid)); });
+        return ids;
+    }
+
+    /** Known team ids with players on one side, in first-seen order. */
+    _sideTeamIds(side, teamById) {
+        const gs = this._gameState;
+        const registry = gs.players || {};
+        const teamOfPlayer = (pid) => {
+            const key = String(pid);
+            if (registry[key]?.teamId != null) return registry[key].teamId;
+            for (const t of (gs.teams || [])) {
+                if ((t.players || []).some(p => p && (String(p.id) === key || String(p.uid) === key))) return t.id;
+            }
+            return null;
+        };
+        const ids = [];
+        const add = (tid) => { if (tid == null) return; const k = String(tid); if (teamById.has(k) && !ids.includes(k)) ids.push(k); };
+        (side.playerIds || []).forEach(pid => add(teamOfPlayer(pid)));
+        (side.players || []).forEach(p => add(p && (p.teamId ?? p.originalTeamId ?? teamOfPlayer(p.id ?? p.uid))));
+        return ids;
+    }
+
+    /** "Red Dragons vs Blue Owls (split: Green Foxes)" for one slot match detail. */
+    describeMatchSides(d) {
+        const vs = d.sides.map(s => s.teamName || 'TBD').join(' vs ');
+        return d.splitTeamNames?.length ? `${vs} (split: ${d.splitTeamNames.join(', ')})` : vs;
     }
 
     /**
@@ -2256,6 +2306,22 @@ class PhaseManager {
      * @param {{players?: boolean}} [opts]
      */
     renderSlotDetailsHtml(slot, { players = false } = {}) {
+        const statuses = players ? this.getLobbyPlayerStatuses(slot) : [];
+        const statusById = new Map(statuses.map(p => [String(p.uid), p]));
+        // Sides store registry player ids; the ready list is keyed by auth uid.
+        const uidOfPlayerId = new Map();
+        (this._gameState.teams || []).forEach(t => (t.players || []).forEach(p => {
+            if (p && p.uid) { uidOfPlayerId.set(String(p.uid), String(p.uid)); if (p.id !== undefined) uidOfPlayerId.set(String(p.id), String(p.uid)); }
+        }));
+        const statusOf = (id) => statusById.get(uidOfPlayerId.get(String(id)) || String(id));
+        const placed = new Set();
+        const chip = (p) =>
+            `<span class="slot-lobby-player ${p.gameLobby && p.discord ? 'is-ready' : 'not-ready'}"` +
+            ` title="${this._escHtml(p.teamName || '')}">` +
+            `<span class="slot-ready-icon ${p.gameLobby ? 'on' : ''}" title="Game lobby (player-confirmed)">${ICON_SVGS.gamepad2}</span>` +
+            `<span class="slot-ready-icon ${p.discord ? 'on' : ''}" title="Discord (moved automatically)">${ICON_SVGS.headphones}</span>` +
+            this._escHtml(p.name) + `</span>`;
+
         const matchesHtml = this.getSlotMatchDetails(slot).map(m => {
             const sides = m.sides.map(s =>
                 `<span class="slot-detail-team">${this._escHtml(s.teamName)}` +
@@ -2264,24 +2330,31 @@ class PhaseManager {
                     : '') +
                 `</span>`
             ).join('<span class="slot-detail-vs">vs</span>');
+            const split = m.splitTeamNames?.length
+                ? `<span class="slot-detail-split">(split: ${this._escHtml(m.splitTeamNames.join(', '))})</span>` : '';
+            const format = m.format && /^[1-9]\d*(v[1-9]\d*)+$/.test(m.format)
+                ? `<span class="slot-detail-format">${m.format}</span>` : '';
+            // Lobby: the ready chips sit under the side each player plays on.
+            let sidesPlayers = '';
+            if (players) {
+                const cols = m.sides.map(s => {
+                    const chips = s.playerIds.map(statusOf).filter(Boolean);
+                    chips.forEach(p => placed.add(String(p.uid)));
+                    return `<div class="slot-lobby-side">${chips.map(chip).join('')}</div>`;
+                });
+                if (cols.some(c => c.includes('slot-lobby-player'))) {
+                    sidesPlayers = `<div class="slot-lobby-sides">${cols.join('<span class="slot-detail-vs">vs</span>')}</div>`;
+                }
+            }
             return `<div class="slot-match-detail">` +
                 `<span class="slot-detail-game">${m.matchNumber ? '#' + m.matchNumber + ' ' : ''}${this._escHtml(m.gameName)}</span>` +
-                sides + `</div>`;
+                format + sides + split + sidesPlayers + `</div>`;
         }).join('');
 
-        let playersHtml = '';
-        if (players) {
-            const statuses = this.getLobbyPlayerStatuses(slot);
-            if (statuses.length > 0) {
-                playersHtml = `<div class="slot-lobby-players">` + statuses.map(p =>
-                    `<span class="slot-lobby-player ${p.gameLobby && p.discord ? 'is-ready' : 'not-ready'}"` +
-                    ` title="${this._escHtml(p.teamName || '')}">` +
-                    `<span class="slot-ready-icon ${p.gameLobby ? 'on' : ''}" title="Game lobby (player-confirmed)">${ICON_SVGS.gamepad2}</span>` +
-                    `<span class="slot-ready-icon ${p.discord ? 'on' : ''}" title="Discord (moved automatically)">${ICON_SVGS.headphones}</span>` +
-                    this._escHtml(p.name) + `</span>`
-                ).join('') + `</div>`;
-            }
-        }
+        // Players who must ready but sit on no listed side (untagged matches, legacy shapes).
+        const rest = statuses.filter(p => !placed.has(String(p.uid)));
+        const playersHtml = rest.length
+            ? `<div class="slot-lobby-players">` + rest.map(chip).join('') + `</div>` : '';
         return matchesHtml + playersHtml;
     }
 

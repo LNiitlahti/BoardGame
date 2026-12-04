@@ -578,9 +578,49 @@
 .live-match-players {
   font-size: 0.72rem;
   color: var(--text-tertiary, rgba(247, 240, 227, 0.6));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.3;
+}
+.live-match-teams {
+  font-size: 0.78rem;
+  color: var(--text-secondary, rgba(247, 240, 227, 0.8));
+}
+.live-match-format, .slot-detail-format {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--text-tertiary, rgba(247, 240, 227, 0.6));
+  vertical-align: 1px;
+}
+.slot-detail-split {
+  font-size: 0.72rem;
+  color: var(--text-tertiary, rgba(247, 240, 227, 0.6));
+}
+.slot-lobby-sides {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
+.slot-lobby-side {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.slot-lobby-sides .slot-detail-vs {
+  align-self: center;
+}
+.slot-match-detail + .slot-match-detail {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-soft, rgba(255, 255, 255, 0.08));
 }
 
 .live-match-card .btn-small {
