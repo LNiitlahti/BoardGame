@@ -1078,7 +1078,7 @@
                             <div class="live-match-info">
                                 <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
                                 ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
-                                <span class="live-match-players">${matchup}</span>
+                                <div class="live-match-players">${matchup}</div>
                             </div>
                             <div class="live-match-actions">
                                 <button class="btn-small primary" onclick="event.stopPropagation(); openQuickConfirm(${game.id})">${ICON_SVGS.check} Confirm Game Result</button>
@@ -1252,7 +1252,7 @@
                             <div class="live-match-info">
                                 <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
                                 ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
-                                <span class="live-match-players">${matchup}</span>
+                                <div class="live-match-players">${matchup}</div>
                             </div>
                             <div class="live-match-actions">
                                 <button class="btn-small primary" onclick="event.stopPropagation(); openQuickConfirm(${game.id})">${ICON_SVGS.check} Confirm Game Result</button>
@@ -1947,18 +1947,20 @@
      * hex colour falls back to the adapter's usual neutral grey.
      */
     /**
-     * "Pelaaja01, Pelaaja02 vs Pelaaja03" for a live card, each name in its
-     * player's team colour so the admin can check the sides at a glance.
+     * Sides of a live card as columns: one player per line, each name in
+     * its team colour, "vs" between the columns, so the admin can check
+     * who plays on which side at a glance.
      * Returns HTML (names escaped, colours limited to plain hex).
      */
     function _matchupHtml(game) {
-        return (game.teams || game.sides || []).map(side => {
+        const cols = (game.teams || game.sides || []).map(side => {
             const names = getMatchTeamPlayers(side).filter(p => p && p.name).map(p => {
                 const c = (typeof p.teamColor === 'string' && _HEX_COLOR_RE.test(p.teamColor)) ? p.teamColor : '';
                 return `<span class="live-match-player"${c ? ` style="color:${c}"` : ''}>${_esc(p.name)}</span>`;
             });
-            return names.length ? names.join(', ') : 'TBD';
-        }).join(' <span class="live-match-vs">vs</span> ');
+            return `<div class="live-match-side">${names.length ? names.join('') : '<span class="live-match-player">TBD</span>'}</div>`;
+        });
+        return cols.join('<span class="live-match-vs">vs</span>');
     }
 
     function _spellLogTeamColor(team) {
