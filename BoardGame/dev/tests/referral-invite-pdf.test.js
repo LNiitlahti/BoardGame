@@ -24,7 +24,7 @@ test('the vendored encoder makes a QR grid for a referral link, finder pattern t
 const Invite = require(path.join(ROOT, 'shared/scripts/referral-invite-pdf.js'));
 
 test('layout places everything inside A4 margins and centres the QR', () => {
-    const L = Invite.layout({ code: 'K7PM3RQX', url: URL, title: 'Sota Vuoresta', modules: 37 });
+    const L = Invite.layout({ code: 'K7PM3RQX', url: URL, modules: 37 });
     assert.deepStrictEqual(L.page, { w: 210, h: 297 });
     assert.strictEqual(L.qr.modules, 37);
     assert.ok(Math.abs(L.qr.x + L.qr.size / 2 - 105) < 1e-9, 'QR centred');
@@ -33,32 +33,34 @@ test('layout places everything inside A4 margins and centres the QR', () => {
     const inside = (y) => y >= 10 && y <= 287;
     for (const t of L.texts) { assert.ok(inside(t.y), `${t.key} y=${t.y}`); assert.strictEqual(t.x, 105); assert.strictEqual(t.align, 'center'); }
     assert.ok(inside(L.qr.y) && inside(L.qr.y + L.qr.size));
-    assert.deepStrictEqual(L.texts.map(t => t.key), ['label', 'title', 'code', 'line1', 'line2', 'address']);
+    assert.deepStrictEqual(L.texts.map(t => t.key), ['label', 'code', 'line1', 'line2', 'address']);
     assert.strictEqual(L.texts.find(t => t.key === 'code').text, 'K7PM3RQX');
     assert.strictEqual(L.texts.find(t => t.key === 'address').text, 'boardgame.niitlahti.fi/login.html');
-    assert.strictEqual(L.texts.find(t => t.key === 'title').text, 'Sota Vuoresta');
+    assert.strictEqual(L.texts.find(t => t.key === 'label').text, 'Rekisteröidy QR-koodilla osoitteessa boardgame.niitlahti.fi');
 });
 
-test('layout order on the page is label, title, QR, code, instructions, address', () => {
-    const L = Invite.layout({ code: 'ABCDEFGH', url: URL, title: 'X', modules: 37 });
+test('layout order on the page is label, QR, code, instructions, address', () => {
+    const L = Invite.layout({ code: 'ABCDEFGH', url: URL, modules: 37 });
     const y = Object.fromEntries(L.texts.map(t => [t.key, t.y]));
-    assert.ok(y.label < y.title && y.title < L.qr.y && L.qr.y + L.qr.size < y.code && y.code < y.line1 && y.line1 < y.line2 && y.line2 < y.address);
+    assert.ok(y.label < L.qr.y && L.qr.y + L.qr.size < y.code && y.code < y.line1 && y.line1 < y.line2 && y.line2 < y.address);
 });
 
-test('an empty title falls back to Sota Vuoresta', () => {
-    const L = Invite.layout({ code: 'ABCDEFGH', url: URL, title: '  ', modules: 37 });
-    assert.strictEqual(L.texts.find(t => t.key === 'title').text, 'Sota Vuoresta');
+test('the top line names the host of the invite link, never a hardcoded address', () => {
+    const L = Invite.layout({ code: 'ABCDEFGH', url: 'http://localhost:8080/login.html?referralCode=ABCDEFGH', modules: 37 });
+    assert.strictEqual(L.texts.find(t => t.key === 'label').text, 'Rekisteröidy QR-koodilla osoitteessa localhost:8080');
+    assert.ok(!L.texts.some(t => /turnaukseen|niitlahti/i.test(t.text)), 'no hardcoded wording or host');
 });
 
-test('fileName and address helpers', () => {
+test('fileName, address and host helpers', () => {
     assert.strictEqual(Invite.fileName('K7PM3RQX'), 'kutsu-K7PM3RQX.pdf');
     assert.strictEqual(Invite.addressOf('http://localhost:8080/login.html?referralCode=AB'), 'localhost:8080/login.html');
+    assert.strictEqual(Invite.hostOf('https://boardgame.niitlahti.fi/login.html?referralCode=AB'), 'boardgame.niitlahti.fi');
 });
 
 test('home.html loads jsPDF, the QR encoder and the invite module', () => {
     const html = fs.readFileSync(path.join(ROOT, 'full/home.html'), 'utf8');
     for (const f of ['shared/vendor/jspdf.umd.min.js', 'shared/vendor/qrcode-generator.js', 'shared/scripts/referral-invite-pdf.js']) {
-        assert.ok(new RegExp(`<script[^>]*src="\\.\\./${f.replace(/\./g, '\\.')}"`).test(html), `${f} script tag`);
+        assert.ok(new RegExp(`<script[^>]*src="\.\./${f.replace(/\./g, '\.')}"`).test(html), `${f} script tag`);
     }
     assert.ok(html.includes('window.downloadReferralPdf'), 'handler defined');
     const wired = html.split("downloadReferralPdf(event, '${c.code}')").length - 1;

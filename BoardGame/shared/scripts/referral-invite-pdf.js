@@ -11,7 +11,6 @@
     const PAGE = { w: 210, h: 297 };   // A4 portrait, mm
     const QR_SIZE = 110;               // mm, quiet zone included
     const QUIET = 4;                   // modules of white around the symbol (QR spec minimum)
-    const FALLBACK_TITLE = 'Sota Vuoresta';
 
     function fileName(code) { return `kutsu-${code}.pdf`; }
 
@@ -21,18 +20,22 @@
         return m ? m[1] + m[2] : String(url);
     }
 
+    /** "https://host/login.html?referralCode=X" -> "host". */
+    function hostOf(url) {
+        const m = /^[a-z]+:\/\/([^/?#]+)/i.exec(String(url));
+        return m ? m[1] : String(url);
+    }
+
     /**
      * Page layout in mm. Every text is centred on the page's middle line.
-     * @param {{code:string, url:string, title?:string, modules:number}} o
+     * @param {{code:string, url:string, modules:number}} o
      */
     function layout(o) {
-        const title = (o.title && String(o.title).trim()) || FALLBACK_TITLE;
         const cell = QR_SIZE / (o.modules + 2 * QUIET);
         const qr = { x: (PAGE.w - QR_SIZE) / 2, y: 72, size: QR_SIZE, modules: o.modules, quiet: QUIET, cell };
         const cx = PAGE.w / 2;
         const texts = [
-            { key: 'label', text: 'KUTSU TURNAUKSEEN', x: cx, y: 40, font: 'helvetica', style: 'normal', size: 11, charSpace: 2, align: 'center' },
-            { key: 'title', text: title, x: cx, y: 56, font: 'times', style: 'bold', size: 30, charSpace: 0, align: 'center', maxWidth: 180 },
+            { key: 'label', text: `Rekisteröidy QR-koodilla osoitteessa ${hostOf(o.url)}`, x: cx, y: 52, font: 'helvetica', style: 'bold', size: 15, charSpace: 0, align: 'center', maxWidth: 180 },
             { key: 'code', text: o.code, x: cx, y: qr.y + qr.size + 24, font: 'courier', style: 'bold', size: 32, charSpace: 3, align: 'center' },
             { key: 'line1', text: 'Skannaa koodi puhelimella ja rekisteröidy.', x: cx, y: qr.y + qr.size + 44, font: 'helvetica', style: 'normal', size: 12, charSpace: 0, align: 'center' },
             { key: 'line2', text: 'Tai avaa osoite ja kirjoita koodi:', x: cx, y: qr.y + qr.size + 51, font: 'helvetica', style: 'normal', size: 12, charSpace: 0, align: 'center' },
@@ -63,7 +66,7 @@
         for (const t of L.texts) {
             doc.setFont(t.font, t.style);
             let size = t.size;
-            if (t.maxWidth) {               // shrink a long title until it fits
+            if (t.maxWidth) {               // shrink a long line until it fits
                 doc.setFontSize(size);
                 while (size > 14 && doc.getTextWidth(t.text) > t.maxWidth) { size -= 1; doc.setFontSize(size); }
             }
@@ -102,7 +105,7 @@
         build(o).save(fileName(o.code));
     }
 
-    const ReferralInvitePdf = { PAGE, QR_SIZE, FALLBACK_TITLE, fileName, addressOf, layout, encode, build, download };
+    const ReferralInvitePdf = { PAGE, QR_SIZE, fileName, addressOf, hostOf, layout, encode, build, download };
     if (typeof module !== 'undefined' && module.exports) module.exports = ReferralInvitePdf;
     if (root) root.ReferralInvitePdf = ReferralInvitePdf;
 })(typeof window !== 'undefined' ? window : null);

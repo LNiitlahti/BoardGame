@@ -2213,8 +2213,7 @@
     window.downloadReferralPdf = function(event, code) {
       if (event) event.stopPropagation();
       try {
-        const title = sessionStorage.getItem('currentTournamentName') || localStorage.getItem('currentTournamentName') || '';
-        window.ReferralInvitePdf.download({ code, url: buildReferralUrl(code), title });
+        window.ReferralInvitePdf.download({ code, url: buildReferralUrl(code) });
       } catch (error) {
         console.error('[Home] Error building the invite PDF:', error);
         errorHandler.showError('Could not build the invite PDF: ' + (error.message || error));
