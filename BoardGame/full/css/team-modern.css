@@ -2030,6 +2030,22 @@ body.effect-hex-images .hex-label { z-index: 1; }
   .phase-banner { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
   .phase-banner-desc { order: 5; flex: 1 1 100%; white-space: normal; overflow: visible; }
   .phase-banner-action { margin-left: auto; }
+
+  /* Match card on a phone: small logo beside the game name instead of a
+     big centred logo on top, so the line-ups sit higher on the screen. */
+  .match-assignment-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "img name" "sides sides" "discord discord";
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px;
+    text-align: left;
+  }
+  .match-assignment-card .game-image { grid-area: img; width: 40px; height: 40px; margin: 0; }
+  .match-assignment-card .game-name { grid-area: name; margin: 0; font-size: 0.95rem; }
+  .match-assignment-card .match-sides { grid-area: sides; margin-top: 4px; }
+  .match-assignment-card .discord-channel-badge { grid-area: discord; justify-self: start; }
 }
 
 /* Tap-a-hex sheet (BoardZoom.showSheet from showHexInfo) */
