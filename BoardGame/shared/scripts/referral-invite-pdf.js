@@ -20,12 +20,6 @@
         return m ? m[1] + m[2] : String(url);
     }
 
-    /** "https://host/login.html?referralCode=X" -> "host". */
-    function hostOf(url) {
-        const m = /^[a-z]+:\/\/([^/?#]+)/i.exec(String(url));
-        return m ? m[1] : String(url);
-    }
-
     /**
      * Page layout in mm. Every text is centred on the page's middle line.
      * @param {{code:string, url:string, modules:number}} o
@@ -35,7 +29,6 @@
         const qr = { x: (PAGE.w - QR_SIZE) / 2, y: 72, size: QR_SIZE, modules: o.modules, quiet: QUIET, cell };
         const cx = PAGE.w / 2;
         const texts = [
-            { key: 'label', text: `Rekisteröidy QR-koodilla osoitteessa ${hostOf(o.url)}`, x: cx, y: 52, font: 'helvetica', style: 'bold', size: 15, charSpace: 0, align: 'center', maxWidth: 180 },
             { key: 'code', text: o.code, x: cx, y: qr.y + qr.size + 24, font: 'courier', style: 'bold', size: 32, charSpace: 3, align: 'center' },
             { key: 'line1', text: 'Skannaa koodi puhelimella ja rekisteröidy.', x: cx, y: qr.y + qr.size + 44, font: 'helvetica', style: 'normal', size: 12, charSpace: 0, align: 'center' },
             { key: 'line2', text: 'Tai avaa osoite ja kirjoita koodi:', x: cx, y: qr.y + qr.size + 51, font: 'helvetica', style: 'normal', size: 12, charSpace: 0, align: 'center' },
@@ -105,7 +98,7 @@
         build(o).save(fileName(o.code));
     }
 
-    const ReferralInvitePdf = { PAGE, QR_SIZE, fileName, addressOf, hostOf, layout, encode, build, download };
+    const ReferralInvitePdf = { PAGE, QR_SIZE, fileName, addressOf, layout, encode, build, download };
     if (typeof module !== 'undefined' && module.exports) module.exports = ReferralInvitePdf;
     if (root) root.ReferralInvitePdf = ReferralInvitePdf;
 })(typeof window !== 'undefined' ? window : null);
