@@ -27,6 +27,9 @@
   <script defer src="../shared/scripts/hex-image-preloader.js"></script>
   <script defer src="../shared/scripts/navbar.js"></script>
   <script defer src="../shared/scripts/chat-module.js"></script>
+  <script defer src="../shared/vendor/jspdf.umd.min.js"></script>
+  <script defer src="../shared/vendor/qrcode-generator.js"></script>
+  <script defer src="../shared/scripts/referral-invite-pdf.js"></script>
   <script type="module" defer src="scripts/errorHandler.js"></script>
   <script type="module" defer src="scripts/stateManager.js"></script>
   <script type="module" defer src="scripts/utils.js"></script>
@@ -2158,6 +2161,9 @@
                 ${forLine}Created: ${createdDate}<br>
                 <span style="color: #c8b37e; font-size: 0.8rem;">Click to copy URL</span>
               </div>
+              <div class="action-buttons" style="margin-top: 8px;">
+                <button class="btn-small btn-secondary" onclick="downloadReferralPdf(event, '${c.code}')" title="Tulostettava kutsu QR-koodilla">PDF</button>
+              </div>
             </div>
           `;
         });
@@ -2201,6 +2207,19 @@
     }
 
     // Copy referral URL to clipboard
+    // Printable A4 invite (QR of the referral link). The button sits inside the
+    // click-to-copy card, so stop the card's copy handler from firing too.
+    window.downloadReferralPdf = function(event, code) {
+      if (event) event.stopPropagation();
+      try {
+        const title = sessionStorage.getItem('currentTournamentName') || localStorage.getItem('currentTournamentName') || '';
+        window.ReferralInvitePdf.download({ code, url: buildReferralUrl(code), title });
+      } catch (error) {
+        console.error('[Home] Error building the invite PDF:', error);
+        errorHandler.showError('Could not build the invite PDF: ' + (error.message || error));
+      }
+    };
+
     window.copyReferralUrl = async function(code) {
       const referralUrl = buildReferralUrl(code);
       try {
