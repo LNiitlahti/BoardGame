@@ -190,30 +190,30 @@ void main() {
   gl_FragColor = vec4(uColor * (vGlow > 0.5 ? 0.7 : 1.05) * pulse * a, 1.0);
 }`;
 
+// Each edge strip is a mitred trapezoid just inside the top face: its outer
+// side runs corner to corner on the hex outline, its inner side on a smaller
+// hex (radius shrunk by width / cos 30deg), so neighbouring edges meet in a
+// clean mitre with no overshoot and no notch, like the live board's SVG line.
 function borderGeometry(edges, R, top, bcfg) {
     const pos = [], on = [], off = [], edge = [], glow = [];
     const DIRS = window.CineCapturePlan.DIRS;
-    const strip = (ax, az, bx, bz, w, e, isGlow) => {
-        const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1;
-        const nx = -dz / L * w, nz = dx / L * w;
-        const quad = [[ax + nx, az + nz, 1], [ax - nx, az - nz, -1], [bx + nx, bz + nz, 1],
-                      [bx + nx, bz + nz, 1], [ax - nx, az - nz, -1], [bx - nx, bz - nz, -1]];
-        for (const [x, z, s] of quad) {
+    const strip = (theta, w, e, isGlow) => {
+        const Ri = R - w * 2 / SQ3;
+        const a0 = theta - Math.PI / 6, a1 = theta + Math.PI / 6;
+        const oA = [R * Math.cos(a0), R * Math.sin(a0)], oB = [R * Math.cos(a1), R * Math.sin(a1)];
+        const iA = [Ri * Math.cos(a0), Ri * Math.sin(a0)], iB = [Ri * Math.cos(a1), Ri * Math.sin(a1)];
+        // Edge profile: brightest in the middle of the strip (vEdge 0), fading
+        // to the outline (+1) and to the inside (-1).
+        const quad = [[oA, 1], [iA, -1], [oB, 1], [oB, 1], [iA, -1], [iB, -1]];
+        for (const [[x, z], s] of quad) {
             pos.push(x, top + bcfg.lift + (isGlow ? 0 : 0.002), z); on.push(e.on); off.push(Math.min(e.off, 1e9)); edge.push(s); glow.push(isGlow ? 1 : 0);
         }
     };
     for (const e of edges) {
         const [dq, dr] = DIRS[e.k];
-        const nx = 1.5 * dq, nz = SQ3 * (dr + dq / 2);
-        const L = Math.hypot(nx, nz), ux = nx / L, uz = nz / L;     // outward unit
-        const px = -uz, pz = ux;                                     // along the edge
-        const ex = ux * (SQ3 / 2) * R, ez = uz * (SQ3 / 2) * R;      // edge midpoint
-        const half = R / 2 + bcfg.width;                             // overlap the corners a little
-        const ax = ex + px * half, az = ez + pz * half, bx = ex - px * half, bz = ez - pz * half;
-        // Both strips sit just inside the edge (the line hugs the tile like the live SVG).
-        const inx = -ux, inz = -uz;
-        strip(ax + inx * bcfg.glowWidth * 0.5, az + inz * bcfg.glowWidth * 0.5, bx + inx * bcfg.glowWidth * 0.5, bz + inz * bcfg.glowWidth * 0.5, bcfg.glowWidth * 0.5, e, true);
-        strip(ax + inx * bcfg.width * 0.5, az + inz * bcfg.width * 0.5, bx + inx * bcfg.width * 0.5, bz + inz * bcfg.width * 0.5, bcfg.width * 0.5, e, false);
+        const theta = Math.atan2(SQ3 * (dr + dq / 2), 1.5 * dq); // outward normal of edge k
+        strip(theta, bcfg.glowWidth, e, true);
+        strip(theta, bcfg.width, e, false);
     }
     if (!pos.length) return null;
     const g = new THREE.BufferGeometry();
@@ -292,7 +292,7 @@ export class FilmFx {
         if (capture) {
             const B = cfg.capture.border;
             const edgesByTile = window.CineCapturePlan.borderEdges(capture.captures);
-            const Rb = 1 - cfg.board.gap;
+            const Rb = 1 - cfg.board.gap - cfg.board.bevel - 0.004; // on the top face, just inside its edge
             for (const team of capture.teams) {
                 const rgb = window.CineCapturePlan.hexToRgb(team.color);
                 this.borderMats.set(team.id, new THREE.ShaderMaterial({
