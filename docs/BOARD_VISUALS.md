@@ -1,6 +1,6 @@
 # Board visuals — current state and ideas
 
-State as of commit 5239484 (2026-12-04, the night before the freeze). The owner's verdict on this state: the best the board has ever looked. Treat the numbers below as the reference; change them on purpose, not by accident.
+State as of commit bd58f80 (2026-12-04, four days before the freeze). The owner's verdict: happy with the board as it looks now. Treat the numbers below as the reference; change them on purpose, not by accident. The previous reference state was 5239484 (heart gems and candle flicker); everything in sections "Held hex", "Rooms", "Score strip" and the capture moment landed on 2026-12-04 with the owner watching the demo TV.
 
 ## 1. What is on the board today
 
@@ -15,17 +15,24 @@ State as of commit 5239484 (2026-12-04, the night before the freeze). The owner'
 
 The gem layer is always solid. Numbers live in `board-renderer.js` lines 62-63 (sizes) and the `.heart-overlay-image.*` rules just below (opacity). The gem was cut out of the picture by colour (`gold hue` / `red hue`, centre only); if the pictures change, cut the gems again.
 
-**Heart flicker.** Only the gem layer animates: `@keyframes pulse-heart-gem`, twelve uneven steps, brightness 100-160 %, glow radius 0-10 px in the heart's own colour (`--heart-glow`: gold on the centre, red on the sides). Three cycle lengths (5.9 / 6.4 / 6.9 s) with staggered starts so the seven hearts never flicker in step. The stone ring never moves. The same block exists in five stylesheets: `view.html`, `admin.css`, `god-modern.css`, `team-modern.css`, `replay.css`. Keep them identical.
+**Heart flicker.** Only the gem layer animates: `@keyframes pulse-heart-gem`, twelve uneven steps, brightness 130-196 %, glow radius 6-16 px in the heart's own colour (`--heart-glow`: gold `rgba(255,200,90,.9)` on the centre, red `rgba(255,80,60,.85)` on the sides), so the gems are lit even at the bottom of the flicker. On Hex Scoring (`body[data-phase="scoring_hex"]`) each gem flares once instead, centre first then the sides (`heartFlare`, `--flare-delay`). Three cycle lengths (5.9 / 6.4 / 6.9 s) with staggered starts so the seven hearts never flicker in step. The stone ring never moves. The same block exists in five stylesheets: `view.html`, `admin.css`, `god-modern.css`, `team-modern.css`, `replay.css`. Keep them identical.
 
-**Contact shadow.** Every heart picture casts a 4 px shadow straight down (`drop-shadow(0 4px 4px rgba(0,0,0,.55))`), which is what makes the ring read as an object on the tile.
+**Contact shadow.** Every heart picture casts a shadow down and to the right (`drop-shadow(3px 5px 4px rgba(0,0,0,.55))`), matching the upper-left light of the tiles. A faint flipped copy of each gem sits just below it as a reflection on the stone (`.heart-gem-reflection`, 18 %). The seven heart tiles themselves carry a baked dark vignette so the ring looks sunk into the plaza.
 
 **Heart hex edge.** `effect-heart-glow`: a faint white inner edge on the heart hexes (0.25, down from 0.6 tonight).
 
-**Team tint.** A claimed hex gets its team colour as a thin ring (`.board-hex.occupied::after`, radial mask leaves the centre 45 % of the tile art clear), colours `--t1-hex` … `--t5-hex`.
+**Held hex.** Three layers, no outline on the hex itself (so it can never be confused with a room):
+- *Soft recolour.* `.board-hex.occupied::after` is a hex-shaped mask at 55 % in the team colour with `mix-blend-mode: color` and `filter: saturate(0.7)`: the tile keeps its own light and shadow but takes the team hue, so a blue-ice tile under red control is red, not purple. The art under a held hex is lifted 6 %.
+- *Territory border.* One SVG (`.territory-layer`, z-index 32, above the room hexes) drawn by `board-renderer.js` `_renderTerritory()`: a 3.5 px team line on every edge of a held hex whose neighbour is not held by the same team, with a 9 px glow at 30 % just inside it. One outline per connected territory, Civilization style. `document.body.dataset.territory` = `region` (default) / `ring` (all six edges) / `none`. The line colour is read from the page's own claimed-hex colour one frame after render.
+- *Banner.* `.hex-bevel::after`, the team colour across the top third of the tile fading out by two thirds, 30 % opacity. Colour comes from `--hex-c`, set per team class in each stylesheet.
 
-**Rooms.** `effect-rooms`: black-and-white "marching ants" dashed outline on room hexes (SVG in `.room-border`), room hexes raised to z-index 30 so the outline is never clipped by a neighbour.
+**Capture moment.** `_flashChangedHexes()` in the renderer compares the previous board with the new one: a hex that changed hands bounces once (`hexCapture`, 1.4 s) and gets a `.capture-flash` child, a solid fill in the new owner's colour that fades over 2.2 s into the held look. The old version toggled the outline mask, which cannot animate, and so jumped.
 
-**Atmosphere (TV only).** Fixed layers behind the frame: radial gradient, noise, two drifting fog layers, floating motes, slow "ghost" shapes, rising embers (`spawnEmber` every 150 ms), sparks. Their strength follows `--atmo-intensity`, `--atmo-fog-intensity`, `--atmo-base-intensity`, which the cinematic and the phase code can raise.
+**Rooms.** `.room-border` on every room hex (`effect-rooms`), room hexes raised to z-index 30. The ring is a masked `::before` (one SVG hex drawn 16 % inside the edge, stroke 2.4 of 66, so it clears the territory line): bone `rgba(232,226,212,.96)` with a diagonal brushed-metal sheen; the dark hairline and shadow are a `filter` on the parent, because a filter on the masked element is cut away by its own mask. A held room's ring is `color-mix(team colour 50 %, white)`. The marching-ants look is gone.
+
+**Score strip (TV).** No leader box. When a team's points or hex count changes its card flashes in the team colour and fades over 4 s (`fscActive`; `_teamsThatActed()` / `_applyTeamFlashes()` in `display-manager.js`, re-applied with a negative delay across re-renders so it never restarts). A trophy icon replaces the ★ after the player's win count. The phase is exposed as `body[data-phase]`.
+
+**Atmosphere (TV only).** Fixed layers behind the frame: radial gradient and noise. The drifting fog layers, floating motes, slow "ghost" shapes, embers and sparks exist only during the opening cinematic (`CINE_MODE`, built by `scripts/cinematic/cine-atmosphere.js`); the live TV has none of them, so `--atmo-fog-intensity` has nothing to act on outside the cinematic.
 
 **Territory map (side panel).** Team rows breathe (`tmGlowPulse` 6 s, staggered), end caps pulse (`tmBeacon`), hatched segments drift (`tmStripeDrift`).
 
@@ -35,17 +42,19 @@ The gem layer is always solid. Numbers live in `board-renderer.js` lines 62-63 (
 
 Nothing below is scheduled. Code changes are frozen from Tue 2026-12-08 evening; art swaps are not code.
 
-1. **Light direction on the heart shadow.** The V2 tiles are lit from the upper left; the shadow points straight down. Shift it to `drop-shadow(3px 5px 4px …)` so it agrees with the tiles. One number, five files.
-2. **Sunk ring instead of placed ring.** A soft dark radial vignette baked into the seven heart tiles themselves (art, not code) so the ring looks set into the plaza.
-3. **Capture moment.** When a hex changes team, a one-shot ring flash and a short scale bounce on that hex (the data already triggers a re-render; the hook is `updateDisplay`). Today a capture just appears.
-4. **Claimed hex depth.** The team ring could carry a faint inner shadow so claimed tiles look pressed in, unclaimed ones flat.
-5. **Heart income moment.** During Hex Scoring, make the hearts that paid out flare once in sequence (clockwise from the centre) instead of flickering as usual. Ties the visual to the rules.
-6. **Gem reflection.** A second, very faint copy of the gem layer flipped and offset downward at 15 % opacity as a "reflection" on the stone. Pure CSS, cheap, subtle.
-7. **Fog that reacts.** Raise `--atmo-fog-intensity` for the duration of a spell window and drop it on Board resolved, so the room feels the phase.
+1. **Light direction on the heart shadow.** Done 2026-12-04.
+2. **Sunk ring instead of placed ring.** Done 2026-12-04 (vignette baked into the seven tiles, 1d925c7).
+3. **Capture moment.** Done 2026-12-04 (bounce + fading fill).
+4. **Claimed hex depth.** Superseded by the held-hex look (recolour + territory border + banner).
+5. **Heart income moment.** Done 2026-12-04 (flare on Hex Scoring, centre first). It flares every heart, not only the ones that paid out.
+6. **Gem reflection.** Done 2026-12-04.
+7. **Fog that reacts.** Tried 2026-12-04 and dropped: the mist only exists in the cinematic, and the spell window is a full-screen slide that hides the board anyway. Would need a mist layer built for the live TV first.
 8. **Tilted board.** `dev/board-test2-3d.html` already tilts the whole board 55° in CSS perspective. A different look for the whole TV, with hex labels and overlays to re-position; a project, not a tweak.
 9. **Per-tile life.** Two or three tiles with a looping animated layer (lava glow, water shimmer) from the cinematic keyframes, running at a fraction of the cinematic's intensity on the static board. Risk: busy.
-10. **Score strip player marker.** The "★" after each player name is the match-wins counter from the frame layout; the owner dislikes star symbols. A small coin or the plain number would match the board better.
+10. **Score strip player marker.** Done 2026-12-04 (trophy icon).
+11. **Room emblem instead of a ring.** From the 2026-12-04 research: games mark special tiles with a badge or flag (Civ resources, Wesnoth villages), never a second outline; a white outline reads as "selected". A small door or key mark at the top point of the hex, team-coloured when held, would free the hex edge entirely.
+12. **Mist on the live TV.** A fog layer like the cinematic's, built for the normal TV, so phase changes can be felt in the room. The cinematic's `cine-atmosphere.js` is the template.
 
 ## 3. How to try an idea safely
 
-Start the demo stack from `BoardGame/`: `node dev/tests/emulator/demo.js`, open the TV link it prints, hard-reload after every edit. The viewer scenario (`node dev/tests/emulator/run-emulator-suite.js --only=viewer`) proves the TV still works and leaves 1080p screenshots under `dev/tests/screenshots/emulator/viewer/`. Commit one look per commit so a bad direction is one revert.
+Start the demo stack from `BoardGame/`: `node dev/tests/emulator/demo.js`, open the TV link it prints in Chrome (the VS Code preview blocks the emulator connection), hard-reload after every edit. Fire board events from `http://localhost:8080/dev/effects-panel.html` (plain buttons: captures, steals, rooms, hearts, phases, points, reset) or from the CLI `E2E_EMULATOR=1 node dev/tests/emulator/fake-event.js capture q1r-2 3`; both find the newest `demo-*` tournament by themselves. The viewer scenario (`node dev/tests/emulator/run-emulator-suite.js --only=viewer`) proves the TV still works and leaves 1080p screenshots under `dev/tests/screenshots/emulator/viewer/`. Commit one look per commit so a bad direction is one revert.
