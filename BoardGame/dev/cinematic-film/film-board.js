@@ -95,7 +95,7 @@ function roomWallGeometry(cfg) {
     const y0 = cfg.board.thickness, y1 = y0 + (room.wallHeight - (room.sink || 0.025));
     for (let i = 0; i < pos.count; i++) {
         const h = THREE.MathUtils.clamp((pos.getY(i) - y0) / Math.max(1e-3, y1 - y0), 0, 1);
-        let k = 0.5 + 0.5 * Math.pow(h, 0.7);                 // contact shadow at the foot
+        let k = 0.7 + 0.3 * Math.pow(h, 0.7);                 // contact shadow at the foot
         if (Math.abs(nrm.getY(i)) < 0.3) k *= 0.92;            // walls a touch darker than the crown
         col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
     }
@@ -112,25 +112,25 @@ function bronzeTextures(size = 256) {
     const rnd = F.mulberry32 ? F.mulberry32(7) : Math.random;
     const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; return [c, c.getContext('2d')]; };
     const [c, g] = mk();
-    g.fillStyle = '#6f4e2c';
+    g.fillStyle = '#8a7052';
     g.fillRect(0, 0, size, size);
     // Patina mottling: soft dark green-brown blotches.
     for (let b = 0; b < 90; b++) {
         const r = 6 + rnd() * 26, x = rnd() * size, y = rnd() * size;
         const grad = g.createRadialGradient(x, y, 0, x, y, r);
-        grad.addColorStop(0, rnd() < 0.5 ? 'rgba(52,44,30,0.5)' : 'rgba(96,66,34,0.4)');
-        grad.addColorStop(1, 'rgba(52,44,30,0)');
+        grad.addColorStop(0, rnd() < 0.5 ? 'rgba(70,60,46,0.35)' : 'rgba(120,96,66,0.3)');
+        grad.addColorStop(1, 'rgba(70,60,46,0)');
         g.fillStyle = grad;
         g.fillRect(x - r, y - r, 2 * r, 2 * r);
     }
     // Grain and bright worn flecks.
     const img = g.getImageData(0, 0, size, size), d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-        const n = (rnd() - 0.5) * 30;
+        const n = (rnd() - 0.5) * 18;
         d[i] += n; d[i + 1] += n * 0.9; d[i + 2] += n * 0.7;
     }
     g.putImageData(img, 0, 0);
-    g.globalAlpha = 0.35;
+    g.globalAlpha = 0.25;
     g.lineWidth = 0.8;
     for (let s = 0; s < 40; s++) {
         g.strokeStyle = rnd() < 0.5 ? '#b08a55' : '#3e2c18';
@@ -252,7 +252,7 @@ export class FilmBoard {
                 const wallMat = new THREE.MeshStandardMaterial({
                     map: wallTex.map, roughnessMap: wallTex.grey, bumpMap: wallTex.grey, bumpScale: 0.004,
                     color: new THREE.Color(bone[0], bone[1], bone[2]), vertexColors: true,
-                    roughness: 1, metalness: 0.85, envMap: wallEnv, envMapIntensity: 0.55, emissive: 0x000000
+                    roughness: 1, metalness: 0.6, envMap: wallEnv, envMapIntensity: 0.3, emissive: 0x000000
                 });
                 wall = new THREE.Mesh(wallGeo, wallMat);
                 wall.castShadow = true;

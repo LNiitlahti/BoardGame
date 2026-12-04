@@ -14,6 +14,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Positio
 const SHEET_FS = `
 uniform sampler2D uNoise; uniform vec2 uOff; uniform vec2 uOff2; uniform float uOpacity; uniform vec3 uColor;
 uniform vec3 uCam; uniform vec3 uGlowPos[${MAX_GLOWS}]; uniform vec3 uGlowCol[${MAX_GLOWS}];
+uniform float uSky; uniform vec3 uSkyCol;
 varying vec3 vW;
 void main() {
   float n = texture2D(uNoise, vW.xz * 0.035 + uOff).r * 0.65 + texture2D(uNoise, vW.xz * 0.09 + uOff2).r * 0.35;
@@ -28,6 +29,9 @@ void main() {
     float d = distance(vW, uGlowPos[i]);
     c += uGlowCol[i] / (1.0 + d * d * 0.35);
   }
+  // Lightning: the sky lights the whole sheet, denser fog catches more of it.
+  c += uSkyCol * uSky * 0.5 * (0.4 + 0.6 * n);
+  a *= 1.0 + 0.6 * uSky;
   if (a < 0.002) discard;
   gl_FragColor = vec4(c * a, a);
 }`;
@@ -68,7 +72,8 @@ export class FilmAtmos {
                     uNoise: { value: noise }, uOff: { value: new THREE.Vector2() }, uOff2: { value: new THREE.Vector2() },
                     uOpacity: { value: 0.08 }, uColor: { value: new THREE.Color(0.16, 0.19, 0.25) },
                     uCam: { value: new THREE.Vector3() },
-                    uGlowPos: { value: this.glowPos }, uGlowCol: { value: this.glowCol }
+                    uGlowPos: { value: this.glowPos }, uGlowCol: { value: this.glowCol },
+                    uSky: { value: 0 }, uSkyCol: { value: new THREE.Color().fromArray((cfg.lightning && cfg.lightning.color) || [0.72, 0.82, 1]) }
                 },
                 transparent: true, depthWrite: false, side: THREE.DoubleSide,
                 blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
@@ -117,6 +122,7 @@ export class FilmAtmos {
             u.uOff.value.set(ts * 0.004 + sh.seed, ts * 0.0025 - sh.seed * 0.5);
             u.uOff2.value.set(-ts * 0.006 + sh.seed * 2, ts * 0.004 + sh.seed);
             u.uOpacity.value = s.fogSheet;
+            u.uSky.value = s.lightning || 0;
             u.uColor.value.setRGB(0.12 + 0.1 * s.ambientLift, 0.15 + 0.1 * s.ambientLift, 0.2 + 0.1 * s.ambientLift);
             u.uCam.value.copy(cam.position);
         }

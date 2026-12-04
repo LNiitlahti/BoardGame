@@ -130,11 +130,38 @@ async function boot() {
     const lavaTiles = [...board.tiles.values()].filter(t => t.material === 'lava' && !t.heart);
     const lavaCentre = lavaTiles.reduce((v, t) => { const w = F.hexWorld(t.q, t.r); v.x += w.x / lavaTiles.length; v.z += w.z / lavaTiles.length; return v; }, new THREE.Vector3(0, 0.8, 0));
 
+    // Lightning storm (the flicker in the music around 0:14): strikes with
+    // weaker re-strikes, a faint fast shimmer through the tremolo. Deterministic.
+    const LN = cfg.lightning || null;
+    const skyFlash = new THREE.Color().fromArray((LN && LN.color) || [0.72, 0.82, 1]);
+    function lightningAt(t) {
+        if (!LN) return 0;
+        let L = 0;
+        for (const [atS, amp] of LN.strikes || []) {
+            const age = t - atS * 1000;
+            if (age < 0 || age > 800) continue;
+            let v = Math.exp(-age / 70);
+            for (let k = 1; k <= 3; k++) {   // re-strikes 60..420 ms later, each weaker
+                const d = 60 + 120 * k * (0.5 + F.hash2(k, Math.round(atS * 100)));
+                const a2 = age - d;
+                if (a2 >= 0) v = Math.max(v, (0.8 - 0.2 * k) * Math.exp(-a2 / 60));
+            }
+            L = Math.max(L, amp * v);
+        }
+        if (LN.tremolo && t >= LN.tremolo[0] * 1000 && t < LN.tremolo[1] * 1000) {
+            const ph = (t / 1000) * (LN.tremoloHz || 20) * Math.PI * 2;
+            L = Math.max(L, (LN.tremoloAmp || 0.12) * (0.5 + 0.5 * Math.sin(ph)) * (0.6 + 0.4 * F.hash2(Math.floor(t / 50), 9)));
+        }
+        return Math.min(1, L);
+    }
+
     function storyAt(t) {
         const tSec = t / 1000;
         const look = lookAt(cfg.look, tSec);
+        const lightning = lightningAt(t);
+        if (lightning > 0) { look.hemi += 0.2 * lightning; look.rim += 1.0 * lightning; look.key += 0.25 * lightning; }
         const eruptClock = t >= A.break ? F.rampTime(t - A.break, cfg.eruption.speedRamp) : -1;
-        const s = { acts: A, look, eruptClock, dropFor };
+        const s = { acts: A, look, eruptClock, dropFor, lightning };
         s.musicAmp = overall.envelopeAt(t);
         s.drumPulse = F.beatPulse(drums.beats, t, 180, A.heartDrop, A.end);
         const str = strings.envelopeAt(t);
@@ -181,11 +208,18 @@ async function boot() {
                 }
             }
         }
+        if (lightning > 0) {
+            const k = (LN.flash || 0.1) * lightning;
+            if (k > s.flash) { s.flash = k; s.flashCol = LN.color || [0.72, 0.82, 1]; }
+        }
         s.beatFor = tile => Math.min(1.2, F.beatPulse(ringPulses[tile.ring], t, X.beatDecayMs));
-        s.ghostGrid = 0.6 * F.smooth(600, 9000, t) * (0.6 + 0.4 * str) * (1 - F.smooth(A.heartDrop, A.heartDrop + 9000, t));
-        s.ghostReach = 1.5 + 4 * F.smooth(2000, 26000, t);
+        s.ghostGrid = 0.55 * F.smooth(1500, 16000, t) * (0.65 + 0.35 * str) * (1 - F.smooth(A.heartDrop, A.heartDrop + 9000, t));
+        s.ghostReach = 0.4 + 6.4 * F.smooth(2500, 30000, t);
         const act = (a, b) => t >= a && t < b;
-        s.fogSheet = act(0, A.heartDrop) ? 0.13 : act(A.breath, A.break) ? 0.11 : t >= A.settle ? 0.07 - 0.05 * F.smooth(A.settle, A.end - 6000, t) : 0.075;
+        // The void's smoke thins away as the heart approaches (before the cut to
+        // the slam, not at it); the slam then stirs up a lighter haze.
+        const voidFog = 0.13 - 0.105 * F.smooth(A.heartDrop - 5000, A.heartDrop - 800, t) + 0.05 * F.smooth(A.heartDrop + 300, A.heartDrop + 4000, t);
+        s.fogSheet = t < A.breath ? voidFog : act(A.breath, A.break) ? 0.11 : t >= A.settle ? 0.07 - 0.05 * F.smooth(A.settle, A.end - 6000, t) : 0.075;
         s.shafts = act(0, A.heartDrop) ? 0.05 + 0.05 * str : act(A.familiarDone, A.unrest) ? 0.09 : act(A.unrest, A.breath) ? 0.05 : act(A.breath, A.break) ? 0.025 : act(A.break, A.settle) ? 0.1 : 0.04;
         s.moteAmt = t >= A.settle ? 1 - F.smooth(A.settle + 5000, A.end - 4000, t) : 1;
         s.dustLight = Math.min(1, 0.25 + look.key / 2.2);
@@ -208,6 +242,9 @@ async function boot() {
         const tSec = t / 1000;
         const s = storyAt(t);
         applyLook(stage, s.look, tSec, cfg);
+        // Lightning brightens the sky (background and fog colour) for the flash.
+        stage.scene.background.copy(stage.fogColor).lerp(skyFlash, 0.1 * (s.lightning || 0));
+        stage.scene.fog.color.copy(stage.scene.background);
         board.update(t, s);
         const { pose, shot } = F.poseAt(shots, t);
         curPose = pose;

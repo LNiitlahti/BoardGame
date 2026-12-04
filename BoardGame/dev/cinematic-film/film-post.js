@@ -24,7 +24,16 @@ uniform float uVignette; uniform float uGrain; uniform float uFrame;
 uniform float uBars; uniform float uBarsH; uniform float uFlash; uniform vec3 uFlashCol; uniform float uFade;
 uniform vec2 uFlarePos; uniform float uFlare; uniform vec3 uFlareCol; uniform float uAspect;
 varying vec2 vUv;
-float hash(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+// Integer hash (pcg3d). A float hash on whole-pixel inputs correlated along
+// rows in some frames and drew faint stripes and blocks into the grain.
+float hash(vec2 p, float f) {
+  uvec3 v = uvec3(uvec2(ivec2(p)), uint(f));
+  v = v * 1664525u + 1013904223u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  v ^= v >> 16u;
+  v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+  return float(v.x) / 4294967296.0;
+}
 void main() {
   // Box downsample of the ss x ss block under this pixel.
   vec3 c = vec3(0.0);
@@ -57,7 +66,7 @@ void main() {
   vec2 v = (vUv - 0.5) * vec2(uAspect, 1.0);
   c *= 1.0 - uVignette * smoothstep(0.35, 1.05, length(v));
   // Grain (luma-weighted, stronger in the mids).
-  float g = hash(floor(vUv * vec2(1920.0, 1080.0)) + uFrame * 17.31) - 0.5;
+  float g = hash(floor(vUv * vec2(1920.0, 1080.0)), uFrame) - 0.5;
   c += g * uGrain * (0.6 + 0.8 * L * (1.0 - L));
   c *= uFade;
   // Letterbox.

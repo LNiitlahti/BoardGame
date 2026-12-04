@@ -3,7 +3,7 @@
     "_note": "The 'expansion' cinematic for the 169-hex board: the familiar 91-hex board builds, then on the song's drop the outer rings 6-7 erupt outward. Act times are ABSOLUTE song times in ms (cinematic-music.mp3, 287320 ms), so moving one act never shifts the others. Spec: docs/superpowers/specs/2026-11-20-prerendered-cinematic-design.md (Part 2).",
     "acts": {
         "void": 0,
-        "heartDrop": 33500,
+        "heartDrop": 35700,
         "familiarDone": 79000,
         "unrest": 138000,
         "breath": 185000,
@@ -33,7 +33,7 @@
     "camera": {
         "keys": [
             { "at": 0,      "pose": { "fov": 2450, "tilt": 52, "spin": -32, "zoom": 1.7 } },
-            { "at": 33500,  "pose": { "fov": 2450, "tilt": 46, "spin": -24, "zoom": 1.55 } },
+            { "at": 35700,  "pose": { "fov": 2450, "tilt": 46, "spin": -24, "zoom": 1.55 } },
             { "at": 79000,  "pose": { "fov": 1700, "tilt": 36, "spin": -6,  "zoom": 1.3 } },
             { "at": 100000, "pose": { "fov": 1800, "tilt": 30, "spin": 18,  "zoom": 1.38 } },
             { "at": 120000, "pose": { "fov": 2000, "tilt": 40, "spin": -14, "zoom": 1.45 } },

@@ -261,7 +261,7 @@ function borderGeometry(edges, R, top, bcfg) {
 
 // ---------------------------------------------------------------- ghost grid
 function ghostGridGeometry(radius, R) {
-    const seen = new Set(), pos = [], ring = [];
+    const seen = new Set(), pos = [], dist = [], seedA = [];
     const w = 0.02;
     for (let q = -radius; q <= radius; q++) {
         for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) {
@@ -275,16 +275,21 @@ function ghostGridGeometry(radius, R) {
                 seen.add(key);
                 const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
                 const nx = -dz / L * w, nz = dx / L * w;
-                const rg = F.ringOf(q, r);
+                // Continuous distance of the edge from the centre (ring units), so the
+                // grid grows outward edge by edge, and a seed for the shimmer.
+                const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+                const d = Math.hypot(mx, mz) / SQ3;
+                const seed = F.hash2(Math.round(mx * 100), Math.round(mz * 100));
                 for (const [x, z] of [[ax + nx, az + nz], [ax - nx, az - nz], [bx + nx, bz + nz], [bx + nx, bz + nz], [ax - nx, az - nz], [bx - nx, bz - nz]]) {
-                    pos.push(x, 0.03, z); ring.push(rg);
+                    pos.push(x, 0.03, z); dist.push(d); seedA.push(seed);
                 }
             }
         }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('aRing', new THREE.Float32BufferAttribute(ring, 1));
+    g.setAttribute('aDist', new THREE.Float32BufferAttribute(dist, 1));
+    g.setAttribute('aSeed', new THREE.Float32BufferAttribute(seedA, 1));
     return g;
 }
 
@@ -372,11 +377,18 @@ export class FilmFx {
 
         // Ghost grid of the familiar 91-hex board (Act 1).
         this.ghostMat = new THREE.ShaderMaterial({
-            vertexShader: `attribute float aRing; varying float vRing; void main(){ vRing=aRing; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} `,
-            fragmentShader: `uniform float uAmt; uniform float uReach; varying float vRing;
-              void main(){ float a = uAmt * (1.0 - smoothstep(uReach-0.5, uReach+0.5, vRing)) * (0.55 + 0.45*(1.0 - vRing/6.0));
-              if (a<0.003) discard; gl_FragColor = vec4(vec3(0.35,0.75,1.0)*a, 1.0);} `,
-            uniforms: { uAmt: { value: 0 }, uReach: { value: 0 } },
+            vertexShader: `attribute float aDist; attribute float aSeed; varying float vDist; varying float vSeed;
+              void main(){ vDist=aDist; vSeed=aSeed; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} `,
+            fragmentShader: `uniform float uAmt; uniform float uReach; uniform float uTime; varying float vDist; varying float vSeed;
+              void main(){
+                // Each edge fades in over ~two rings of reach; a slow wave breathes outward
+                // from the centre and every edge shimmers a little on its own.
+                float reveal = 1.0 - smoothstep(uReach - 1.8, uReach + 0.3, vDist);
+                float breathe = 0.78 + 0.22 * sin(uTime * 1.1 - vDist * 1.4 + vSeed * 6.2832);
+                float shimmer = 0.9 + 0.1 * sin(uTime * (1.7 + vSeed * 1.3) + vSeed * 12.0);
+                float a = uAmt * reveal * breathe * shimmer * (0.55 + 0.45 * (1.0 - clamp(vDist, 0.0, 6.0) / 6.0));
+                if (a<0.003) discard; gl_FragColor = vec4(vec3(0.35,0.75,1.0)*a, 1.0);} `,
+            uniforms: { uAmt: { value: 0 }, uReach: { value: 0 }, uTime: { value: 0 } },
             transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
         });
         this.ghost = new THREE.Mesh(ghostGridGeometry(5, 1), this.ghostMat);
@@ -504,6 +516,7 @@ export class FilmFx {
         // Ghost grid.
         this.ghostMat.uniforms.uAmt.value = s.ghostGrid;
         this.ghostMat.uniforms.uReach.value = s.ghostReach;
+        this.ghostMat.uniforms.uTime.value = ts;
 
         // Cracks.
         this.crackMat.uniforms.uProgress.value = s.crackProgress;
@@ -543,7 +556,7 @@ export class FilmFx {
             else age = s.eruptClock - (d.landAt - A.break);
             if (!(age >= 0 && age < 1900)) continue;
             const w = this.slotWorld.get(d.coord);
-            const n = X.dustPerLanding * (d.ring === 0 ? 3 : 1);
+            const n = X.dustPerLanding * (d.ring === 0 ? 2 : 1);
             const life = 1900;
             for (let i = 0; i < n; i++) {
                 const h1 = F.hash2(i, d.q * 97 + d.r), h2 = F.hash2(i + 333, d.r * 13 + d.q);
@@ -554,8 +567,8 @@ export class FilmFx {
                 const x = w.x + Math.cos(ang) * dist, z = w.z + Math.sin(ang) * dist;
                 const y = top + 0.05 + (0.35 + 0.5 * h1) * tau - 0.18 * tau * tau;
                 const k = 1 - age / life;
-                const c = 0.42 * lit + 0.04;
-                dust.push(x, y, z, c, c * 0.93, c * 0.85, 0.12 + 0.35 * (1 - k), 0.5 * Math.pow(k, 1.4));
+                const c = 0.5 * lit + 0.08;   // small, pale, thin: a puff, not a mud blob
+                dust.push(x, y, z, c, c * 0.96, c * 0.9, 0.07 + 0.2 * (1 - k), 0.26 * Math.pow(k, 1.6));
             }
         }
 

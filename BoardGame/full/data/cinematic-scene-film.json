@@ -3,7 +3,7 @@
     "_note": "WebGL 'film' cinematic of the 169-hex board (dev/cinematic-film/film.html, rendered by dev/tools/cinematic-render/render.js --renderer=film). Same story and act times as cinematic-scene-expansion.json. Act/drop times are ABSOLUTE song ms. Shot times `t` are SECONDS (easier to edit by ear); `snap: true` moves a cut onto the nearest drum beat within camera.snapMs. A shot lasts until the next shot. Pose: at = hex coord or [x,z] world, off = [dx,dz] offset, dist = camera distance, pitch = degrees above the board (90 = straight down), yaw = direction the camera sits in seen from the target (0 = +z), fov = vertical degrees, ty = target height, f = focus distance multiplier (focus pulls), ap = aperture multiplier (depth of field). Spec: docs/superpowers/specs/2026-11-29-film-cinematic-design.md.",
     "acts": {
         "void": 0,
-        "heartDrop": 33500,
+        "heartDrop": 35700,
         "familiarDone": 79000,
         "unrest": 138000,
         "breath": 185000,
@@ -101,7 +101,7 @@
             },
             {
                 "name": "heart-slam",
-                "t": 32.3,
+                "t": 34.5,
                 "ease": "out",
                 "drift": 0.15,
                 "keys": [
@@ -123,7 +123,7 @@
             },
             {
                 "name": "ring1-medium",
-                "t": 37.6,
+                "t": 39.8,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
@@ -145,7 +145,7 @@
             },
             {
                 "name": "ring1-low",
-                "t": 42.6,
+                "t": 44.8,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
@@ -169,7 +169,7 @@
             },
             {
                 "name": "ring1-high",
-                "t": 47.2,
+                "t": 49.4,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
@@ -189,7 +189,7 @@
             },
             {
                 "name": "cascade-crane",
-                "t": 52,
+                "t": 54.2,
                 "snap": true,
                 "ease": "inOut",
                 "drift": 0.2,
@@ -684,7 +684,7 @@
             "bars": 1
         },
         {
-            "t": 30,
+            "t": 32.2,
             "key": 0.2,
             "hemi": 0.06,
             "rim": 0.1,
@@ -695,7 +695,7 @@
             "bars": 1
         },
         {
-            "t": 33.5,
+            "t": 35.7,
             "key": 1.3,
             "hemi": 0.25,
             "rim": 0.5,
@@ -829,7 +829,7 @@
         "beatDecayMs": 260,
         "waveRingDelayMs": 55,
         "landFlashMs": 500,
-        "dustPerLanding": 26,
+        "dustPerLanding": 16,
         "shake": {
             "impact": {
                 "durationMs": 380,
@@ -902,6 +902,47 @@
             0.012,
             0.006
         ]
+    },
+    "lightning": {
+        "_note": "Fake lightning storm on the flicker in the music (0:14-0:16): strikes [second, strength] with re-strikes, a faint fast shimmer through the tremolo window.",
+        "color": [
+            0.72,
+            0.82,
+            1
+        ],
+        "flash": 0.05,
+        "strikes": [
+            [
+                14.4,
+                0.55
+            ],
+            [
+                14.72,
+                1
+            ],
+            [
+                15.08,
+                0.85
+            ],
+            [
+                15.36,
+                0.6
+            ],
+            [
+                15.58,
+                0.5
+            ],
+            [
+                16.31,
+                1
+            ]
+        ],
+        "tremolo": [
+            14.39,
+            15.7
+        ],
+        "tremoloHz": 20,
+        "tremoloAmp": 0.12
     },
     "post": {
         "ss": 2,
@@ -999,10 +1040,10 @@
         },
         "room": {
             "inset": 0.16,
-            "wallWidth": 0.05,
-            "wallHeight": 0.06,
-            "sink": 0.025,
-            "chamfer": 0.008,
+            "wallWidth": 0.032,
+            "wallHeight": 0.038,
+            "sink": 0.018,
+            "chamfer": 0.006,
             "color": [
                 1,
                 1,
