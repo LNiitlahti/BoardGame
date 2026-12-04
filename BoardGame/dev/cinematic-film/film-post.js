@@ -21,7 +21,7 @@ const COMPOSITE_FS = `
 uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uSS;
 uniform float uContrast; uniform float uSaturation; uniform float uWarmth;
 uniform float uVignette; uniform float uGrain; uniform float uFrame;
-uniform float uBars; uniform float uBarsH; uniform float uFlash; uniform float uFade;
+uniform float uBars; uniform float uBarsH; uniform float uFlash; uniform vec3 uFlashCol; uniform float uFade;
 uniform vec2 uFlarePos; uniform float uFlare; uniform vec3 uFlareCol; uniform float uAspect;
 varying vec2 vUv;
 float hash(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
@@ -45,7 +45,7 @@ void main() {
     float ghost = (1.0 - smoothstep(0.0, 0.06, length(g1))) * 0.12 + (1.0 - smoothstep(0.0, 0.03, length(g2))) * 0.1;
     c += uFlareCol * uFlare * (streak * 0.9 + halo) + vec3(0.6, 0.8, 1.0) * ghost * uFlare;
   }
-  c += vec3(uFlash);
+  c += uFlashCol * uFlash;
   // Grade: contrast around mid grey, saturation, split-tone by warmth.
   float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(L), c, uSaturation);
@@ -114,7 +114,7 @@ export class FilmPost {
                 uContrast: { value: P.contrast }, uSaturation: { value: P.saturation }, uWarmth: { value: 0 },
                 uVignette: { value: P.vignette }, uGrain: { value: P.grain }, uFrame: { value: 0 },
                 uBars: { value: 1 }, uBarsH: { value: Math.max(0, (1 - (W / H) / P.barsAspect) / 2) },
-                uFlash: { value: 0 }, uFade: { value: 1 },
+                uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, 1, 1) }, uFade: { value: 1 },
                 uFlarePos: { value: new THREE.Vector2(0.5, 0.5) }, uFlare: { value: 0 },
                 uFlareCol: { value: new THREE.Color(0.6, 0.85, 1.0) }, uAspect: { value: W / H }
             },
@@ -160,6 +160,7 @@ export class FilmPost {
         u.uFrame.value = g.frame;
         u.uBars.value = g.bars;
         u.uFlash.value = g.flash;
+        if (g.flashCol) u.uFlashCol.value.setRGB(g.flashCol[0], g.flashCol[1], g.flashCol[2]); else u.uFlashCol.value.setRGB(1, 1, 1);
         u.uFade.value = g.fade;
         u.uFlare.value = g.flare;
         if (g.flarePos) u.uFlarePos.value.copy(g.flarePos);

@@ -14,8 +14,9 @@
   #ui { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: rgba(10, 10, 16, 0.85); }
   #ui .row { display: flex; gap: 10px; align-items: center; }
   #time { flex: 1; }
-  #shots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  #shots button, #play { background: #1d1a14; color: #d8c9a8; border: 1px solid #5a4a2a; border-radius: 3px; padding: 2px 6px; cursor: pointer; font-size: 11px; }
+  #shots, #turns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  #turns button { border-color: #2a4a5a; }
+  #shots button, #turns button, #play, #speed { background: #1d1a14; color: #d8c9a8; border: 1px solid #5a4a2a; border-radius: 3px; padding: 2px 6px; cursor: pointer; font-size: 11px; }
   #err { position: fixed; top: 0; left: 0; right: 0; padding: 12px; background: #400; color: #fff; white-space: pre-wrap; font: 12px monospace; }
 </style>
 <script type="importmap">
@@ -27,13 +28,18 @@
 <script src="../../full/scripts/cinematic/cine-music.js"></script>
 <script src="../../full/scripts/cinematic/cine-expansion-plan.js"></script>
 <script src="../../shared/scripts/board-layouts.js"></script>
+<script src="../../shared/scripts/default-rooms.js"></script>
+<script src="../../full/scripts/cinematic/cine-capture-plan.js"></script>
 <script src="film-script.js"></script>
 </head>
 <body>
 <canvas id="film" width="1920" height="1080"></canvas>
 <div id="ui" hidden>
-  <div class="row"><button id="play">play / pause</button><input id="time" type="range" min="0" step="0.01" value="0"><span id="label"></span></div>
+  <div class="row"><button id="play">play / pause</button>
+    <select id="speed" title="playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select>
+    <input id="time" type="range" min="0" step="0.01" value="0"><span id="label"></span></div>
   <div id="shots"></div>
+  <div id="turns"></div>
 </div>
 <div id="err" hidden></div>
 <script type="module" src="film-main.js"></script>

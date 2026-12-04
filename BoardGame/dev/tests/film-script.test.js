@@ -37,12 +37,31 @@ test('snapped cuts land on a drum beat (or stay put when none is near)', () => {
     });
 });
 
-test('six corners are each visited, then the middle', () => {
+test('the capture sequence shots run in story order, then the middle and the settle', () => {
     const names = F.compileShots(cfg, drums.beats).map(s => s.name);
-    const corners = ['q0r7', 'q-7r7', 'q-7r0', 'q0r-7', 'q7r-7', 'q7r0'].map(c => `corner-${c}`);
-    const idx = corners.map(c => names.indexOf(c));
-    idx.forEach((i, k) => assert.ok(i >= 0, `${corners[k]} missing`));
-    assert.strictEqual(names[Math.max(...idx) + 1], 'the-middle');
+    const order = ['war-begins', 'front-red', 'the-meeting', 'unrest-orbit', 'war-outward', 'heart-red',
+        'borders-meet', 'heart-gold', 'room-walls', 'war-wide', 'the-middle', 'settle'];
+    const idx = order.map(n => names.indexOf(n));
+    idx.forEach((i, k) => assert.ok(i >= 0, `${order[k]} missing`));
+    for (let i = 1; i < idx.length; i++) assert.ok(idx[i] > idx[i - 1], `${order[i]} out of order`);
+    assert.strictEqual(names[names.length - 1], 'settle');
+});
+
+test('the heart spotlight shots sit just before the planned heart captures', () => {
+    const shots = F.compileShots(cfg, drums.beats);
+    const C = require('../../full/scripts/cinematic/cine-capture-plan.js');
+    const coords = [];
+    for (let q = -7; q <= 7; q++) for (let r = -7; r <= 7; r++) if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= 7) coords.push([q, r]);
+    const plan = C.planCaptures(cfg.capture, coords, drums.beats, {
+        breakMs: cfg.acts.break, radius: 7, sideHearts: ['q-6r3', 'q-3r-3', 'q3r-6', 'q6r-3', 'q3r3', 'q-3r6'], rooms: []
+    });
+    assert.strictEqual(plan.heartEvents.length, 2);
+    for (const [shot, coord] of [['heart-red', 'q6r-3'], ['heart-gold', 'q-3r-3']]) {
+        const sh = shots.find(s => s.name === shot);
+        const ev = plan.heartEvents.find(e => e.coord === coord);
+        assert.ok(sh && ev, shot);
+        assert.ok(ev.at - sh.t > 2000 && ev.at - sh.t < 6000, `${shot} should lead the capture by 2-6 s (${ev.at - sh.t} ms)`);
+    }
 });
 
 test('poseAt passes through first and last keys; a cut jumps, continue does not', () => {

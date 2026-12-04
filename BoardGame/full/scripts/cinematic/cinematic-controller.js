@@ -160,6 +160,10 @@
 
         const url = new URL(location.href);
         url.searchParams.delete('cinematic');
+        // view.html lands from black over its first rendered board (see the
+        // cineEnded block there), so the cut from the film's last frame to the
+        // live board is a dissolve rather than a hard page load.
+        url.searchParams.set('cineEnded', '1');
         setTimeout(() => { location.href = url.toString(); }, 2000);
     }
 

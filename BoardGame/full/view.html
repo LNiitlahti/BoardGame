@@ -118,6 +118,60 @@
             });
         })();
     </script>
+    <script>
+        // Landing after the cinematic (?cineEnded=1, set by the controller's
+        // redirect): start black, then dissolve to the live board once it has
+        // rendered, easing the board from a touch larger down to its place.
+        // The film's last frame is a top-down view of the empty board, so the
+        // two line up roughly; cineEndFadeMs and cineEndScale tune the landing
+        // without a re-render. The flag is removed from the URL afterwards.
+        (function () {
+            const p = new URLSearchParams(location.search);
+            if (p.get('cineEnded') !== '1') return;
+            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const fadeMs = Math.max(0, Number(p.get('cineEndFadeMs')) || 1800);
+            const scale = Math.max(1, Math.min(1.5, Number(p.get('cineEndScale')) || 1.06));
+            document.documentElement.classList.add('cine-landing');
+            const finish = () => {
+                document.documentElement.classList.remove('cine-landing');
+                const u = new URL(location.href);
+                ['cineEnded', 'cineEndFadeMs', 'cineEndScale'].forEach(k => u.searchParams.delete(k));
+                history.replaceState(null, '', u.toString());
+            };
+            const land = () => {
+                const cover = document.getElementById('cineLandingCover');
+                const board = document.querySelector('.board-wrap');
+                if (!cover) { finish(); return; }
+                if (reducedMotion || fadeMs === 0) { cover.remove(); finish(); return; }
+                if (board) {
+                    board.style.transformOrigin = '50% 50%';
+                    board.style.transform = `scale(${scale})`;
+                    board.style.transition = `transform ${fadeMs}ms cubic-bezier(.2,.7,.2,1)`;
+                }
+                cover.style.transition = `opacity ${fadeMs}ms ease`;
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    cover.style.opacity = '0';
+                    if (board) board.style.transform = 'scale(1)';
+                }));
+                setTimeout(() => {
+                    cover.remove();
+                    if (board) { board.style.transition = ''; board.style.transform = ''; board.style.transformOrigin = ''; }
+                    finish();
+                }, fadeMs + 50);
+            };
+            document.addEventListener('DOMContentLoaded', () => {
+                const cover = document.createElement('div');
+                cover.id = 'cineLandingCover';
+                cover.style.cssText = 'position:fixed;inset:0;z-index:10003;background:#000;opacity:1;pointer-events:none;';
+                document.body.appendChild(cover);
+                // First data-driven board render, or a safety timeout if it never comes.
+                let done = false;
+                const go = () => { if (done) return; done = true; land(); };
+                document.addEventListener('view-board-landed', go, { once: true });
+                setTimeout(go, 6000);
+            });
+        })();
+    </script>
     <style>
         /* Opaque cover while cinematic initializes (removed by controller). */
         html.cine-pending body::after {
@@ -2749,6 +2803,10 @@
             }
         });
 
+        // Landing after the cinematic: the first render with data lifts the cover.
+        if (document.documentElement.classList.contains('cine-landing') && gameState) {
+            document.dispatchEvent(new CustomEvent('view-board-landed'));
+        }
         // Cinematic: announce data-driven renders so the controller can arm.
         if (window.CINE_MODE) {
             window.__cineHadRender = true; // race guard: set even if no listener is attached yet

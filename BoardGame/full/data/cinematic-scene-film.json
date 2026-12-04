@@ -20,7 +20,8 @@
         "cascadeEndBeforeDoneMs": 3000,
         "cascadeFallMs": 900,
         "beatSnapMs": 350,
-        "heightUnits": 7,
+        "heightUnits": 13,
+        "shadowFromUnits": 0.5,
         "spinDegrees": 220
     },
     "eruption": {
@@ -243,73 +244,70 @@
                 ]
             },
             {
-                "name": "hero-crystals",
+                "name": "war-begins",
                 "t": 93,
                 "snap": true,
                 "ease": "sine",
+                "drift": 0.3,
                 "keys": [
                     {
-                        "at": "q-3r3",
-                        "dist": 4.6,
-                        "pitch": 24,
-                        "yaw": -60,
-                        "fov": 36,
-                        "ap": 1.6
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 24,
+                        "pitch": 46,
+                        "yaw": -35,
+                        "fov": 33,
+                        "ap": 0.6
                     },
                     {
-                        "at": "q-2r1",
-                        "dist": 4.2,
-                        "pitch": 27,
-                        "yaw": -84
+                        "dist": 21,
+                        "pitch": 42,
+                        "yaw": 15
                     }
                 ]
             },
             {
-                "name": "hero-river",
-                "t": 107,
+                "name": "front-red",
+                "t": 108,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
                     {
-                        "at": "q2r-3",
-                        "dist": 4.8,
-                        "pitch": 30,
-                        "yaw": 200,
-                        "ap": 1.6
+                        "at": "q2r0",
+                        "dist": 5.2,
+                        "pitch": 25,
+                        "yaw": 60,
+                        "fov": 36,
+                        "ap": 1.5
                     },
                     {
-                        "at": "q3r-4",
-                        "dist": 4.3,
-                        "pitch": 27,
-                        "yaw": 168
+                        "at": "q1r-1",
+                        "dist": 4.8,
+                        "pitch": 24,
+                        "yaw": 92
                     }
                 ]
             },
             {
-                "name": "hero-amethyst",
-                "t": 121,
+                "name": "the-meeting",
+                "t": 120,
                 "snap": true,
-                "ease": "inOut",
+                "ease": "sine",
                 "keys": [
                     {
-                        "at": "q0r-3",
-                        "dist": 4.4,
-                        "pitch": 26,
-                        "yaw": 20,
-                        "ap": 1.7
-                    },
-                    {
-                        "at": "q-1r-4",
-                        "dist": 4.2,
-                        "pitch": 28,
-                        "yaw": -8
-                    },
-                    {
-                        "at": "q0r-2",
-                        "dist": 12,
-                        "pitch": 46,
-                        "yaw": -24,
+                        "at": "q0r0",
+                        "dist": 9.5,
+                        "pitch": 50,
+                        "yaw": 180,
+                        "fov": 34,
                         "ap": 1
+                    },
+                    {
+                        "dist": 8.2,
+                        "pitch": 46,
+                        "yaw": 232
                     }
                 ]
             },
@@ -485,122 +483,132 @@
                 ]
             },
             {
-                "name": "corner-q0r7",
+                "name": "war-outward",
                 "t": 225,
                 "snap": true,
                 "ease": "sine",
+                "drift": 0.25,
                 "keys": [
                     {
-                        "at": "q0r7",
-                        "dist": 5.4,
-                        "pitch": 24,
-                        "yaw": -12,
-                        "fov": 36,
-                        "ap": 1.5
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 27,
+                        "pitch": 44,
+                        "yaw": 80,
+                        "fov": 34,
+                        "ap": 0.6
                     },
                     {
-                        "dist": 4.7,
-                        "pitch": 21,
-                        "yaw": -48
+                        "dist": 25,
+                        "pitch": 40,
+                        "yaw": 110
                     }
                 ]
             },
             {
-                "name": "corner-q-7r7",
+                "name": "heart-red",
                 "t": 231,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
                     {
-                        "at": "q-7r7",
-                        "dist": 5.4,
-                        "pitch": 24,
-                        "yaw": -72,
-                        "ap": 1.5
+                        "at": "q6r-3",
+                        "dist": 7.2,
+                        "pitch": 30,
+                        "yaw": 70,
+                        "fov": 36,
+                        "ap": 1.3
                     },
                     {
-                        "dist": 4.7,
-                        "pitch": 21,
-                        "yaw": -108
+                        "dist": 4.6,
+                        "pitch": 26,
+                        "yaw": 96
                     }
                 ]
             },
             {
-                "name": "corner-q-7r0",
-                "t": 237,
+                "name": "borders-meet",
+                "t": 240,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
                     {
-                        "at": "q-7r0",
-                        "dist": 5.4,
-                        "pitch": 24,
-                        "yaw": -132,
-                        "ap": 1.5
+                        "at": "q4r-3",
+                        "dist": 6.5,
+                        "pitch": 38,
+                        "yaw": 120,
+                        "ap": 1.2
                     },
                     {
-                        "dist": 4.7,
-                        "pitch": 21,
-                        "yaw": -168
+                        "dist": 6,
+                        "pitch": 36,
+                        "yaw": 152
                     }
                 ]
             },
             {
-                "name": "corner-q0r-7",
-                "t": 243,
+                "name": "heart-gold",
+                "t": 246,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
                     {
-                        "at": "q0r-7",
-                        "dist": 5.4,
-                        "pitch": 24,
-                        "yaw": 168,
-                        "ap": 1.5
+                        "at": "q-3r-3",
+                        "dist": 7.2,
+                        "pitch": 30,
+                        "yaw": -140,
+                        "ap": 1.3
                     },
                     {
-                        "dist": 4.7,
-                        "pitch": 21,
-                        "yaw": 132
+                        "dist": 4.6,
+                        "pitch": 26,
+                        "yaw": -166
                     }
                 ]
             },
             {
-                "name": "corner-q7r-7",
-                "t": 249,
+                "name": "room-walls",
+                "t": 253,
                 "snap": true,
                 "ease": "sine",
                 "keys": [
                     {
-                        "at": "q7r-7",
-                        "dist": 5.4,
-                        "pitch": 24,
-                        "yaw": 108,
-                        "ap": 1.5
+                        "at": "q-2r-2",
+                        "dist": 4,
+                        "pitch": 20,
+                        "yaw": -100,
+                        "ap": 1.7
                     },
                     {
-                        "dist": 4.7,
-                        "pitch": 21,
-                        "yaw": 72
+                        "dist": 3.6,
+                        "pitch": 18,
+                        "yaw": -74
                     }
                 ]
             },
             {
-                "name": "corner-q7r0",
-                "t": 255,
+                "name": "war-wide",
+                "t": 258,
                 "snap": true,
-                "ease": "sine",
+                "ease": "inOut",
+                "drift": 0.1,
                 "keys": [
                     {
-                        "at": "q7r0",
-                        "dist": 5.4,
-                        "pitch": 24,
-                        "yaw": 48,
-                        "ap": 1.5
+                        "at": [
+                            0,
+                            0
+                        ],
+                        "dist": 26,
+                        "pitch": 56,
+                        "yaw": 40,
+                        "fov": 34,
+                        "ap": 0.5
                     },
                     {
-                        "dist": 4.7,
-                        "pitch": 21,
+                        "dist": 24,
+                        "pitch": 58,
                         "yaw": 12
                     }
                 ]
@@ -692,7 +700,7 @@
             "hemi": 0.25,
             "rim": 0.5,
             "fog": 0.03,
-            "exposure": 1.0,
+            "exposure": 1,
             "bloom": 0.8,
             "warmth": -0.1,
             "bars": 1
@@ -714,7 +722,7 @@
             "hemi": 0.33,
             "rim": 0.8,
             "fog": 0.022,
-            "exposure": 1.0,
+            "exposure": 1,
             "bloom": 0.8,
             "warmth": 0,
             "bars": 1
@@ -756,7 +764,7 @@
             "t": 267,
             "key": 2.3,
             "hemi": 0.42,
-            "rim": 1.0,
+            "rim": 1,
             "fog": 0.015,
             "exposure": 1.05,
             "bloom": 0.75,
@@ -765,22 +773,22 @@
         },
         {
             "t": 276,
-            "key": 2.0,
+            "key": 2,
             "hemi": 0.5,
             "rim": 0.7,
             "fog": 0.01,
-            "exposure": 1.0,
+            "exposure": 1,
             "bloom": 0.6,
             "warmth": 0,
             "bars": 1
         },
         {
             "t": 283,
-            "key": 2.0,
+            "key": 2,
             "hemi": 0.55,
             "rim": 0.6,
             "fog": 0.008,
-            "exposure": 1.0,
+            "exposure": 1,
             "bloom": 0.55,
             "warmth": 0,
             "bars": 0
@@ -797,18 +805,18 @@
         "heartColor": [
             0.35,
             0.8,
-            1.0
+            1
         ],
         "sideHeartColor": [
-            1.0,
+            1,
             0.55,
             0.2
         ],
         "heartLight": 2.6,
         "sideHeartLight": 2.4,
-        "voidGlowMax": 1.0,
+        "voidGlowMax": 1,
         "crackColor": [
-            1.0,
+            1,
             0.45,
             0.12
         ],
@@ -837,7 +845,7 @@
         "materials": {
             "lava": {
                 "color": [
-                    1.0,
+                    1,
                     0.38,
                     0.08
                 ],
@@ -850,7 +858,7 @@
                 "color": [
                     0.25,
                     0.75,
-                    1.0
+                    1
                 ],
                 "base": 0.12,
                 "pulse": 0.14,
@@ -861,7 +869,7 @@
                 "color": [
                     0.6,
                     0.45,
-                    1.0
+                    1
                 ],
                 "base": 0.18,
                 "pulse": 0.22,
@@ -870,7 +878,7 @@
             },
             "dust": {
                 "color": [
-                    1.0,
+                    1,
                     0.9,
                     0.75
                 ],
@@ -907,6 +915,105 @@
         "barsAspect": 2.39,
         "contrast": 1.06,
         "saturation": 1.06,
-        "flareStrength": 1.0
+        "flareStrength": 1
+    },
+    "capture": {
+        "_note": "Capture sequence (docs/superpowers/specs/2026-12-04-film-capture-sequence-design.md): five teams at five ring-5 corners, one adjacent hex per team per turn, inward until the eruption, outward after it; two side hearts on the given turns; everything drains before the end. Turn times in seconds, snapped to drum beats.",
+        "teams": [
+            {
+                "id": 1,
+                "name": "Red",
+                "color": "#de392c",
+                "start": "q5r0"
+            },
+            {
+                "id": 2,
+                "name": "Blue",
+                "color": "#2278a3",
+                "start": "q0r5"
+            },
+            {
+                "id": 3,
+                "name": "Green",
+                "color": "#2e9158",
+                "start": "q-5r5"
+            },
+            {
+                "id": 4,
+                "name": "Gold",
+                "color": "#f7ba32",
+                "start": "q-5r0"
+            },
+            {
+                "id": 5,
+                "name": "Violet",
+                "color": "#8e44ad",
+                "start": "q0r-5"
+            }
+        ],
+        "neutralCorner": "q5r-5",
+        "turns": [
+            93,
+            99,
+            105,
+            111,
+            117,
+            123,
+            129,
+            135,
+            149,
+            168,
+            214,
+            221,
+            228,
+            235,
+            242,
+            249,
+            256,
+            262
+        ],
+        "snapMs": 350,
+        "hearts": [
+            {
+                "team": 1,
+                "turn": 13,
+                "heart": "q6r-3"
+            },
+            {
+                "team": 4,
+                "turn": 15,
+                "heart": "q-3r-3"
+            }
+        ],
+        "roomBias": 0.6,
+        "holdInMs": 900,
+        "flashMs": 2200,
+        "bounceMs": 1400,
+        "drainStartMs": 268500,
+        "drainMs": 7000,
+        "border": {
+            "width": 0.045,
+            "glowWidth": 0.14,
+            "glowAlpha": 0.3,
+            "lift": 0.006
+        },
+        "room": {
+            "inset": 0.16,
+            "wallWidth": 0.05,
+            "wallHeight": 0.06,
+            "sink": 0.025,
+            "chamfer": 0.008,
+            "color": [
+                1,
+                0.98,
+                0.94
+            ]
+        },
+        "heartMoment": {
+            "shockMs": 1400,
+            "shockRadius": 13,
+            "lightBoost": 1.7,
+            "flash": 0.14
+        }
     }
 }

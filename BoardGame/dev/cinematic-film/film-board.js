@@ -4,10 +4,18 @@
 // on the bevel and sides. Tiles sit nearly flush so the continuous painting
 // reads as one landscape. Every tile's pose/glow is a pure function of song
 // time, computed in update().
+//
+// Capture sequence (cine-capture-plan.js): a held tile takes its team's hue
+// (55 % colour blend, like the live board's held-hex look), a banner band
+// over its top third, a solid capture fill that fades over 2.2 s and a small
+// bounce. Room tiles carry a short extruded wall ring (bone, metal sheen)
+// that turns half team colour when held. Everything drains to zero before
+// the end of the film.
 import * as THREE from 'three';
 
 const F = window.FilmScript;
 const RING_STEP_IN = { 6: 5 / 6, 7: 5 / 7 };
+const LUMA = 'vec3(0.299, 0.587, 0.114)';
 
 function tileGeometry(cfg) {
     const { thickness, bevel, gap } = cfg.board;
@@ -46,22 +54,163 @@ function tileGeometry(cfg) {
     return geo;
 }
 
+/**
+ * Low stone ring `inset` inside the tile edge: the live board's bone room
+ * ring as an inlaid ridge. It is sunk into the tile (base below the top
+ * face) so only a low lip shows, chamfered, with a baked ambient-occlusion
+ * gradient in the vertex colours: dark where it meets the tile, light on
+ * the crown.
+ */
+function roomWallGeometry(cfg) {
+    const { bevel, gap } = cfg.board;
+    const room = cfg.capture.room;
+    const R = (1 - gap - bevel) * (1 - room.inset);
+    const Ri = R - room.wallWidth;
+    const ring = new THREE.Shape();
+    for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        if (i === 0) ring.moveTo(R * Math.cos(a), R * Math.sin(a)); else ring.lineTo(R * Math.cos(a), R * Math.sin(a));
+    }
+    ring.closePath();
+    const hole = new THREE.Path();
+    for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        if (i === 0) hole.moveTo(Ri * Math.cos(a), Ri * Math.sin(a)); else hole.lineTo(Ri * Math.cos(a), Ri * Math.sin(a));
+    }
+    hole.closePath();
+    ring.holes.push(hole);
+    const chamfer = room.chamfer || 0.008;
+    const geo = new THREE.ExtrudeGeometry(ring, {
+        depth: Math.max(0.01, room.wallHeight - chamfer), bevelEnabled: true,
+        bevelThickness: chamfer, bevelSize: chamfer, bevelSegments: 2, curveSegments: 1
+    });
+    geo.rotateX(-Math.PI / 2);
+    // Base sits `sink` below the tile's top face: the ridge grows out of the stone.
+    const base = cfg.board.thickness - (room.sink || 0.025) + chamfer;
+    geo.translate(0, base, 0);
+    geo.computeVertexNormals();
+    const pos = geo.attributes.position, nrm = geo.attributes.normal;
+    const col = new Float32Array(pos.count * 3);
+    const y0 = cfg.board.thickness, y1 = y0 + (room.wallHeight - (room.sink || 0.025));
+    for (let i = 0; i < pos.count; i++) {
+        const h = THREE.MathUtils.clamp((pos.getY(i) - y0) / Math.max(1e-3, y1 - y0), 0, 1);
+        let k = 0.5 + 0.5 * Math.pow(h, 0.7);                 // contact shadow at the foot
+        if (Math.abs(nrm.getY(i)) < 0.3) k *= 0.92;            // walls a touch darker than the crown
+        col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+}
+
+/** Procedural bone/limestone texture for the room rings: grain, faint veins, flecks. */
+function boneTexture(size = 256) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ddd5c3';
+    g.fillRect(0, 0, size, size);
+    const rnd = F.mulberry32 ? F.mulberry32(7) : Math.random;
+    // Grain.
+    const img = g.getImageData(0, 0, size, size), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+        const n = (rnd() - 0.5) * 22;
+        d[i] += n; d[i + 1] += n * 0.95; d[i + 2] += n * 0.85;
+    }
+    g.putImageData(img, 0, 0);
+    // Soft veins.
+    g.globalAlpha = 0.16;
+    g.lineWidth = 1.2;
+    for (let v = 0; v < 14; v++) {
+        g.strokeStyle = rnd() < 0.5 ? '#9c927c' : '#b8ad97';
+        g.beginPath();
+        let x = rnd() * size, y = rnd() * size;
+        g.moveTo(x, y);
+        for (let s = 0; s < 8; s++) { x += (rnd() - 0.5) * 70; y += (rnd() - 0.5) * 70; g.lineTo(x, y); }
+        g.stroke();
+    }
+    // Flecks.
+    g.globalAlpha = 0.25;
+    for (let f = 0; f < 260; f++) {
+        g.fillStyle = rnd() < 0.6 ? '#f3eee2' : '#a69c86';
+        g.fillRect(rnd() * size, rnd() * size, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
+    g.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1.4, 1.4);
+    tex.anisotropy = 8;
+    return tex;
+}
+
+/** Shader patch on a tile's top material: team hue blend, banner band, capture fill. */
+function patchTopMaterial(mat, u) {
+    mat.onBeforeCompile = sh => {
+        sh.uniforms.uTeam = u.team;
+        sh.uniforms.uHold = u.hold;
+        sh.uniforms.uFlash = u.flash;
+        sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform vec3 uTeam; uniform float uHold; uniform float uFlash;')
+            .replace('#include <map_fragment>', `#include <map_fragment>
+    {
+        // Live board: mix-blend-mode color at 55 % with saturate(0.7): keep the
+        // tile's own light and shadow, take the team hue.
+        float lum = dot(diffuseColor.rgb, ${LUMA});
+        float tl = max(0.05, dot(uTeam, ${LUMA}));
+        vec3 hued = clamp(uTeam * (lum / tl), 0.0, 1.0);
+        hued = mix(vec3(lum), hued, 0.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, hued, 0.55 * uHold) * (1.0 + 0.06 * uHold);
+        // Banner: team colour across the top third, gone by two thirds, 30 %.
+        float band = smoothstep(0.58, 0.92, vMapUv.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, 0.3 * uHold * band);
+        // Capture moment: solid fill that fades into the held look.
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTeam, uFlash);
+    }`);
+    };
+    mat.customProgramCacheKey = () => 'film-tile-hold';
+}
+
 export class FilmBoard {
-    constructor(coords, textures, cfg, materialsMap, sideHearts) {
+    /**
+     * @param {Array<[q,r]>} coords
+     * @param {Map} textures
+     * @param {object} cfg          scene config
+     * @param {object} materialsMap coord -> material name
+     * @param {Iterable<string>} sideHearts
+     * @param {{captures?: Map, rooms?: Iterable<string>, teamColors?: Map<number,[r,g,b]>}} [extras]
+     */
+    constructor(coords, textures, cfg, materialsMap, sideHearts, extras = {}) {
         this.cfg = cfg;
         this.group = new THREE.Group();
         this.group.rotation.y = F.BOARD_ROT_Y;
         this.tiles = new Map();
         this.top = cfg.board.thickness;
+        this.captures = extras.captures || new Map();
+        this.teamColors = extras.teamColors || new Map();
+        const rooms = new Set(extras.rooms || []);
         const geo = tileGeometry(cfg);
+        const wallGeo = cfg.capture ? roomWallGeometry(cfg) : null;
+        const wallTex = wallGeo ? boneTexture() : null;
         const sideHeartSet = new Set(sideHearts);
+        const bone = cfg.capture ? cfg.capture.room.color : [0.9, 0.88, 0.82];
         for (const [q, r] of coords) {
             const coord = `q${q}r${r}`;
             const tex = textures.get(coord);
+            const uniforms = {
+                team: { value: new THREE.Color(0.5, 0.5, 0.5) },
+                hold: { value: 0 },
+                flash: { value: 0 }
+            };
+            const cap = this.captures.get(coord) || null;
+            if (cap) {
+                const c = this.teamColors.get(cap.team);
+                if (c) uniforms.team.value.setRGB(c[0], c[1], c[2]);
+            }
             const topMat = new THREE.MeshStandardMaterial({
                 map: tex, emissiveMap: tex, emissive: 0x000000,
                 roughness: cfg.board.roughness, metalness: 0.0
             });
+            patchTopMaterial(topMat, uniforms);
             const sideMat = new THREE.MeshStandardMaterial({
                 map: tex, color: new THREE.Color().setScalar(cfg.board.sideTint),
                 emissiveMap: tex, emissive: 0x000000, roughness: 0.92, metalness: 0.0, vertexColors: true
@@ -72,14 +221,29 @@ export class FilmBoard {
             const local = F.hexLocal(q, r);
             mesh.position.set(local.x, 0, local.z);
             this.group.add(mesh);
+
+            let wall = null;
+            if (wallGeo && rooms.has(coord)) {
+                const wallMat = new THREE.MeshStandardMaterial({
+                    map: wallTex, color: new THREE.Color(bone[0], bone[1], bone[2]), vertexColors: true,
+                    roughness: 0.52, metalness: 0.1, emissive: 0x000000
+                });
+                wall = new THREE.Mesh(wallGeo, wallMat);
+                wall.castShadow = true;
+                wall.receiveShadow = true;
+                mesh.add(wall);
+            }
+
             this.tiles.set(coord, {
-                coord, q, r, ring: F.ringOf(q, r), local, mesh, topMat, sideMat,
+                coord, q, r, ring: F.ringOf(q, r), local, mesh, topMat, sideMat, uniforms, wall, cap,
                 material: materialsMap[coord] || 'dust',
                 heart: coord === 'q0r0' ? 'mountain' : (sideHeartSet.has(coord) ? 'side' : null),
-                seed: F.hash2(q * 31 + 7, r * 17 + 3) * 1000
+                seed: F.hash2(q * 31 + 7, r * 17 + 3) * 1000,
+                hold: 0, holdRaw: 0
             });
         }
         this._c = new THREE.Color();
+        this._bone = new THREE.Color(bone[0], bone[1], bone[2]);
     }
 
     /** World position of a tile's top centre (current pose). */
@@ -94,13 +258,15 @@ export class FilmBoard {
      * @param {object} s   story state from film-main (see storyAt)
      */
     update(t, s) {
-        const cfg = this.cfg, D = cfg.drops, E = cfg.eruption, X = cfg.fx;
+        const cfg = this.cfg, D = cfg.drops, E = cfg.eruption, X = cfg.fx, C = cfg.capture || {};
         const c = this._c;
+        const drain = s.drain === undefined ? 1 : s.drain;
         for (const tile of this.tiles.values()) {
             const d = s.dropFor.get(tile.coord);
             const m = tile.mesh;
             let x = tile.local.x, y = 0, z = tile.local.z, rx = 0, ry = 0, rz = 0, visible = true;
             let landedFor = -1; // ms since this tile landed, -1 = not yet
+            let falling = false;
 
             if (d.kind === 'drop') {
                 if (t < d.at) visible = false;
@@ -111,6 +277,7 @@ export class FilmBoard {
                     ry = THREE.MathUtils.degToRad(D.spinDegrees) * (1 - e);
                     rx = 0.25 * Math.sin(tile.seed) * (1 - e);
                     rz = 0.25 * Math.cos(tile.seed) * (1 - e);
+                    falling = true;
                 } else landedFor = t - d.landAt;
             } else { // erupt (rings 6-7) on the eruption's own ramped clock
                 const tau = s.eruptClock; // ramped ms since the break (or -1 before)
@@ -143,6 +310,31 @@ export class FilmBoard {
                 rz += a * 0.9 * F.wobble(tile.seed + 7, ts * 21);
             }
 
+            // Capture: hold amount (team hue), fill flash, bounce; all gone after the drain.
+            const cap = tile.cap;
+            let hold = 0, flash = 0;
+            if (cap && t >= cap.at && landedFor >= 0) {
+                hold = F.smooth(cap.at, cap.at + (C.holdInMs || 900), t);
+                const age = t - cap.at;
+                if (age < (C.flashMs || 2200)) {
+                    const p = age / (C.flashMs || 2200);
+                    flash = 0.9 * Math.pow(1 - p, 1.6);
+                }
+                if (age < (C.bounceMs || 1400)) {
+                    const p = age / (C.bounceMs || 1400);
+                    y += 0.07 * Math.sin(Math.PI * p) * (1 - p);
+                }
+            }
+            tile.holdRaw = hold;
+            hold *= drain; flash *= drain;
+            tile.hold = hold;
+            tile.uniforms.hold.value = hold;
+            tile.uniforms.flash.value = flash;
+
+            // Falling tiles cast no shadow-map shadow until they are close to the
+            // ground (film-fx draws a growing blob shadow instead), so the shadow
+            // does not pop in the moment the tile appears high above the board.
+            m.castShadow = !(falling && y > (D.shadowFromUnits || 0.5));
             m.visible = visible;
             m.position.set(x, y, z);
             m.rotation.set(rx, ry, rz);
@@ -155,18 +347,40 @@ export class FilmBoard {
                 const ph = Math.sin((t / mat.periodMs) * Math.PI * 2 + tile.seed);
                 const amt = on * (mat.base + mat.pulse * (0.5 + 0.5 * ph)) * s.matGlow;
                 er += mat.color[0] * amt; eg += mat.color[1] * amt; eb += mat.color[2] * amt;
-                const flash = landedFor < X.landFlashMs ? Math.pow(1 - landedFor / X.landFlashMs, 2) * 0.9 : 0;
+                const lflash = landedFor < X.landFlashMs ? Math.pow(1 - landedFor / X.landFlashMs, 2) * 0.9 : 0;
                 const beat = s.beatFor(tile) * 0.42;
-                const w = flash + beat;
+                const w = lflash + beat;
                 er += w; eg += w * 0.92; eb += w * 0.8;
                 if (tile.heart) {
-                    const hc = tile.heart === 'mountain' ? X.heartColor : X.sideHeartColor;
+                    let hc = tile.heart === 'mountain' ? X.heartColor : X.sideHeartColor;
                     const h = tile.heart === 'mountain' ? s.mountainHeart : s.sideHearts;
+                    if (tile.heart === 'side' && cap && hold > 0) {
+                        const tc = tile.uniforms.team.value;
+                        hc = [hc[0] + (tc.r - hc[0]) * hold, hc[1] + (tc.g - hc[1]) * hold, hc[2] + (tc.b - hc[2]) * hold];
+                    }
                     er += hc[0] * h * 0.32; eg += hc[1] * h * 0.32; eb += hc[2] * h * 0.32;
+                }
+                if (hold > 0) {
+                    const tc = tile.uniforms.team.value;
+                    const k = 0.05 * hold + 0.28 * flash;
+                    er += tc.r * k; eg += tc.g * k; eb += tc.b * k;
                 }
             }
             tile.topMat.emissive.setRGB(er, eg, eb);
             tile.sideMat.emissive.setRGB(er * 0.06, eg * 0.06, eb * 0.06);
+            // Sides take a little of the team colour so a held tile reads from a low camera too.
+            if (hold > 0 || tile.sideMat.color.r !== cfg.board.sideTint) {
+                const tc = tile.uniforms.team.value;
+                c.setScalar(cfg.board.sideTint).lerp(tc, 0.5 * hold);
+                tile.sideMat.color.copy(c);
+            }
+            // Room walls: bone, half team colour when held (live: color-mix(team 50 %, white)).
+            if (tile.wall) {
+                const tc = tile.uniforms.team.value;
+                c.copy(this._bone).lerp(tc, 0.5 * hold);
+                tile.wall.material.color.copy(c);
+                tile.wall.material.emissive.setRGB(tc.r * 0.1 * hold + er * 0.25, tc.g * 0.1 * hold + eg * 0.25, tc.b * 0.1 * hold + eb * 0.25);
+            }
         }
     }
 }

@@ -78,14 +78,22 @@ async function boot() {
     const shotProblems = F.validateShots(shots, cfg.acts);
     if (shotProblems.length) throw new Error('shots: ' + shotProblems.join('; '));
 
+    // Capture sequence: who holds what, from when (pure data, see cine-capture-plan.js).
+    const rooms = (typeof LOCAL_DEFAULT_ROOMS_V2 !== 'undefined') ? LOCAL_DEFAULT_ROOMS_V2 : [];
+    const capture = cfg.capture ? window.CineCapturePlan.planCaptures(cfg.capture, coords, drums.beats, {
+        breakMs: cfg.acts.break, radius: layout.radius, sideHearts: [...layout.sideHeartLocations], rooms
+    }) : null;
+    const teamColors = new Map((capture ? capture.teams : []).map(t => [t.id, window.CineCapturePlan.hexToRgb(t.color)]));
+
     if (params.get('ss')) cfg.post.ss = Number(params.get('ss'));
     const canvas = document.getElementById('film');
     const stage = createStage(canvas, W, H, cfg);
     const textures = await loadTextures(stage.renderer, layout, coords);
-    const board = new FilmBoard(coords, textures, cfg, (materialsDoc.boards || {})[layout.name] || {}, layout.sideHeartLocations);
+    const board = new FilmBoard(coords, textures, cfg, (materialsDoc.boards || {})[layout.name] || {}, layout.sideHeartLocations,
+        { captures: capture ? capture.captures : new Map(), rooms, teamColors });
     stage.scene.add(board.group);
     const cam = new FilmCamera(stage.camera, stage.depthCamera, board.top);
-    const fx = new FilmFx(stage.scene, board, cfg, plan);
+    const fx = new FilmFx(stage.scene, board, cfg, plan, capture);
     const atmos = new FilmAtmos(stage.scene, cfg, stage.key);
     const post = new FilmPost(stage, W, H, cfg);
 
@@ -110,6 +118,8 @@ async function boot() {
 
     const impacts = plan.drops.filter(d => d.kind === 'drop' && d.ring <= 1).map(d => ({ at: d.landAt, amp: d.ring === 0 ? 1.6 : 1, ...X.shake.impact }));
     impacts.push({ at: A.break, amp: 1, ...X.shake.break });
+    // A side heart changing hands shakes the camera a little.
+    for (const e of (capture ? capture.heartEvents : [])) impacts.push({ at: e.at, amp: 0.7, ...X.shake.impact, durationMs: 520 });
 
     const lavaTiles = [...board.tiles.values()].filter(t => t.material === 'lava' && !t.heart);
     const lavaCentre = lavaTiles.reduce((v, t) => { const w = F.hexWorld(t.q, t.r); v.x += w.x / lavaTiles.length; v.z += w.z / lavaTiles.length; return v; }, new THREE.Vector3(0, 0.8, 0));
@@ -151,6 +161,20 @@ async function boot() {
             const p = (t - A.break) / X.breakFlashMs;
             s.flash = 0.6 * (p < 0.08 ? p / 0.08 : Math.pow((1 - p) / 0.92, 2));
         } else s.flash = 0;
+        s.flashCol = null;
+        // Capture sequence: colours drain away before the end; a side-heart
+        // capture washes the frame in the team's colour for a moment.
+        s.drain = capture ? 1 - F.smooth(capture.drainStartMs, capture.drainStartMs + capture.drainMs, t) : 1;
+        if (capture) {
+            for (const e of capture.heartEvents) {
+                const age = t - e.at;
+                if (age >= 0 && age < 900) {
+                    const p = age / 900;
+                    const k = cfg.capture.heartMoment.flash * (p < 0.1 ? p / 0.1 : Math.pow((1 - p) / 0.9, 2)) * s.drain;
+                    if (k > s.flash) { s.flash = k; s.flashCol = window.CineCapturePlan.hexToRgb(e.color); }
+                }
+            }
+        }
         s.beatFor = tile => Math.min(1.2, F.beatPulse(ringPulses[tile.ring], t, X.beatDecayMs));
         s.ghostGrid = 0.6 * F.smooth(600, 9000, t) * (0.6 + 0.4 * str) * (1 - F.smooth(A.heartDrop, A.heartDrop + 9000, t));
         s.ghostReach = 1.5 + 4 * F.smooth(2000, 26000, t);
@@ -187,8 +211,8 @@ async function boot() {
         const mh = [...board.tiles.values()].find(x => x.heart === 'mountain');
         if (mh.mesh.visible) board.worldTop(mh.coord, heartPos); else heartPos.set(0, board.top, 0);
         const glows = [{ pos: heartPos.clone().setY(heartPos.y + 0.6), color: X.heartColor, amt: Math.max(s.mountainHeart, s.voidGlow) * 1.1 }];
-        for (const h of fx.hearts) if (h.tile.heart === 'side' && s.sideHearts > 0) glows.push({ pos: h.light.position, color: X.sideHeartColor, amt: s.sideHearts * 0.7 });
-        if (s.flash > 0) glows.push({ pos: new THREE.Vector3(0, 1.5, 0), color: [1, 0.8, 0.6], amt: s.flash * 4 });
+        for (const h of fx.hearts) if (h.tile.heart === 'side' && s.sideHearts > 0) glows.push({ pos: h.light.position, color: h.curColor || X.sideHeartColor, amt: s.sideHearts * 0.7 * (1 + (h.boost || 0)) });
+        if (s.flash > 0) glows.push({ pos: new THREE.Vector3(0, 1.5, 0), color: s.flashCol || [1, 0.8, 0.6], amt: s.flash * 4 });
         if (lavaTiles.length) glows.push({ pos: lavaCentre, color: X.materials.lava.color, amt: 0.25 * s.matGlow * (lavaTiles.some(l => l.mesh.visible) ? 1 : 0) });
         atmos.update(t, s, stage.camera, glows.slice(0, 8));
         curFocus = res.focus;
@@ -227,29 +251,32 @@ async function boot() {
         const fade = Math.min(1, tMs / 2000);
         post.endFrame({
             warmth: s.look.warmth, frame: Math.round(tMs / FRAME_MS), bars: s.look.bars,
-            flash: s.flash, fade, flare: s.flare, flarePos: s.flarePos
+            flash: s.flash, flashCol: s.flashCol, fade, flare: s.flare, flarePos: s.flarePos
         });
         return { shot: shots[here].name, focus: curFocus };
     }
 
-    window.FILM = { frame, shots, plan, cfg, durationMs: A.end, debug: { stage, board, fx, atmos, post, storyAt } };
+    window.FILM = { frame, shots, plan, capture, cfg, durationMs: A.end, debug: { stage, board, fx, atmos, post, storyAt } };
     Object.assign(window.CINEMATIC.render, {
         armed: true, durationMs: A.end, script: 'film',
         nameWindows: cfg.nameWindows.map(w => ({ startMs: w.startMs, endMs: w.endMs }))
     });
 
-    if (params.get('render') !== '1') setupScrubber(frame, shots, A.end);
+    if (params.get('render') !== '1') setupScrubber(frame, shots, A.end, capture);
     else frame(Number(params.get('t') || 0) * 1000);
 }
 
-function setupScrubber(frame, shots, endMs) {
+function setupScrubber(frame, shots, endMs, capture) {
     const ui = document.getElementById('ui');
     ui.hidden = false;
     const range = document.getElementById('time');
     const label = document.getElementById('label');
+    const speedEl = document.getElementById('speed');
     range.max = String(endMs / 1000);
     const start = Number(params.get('t') || 0);
     range.value = String(start);
+    if (speedEl && params.get('speed')) speedEl.value = params.get('speed');
+    const speed = () => Number(speedEl && speedEl.value) || 1;
     let playing = false, last = 0;
     const draw = () => {
         const t = Number(range.value) * 1000;
@@ -261,7 +288,7 @@ function setupScrubber(frame, shots, endMs) {
     function tick() {
         if (!playing) return;
         const now = performance.now();
-        range.value = String(Math.min(endMs / 1000, Number(range.value) + (now - last) / 1000));
+        range.value = String(Math.min(endMs / 1000, Number(range.value) + (now - last) / 1000 * speed()));
         last = now;
         draw();
         requestAnimationFrame(tick);
@@ -271,6 +298,16 @@ function setupScrubber(frame, shots, endMs) {
         const b = e.target.closest('button'); if (!b) return;
         range.value = b.dataset.t; draw();
     });
+    const turnsEl = document.getElementById('turns');
+    if (turnsEl && capture) {
+        const hearts = new Set(capture.heartEvents.map(h => h.at));
+        turnsEl.innerHTML = capture.turns.map((t, i) => `<button data-t="${t / 1000 - 0.3}">${hearts.has(t) ? '♥ ' : ''}turn ${i + 1}</button>`).join('')
+            + `<button data-t="${capture.drainStartMs / 1000 - 0.5}">drain</button>`;
+        turnsEl.addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            range.value = b.dataset.t; draw();
+        });
+    }
     draw();
 }
 

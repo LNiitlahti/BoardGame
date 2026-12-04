@@ -46,7 +46,26 @@ devDependency; package.json is gitignored, so on a fresh clone run
 - Shots, look, lights and effects: `full/data/cinematic-scene-film.json`
   (shot times in seconds; `snap: true` puts a cut on the nearest drum beat).
 - To look around by hand: serve `BoardGame/` and open
-  `dev/cinematic-film/film.html` — a scrubber with one button per shot.
+  `dev/cinematic-film/film.html` — a scrubber with one button per shot,
+  a speed select (0.5x-4x) and one button per capture turn.
+
+### The capture sequence (2026-12-04)
+
+From 1:33 five teams (the live team colours, violet instead of black) hold
+five corners of the old board and take one adjacent hex per turn, inward
+until the eruption, then outward on the new rings; two of them reach a side
+heart (Red at 3:55, Gold at 4:09). A held tile takes its team's hue, a banner
+band and a glowing territory border like the live board; room tiles carry a
+short extruded bone wall that turns half team colour when held. Everything
+drains away from 4:28.5 so the final top-down frame is the empty board.
+Who takes what is computed, not scripted: `full/scripts/cinematic/cine-capture-plan.js`
+from the `capture` block of the scene JSON (teams, start corners, turn times,
+heart assignments). Change a turn time or a heart turn there; the plan throws
+if a heart cannot be reached on its turn.
+
+After the video, view.html lands with `?cineEnded=1`: black, then a dissolve
+to the live board over its first render (`cineEndFadeMs`, default 1800, and
+`cineEndScale`, default 1.06, on the URL to tune it without a re-render).
 - The old CSS capture is still there: `--renderer=css` (it was the only
   path before 2026-11-29).
 

@@ -161,6 +161,70 @@ function crackGeometry(tileQ, tileR, R, top, seed) {
     return g;
 }
 
+// ---------------------------------------------------------------- territory borders
+// One strip per edge of a held tile, parented to the tile (so it trembles and
+// bounces with it). Each edge knows when it appears (aOn) and when it stops
+// being a border because the neighbour joined the territory (aOff). The core
+// line is solid team colour, a wider glow at 30 % sits inside it, and a new
+// edge pulses bright for a moment: the live board's territory line.
+const BORDER_VS = `
+attribute float aOn; attribute float aOff; attribute float aEdge; attribute float aGlow;
+varying float vOn; varying float vOff; varying float vEdge; varying float vGlow;
+void main() { vOn = aOn; vOff = aOff; vEdge = aEdge; vGlow = aGlow;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const BORDER_FS = `
+uniform float uTime; uniform vec3 uColor; uniform float uDrain; uniform float uGlowAlpha;
+varying float vOn; varying float vOff; varying float vEdge; varying float vGlow;
+void main() {
+  if (uTime < vOn || uTime >= vOff) discard;
+  float in1 = smoothstep(vOn, vOn + 500.0, uTime);
+  float out1 = 1.0 - smoothstep(vOff - 400.0, vOff, uTime);
+  float pulse = 1.0 + 0.6 * exp(-(uTime - vOn) / 700.0);
+  // Clamp: the interpolated edge value can overshoot 1 by a hair, and
+  // pow() of a negative is NaN, which additive blending and the bloom blur
+  // would smear over the whole frame.
+  float across = clamp(1.0 - abs(vEdge), 0.0, 1.0);
+  float a = vGlow > 0.5 ? uGlowAlpha * pow(across, 1.4) : smoothstep(0.0, 0.35, across);
+  a *= in1 * out1 * uDrain;
+  if (!(a >= 0.003)) discard;
+  gl_FragColor = vec4(uColor * (vGlow > 0.5 ? 0.7 : 1.05) * pulse * a, 1.0);
+}`;
+
+function borderGeometry(edges, R, top, bcfg) {
+    const pos = [], on = [], off = [], edge = [], glow = [];
+    const DIRS = window.CineCapturePlan.DIRS;
+    const strip = (ax, az, bx, bz, w, e, isGlow) => {
+        const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1;
+        const nx = -dz / L * w, nz = dx / L * w;
+        const quad = [[ax + nx, az + nz, 1], [ax - nx, az - nz, -1], [bx + nx, bz + nz, 1],
+                      [bx + nx, bz + nz, 1], [ax - nx, az - nz, -1], [bx - nx, bz - nz, -1]];
+        for (const [x, z, s] of quad) {
+            pos.push(x, top + bcfg.lift + (isGlow ? 0 : 0.002), z); on.push(e.on); off.push(Math.min(e.off, 1e9)); edge.push(s); glow.push(isGlow ? 1 : 0);
+        }
+    };
+    for (const e of edges) {
+        const [dq, dr] = DIRS[e.k];
+        const nx = 1.5 * dq, nz = SQ3 * (dr + dq / 2);
+        const L = Math.hypot(nx, nz), ux = nx / L, uz = nz / L;     // outward unit
+        const px = -uz, pz = ux;                                     // along the edge
+        const ex = ux * (SQ3 / 2) * R, ez = uz * (SQ3 / 2) * R;      // edge midpoint
+        const half = R / 2 + bcfg.width;                             // overlap the corners a little
+        const ax = ex + px * half, az = ez + pz * half, bx = ex - px * half, bz = ez - pz * half;
+        // Both strips sit just inside the edge (the line hugs the tile like the live SVG).
+        const inx = -ux, inz = -uz;
+        strip(ax + inx * bcfg.glowWidth * 0.5, az + inz * bcfg.glowWidth * 0.5, bx + inx * bcfg.glowWidth * 0.5, bz + inz * bcfg.glowWidth * 0.5, bcfg.glowWidth * 0.5, e, true);
+        strip(ax + inx * bcfg.width * 0.5, az + inz * bcfg.width * 0.5, bx + inx * bcfg.width * 0.5, bz + inz * bcfg.width * 0.5, bcfg.width * 0.5, e, false);
+    }
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aOn', new THREE.Float32BufferAttribute(on, 1));
+    g.setAttribute('aOff', new THREE.Float32BufferAttribute(off, 1));
+    g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+    g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glow, 1));
+    return g;
+}
+
 // ---------------------------------------------------------------- ghost grid
 function ghostGridGeometry(radius, R) {
     const seen = new Set(), pos = [], ring = [];
@@ -191,10 +255,18 @@ function ghostGridGeometry(radius, R) {
 }
 
 export class FilmFx {
-    constructor(scene, board, cfg, plan) {
+    /**
+     * @param {THREE.Scene} scene
+     * @param {FilmBoard} board
+     * @param {object} cfg
+     * @param {object} plan        expansion plan (drops)
+     * @param {object} [capture]   capture plan (captures, heartEvents, teams) or null
+     */
+    constructor(scene, board, cfg, plan, capture = null) {
         this.cfg = cfg;
         this.board = board;
         this.plan = plan;
+        this.capture = capture;
         const X = cfg.fx;
         const glowTex = glowTexture(256, 2.4);
 
@@ -210,8 +282,56 @@ export class FilmFx {
             }));
             sprite.layers.set(LAYER_FX);
             scene.add(light, sprite);
-            this.hearts.push({ tile, light, sprite, color: col });
+            this.hearts.push({ tile, light, sprite, color: col, baseColor: col.clone(), curColor: col.toArray(), boost: 0 });
         }
+        this.heartByCoord = new Map(this.hearts.map(h => [h.tile.coord, h]));
+
+        // Territory borders, one mesh per held tile, team material shared.
+        this.borderMats = new Map();
+        this.borderMeshes = [];
+        if (capture) {
+            const B = cfg.capture.border;
+            const edgesByTile = window.CineCapturePlan.borderEdges(capture.captures);
+            const Rb = 1 - cfg.board.gap;
+            for (const team of capture.teams) {
+                const rgb = window.CineCapturePlan.hexToRgb(team.color);
+                this.borderMats.set(team.id, new THREE.ShaderMaterial({
+                    vertexShader: BORDER_VS, fragmentShader: BORDER_FS,
+                    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(rgb[0], rgb[1], rgb[2]) }, uDrain: { value: 1 }, uGlowAlpha: { value: B.glowAlpha } },
+                    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+                }));
+            }
+            for (const [coord, edges] of edgesByTile) {
+                const tile = board.tiles.get(coord);
+                const cap = capture.captures.get(coord);
+                const mat = tile && this.borderMats.get(cap.team);
+                if (!tile || !mat) continue;
+                const g = borderGeometry(edges, Rb, board.top, B);
+                if (!g) continue;
+                const m = new THREE.Mesh(g, mat);
+                m.layers.set(LAYER_WORLD); // on the tile surface: same focus as the tile
+                m.renderOrder = 3;
+                m.frustumCulled = false;
+                tile.mesh.add(m);
+                this.borderMeshes.push(m);
+            }
+        }
+
+        // Heart capture shockwave: its own ring plane in the capturing team's colour.
+        this.heartShockMat = new THREE.ShaderMaterial({
+            vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} `,
+            fragmentShader: `uniform float uR; uniform float uA; uniform vec3 uCol; varying vec2 vP;
+              void main(){ float d = length(vP); float w = 0.3 + uR*0.05;
+              float a = uA * exp(-pow((d-uR)/w, 2.0)) + uA*0.3*exp(-pow((d-uR*0.8)/(w*2.2),2.0));
+              if (a<0.003) discard; gl_FragColor = vec4(uCol*a*1.2, 1.0);} `,
+            uniforms: { uR: { value: 0 }, uA: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) } },
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        });
+        this.heartShock = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), this.heartShockMat);
+        this.heartShock.rotation.x = -Math.PI / 2;
+        this.heartShock.visible = false;
+        this.heartShock.layers.set(LAYER_FX);
+        scene.add(this.heartShock);
 
         // Ghost grid of the familiar 91-hex board (Act 1).
         this.ghostMat = new THREE.ShaderMaterial({
@@ -295,12 +415,41 @@ export class FilmFx {
         const top = this.board.top;
         const v = this._v;
 
+        // Borders and the heart moments of the capture sequence.
+        const drain = s.drain === undefined ? 1 : s.drain;
+        for (const mat of this.borderMats.values()) { mat.uniforms.uTime.value = t; mat.uniforms.uDrain.value = drain; }
+        this.heartShock.visible = false;
+        if (this.capture) {
+            const HM = this.cfg.capture.heartMoment;
+            for (const e of this.capture.heartEvents) {
+                const h = this.heartByCoord.get(e.coord);
+                if (!h) continue;
+                const age = t - e.at;
+                const rgb = window.CineCapturePlan.hexToRgb(e.color);
+                const k = age >= 0 ? F.smooth(0, 900, age) * drain : 0;
+                h.color.copy(h.baseColor).lerp(new THREE.Color(rgb[0], rgb[1], rgb[2]), k);
+                h.curColor = h.color.toArray();
+                h.light.color.copy(h.color);
+                h.sprite.material.color.copy(h.color);
+                h.boost = age >= 0 ? (HM.lightBoost - 1) * Math.exp(-age / 1500) * drain : 0;
+                if (age >= 0 && age < HM.shockMs) {
+                    const p = age / HM.shockMs;
+                    this.board.worldTop(e.coord, v);
+                    this.heartShock.position.set(v.x, v.y + 0.2, v.z);
+                    this.heartShockMat.uniforms.uR.value = HM.shockRadius * (1 - Math.pow(1 - p, 3));
+                    this.heartShockMat.uniforms.uA.value = Math.pow(1 - p, 1.5) * 0.5;
+                    this.heartShockMat.uniforms.uCol.value.setRGB(rgb[0], rgb[1], rgb[2]);
+                    this.heartShock.visible = true;
+                }
+            }
+        }
+
         // Hearts.
         for (const h of this.hearts) {
             const mountain = h.tile.heart === 'mountain';
             let amt = mountain ? Math.max(s.mountainHeart, s.voidGlow) : s.sideHearts;
             if (!h.tile.mesh.visible && !(mountain && s.voidGlow > 0)) amt = 0;
-            const pulse = 1 + 0.25 * s.musicAmp + 0.35 * s.drumPulse * (mountain ? 1 : 0.6);
+            const pulse = (1 + 0.25 * s.musicAmp + 0.35 * s.drumPulse * (mountain ? 1 : 0.6)) * (1 + (h.boost || 0));
             if (h.tile.mesh.visible) this.board.worldTop(h.tile.coord, v); else v.set(0, top, 0);
             h.light.position.set(v.x, v.y + (mountain ? 1.5 : 1.2), v.z);
             h.light.intensity = amt * (mountain ? X.heartLight : X.sideHeartLight) * pulse;
@@ -330,6 +479,20 @@ export class FilmFx {
         add.mat.uniforms.uScale.value = dust.mat.uniforms.uScale.value = scale;
         add.mat.uniforms.uFog.value = dust.mat.uniforms.uFog.value = fogDensity;
         const lit = s.dustLight;
+
+        // Blob shadow under a falling tile: grows and darkens as the tile comes
+        // down (the shadow map takes over just before landing, see film-board).
+        const D = this.cfg.drops;
+        for (const d of this.plan.drops) {
+            if (d.kind !== 'drop' || t < d.at || t >= d.landAt) continue;
+            const tile = this.board.tiles.get(d.coord);
+            if (!tile || !tile.mesh.visible) continue;
+            const h = tile.mesh.position.y;
+            if (h <= (D.shadowFromUnits || 0.5)) continue;
+            const w = this.slotWorld.get(d.coord);
+            const near = 1 - Math.min(1, h / D.heightUnits);
+            dust.push(w.x, top + 0.03, w.z, 0.0, 0.0, 0.0, 1.5 + 0.9 * (1 - near), 0.62 * Math.pow(near, 1.3));
+        }
 
         // Landing dust (drops) and eruption landing dust.
         for (const d of this.plan.drops) {
@@ -407,7 +570,8 @@ export class FilmFx {
             const amt = src.kind === 'mountain' ? s.mountainHeart : src.kind === 'side' ? s.sideHearts : s.matGlow * s.landedAmt(tile);
             if (amt <= 0.01) continue;
             this.board.worldTop(tile.coord, v);
-            const col = src.kind === 'mountain' ? X.heartColor : src.kind === 'side' ? X.sideHeartColor
+            const col = src.kind === 'mountain' ? X.heartColor
+                : src.kind === 'side' ? ((this.heartByCoord.get(tile.coord) || {}).curColor || X.sideHeartColor)
                 : (X.materials[src.kind] || X.materials.lava).color;
             for (let i = 0; i < src.n; i++) {
                 const h = F.hash2(i, tile.q * 53 + tile.r * 11);
