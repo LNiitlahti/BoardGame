@@ -68,12 +68,26 @@
                 while (size > 14 && doc.getTextWidth(t.text) > t.maxWidth) { size -= 1; doc.setFontSize(size); }
             }
             doc.setFontSize(size);
-            doc.text(t.text, t.x, t.y, { align: t.align, charSpace: t.charSpace });
+            if (t.charSpace > 0) {
+                // jsPDF centres on the unspaced width: centre letter-spaced text by hand.
+                const w = doc.getTextWidth(t.text) + t.charSpace * (t.text.length - 1);
+                doc.text(t.text, t.x - w / 2, t.y, { charSpace: t.charSpace });
+            } else {
+                doc.text(t.text, t.x, t.y, { align: t.align });
+            }
         }
+        // Dark modules as horizontal runs with a hair of bleed, so no white
+        // seams appear between neighbouring modules on screen or on paper.
         const { x, y, cell, quiet, modules } = L.qr;
+        const bleed = cell * 0.015;
         for (let r = 0; r < modules; r++) {
-            for (let c = 0; c < modules; c++) {
-                if (qr.isDark(r, c)) doc.rect(x + (c + quiet) * cell, y + (r + quiet) * cell, cell, cell, 'F');
+            let c = 0;
+            while (c < modules) {
+                if (!qr.isDark(r, c)) { c++; continue; }
+                let end = c;
+                while (end < modules && qr.isDark(r, end)) end++;
+                doc.rect(x + (c + quiet) * cell - bleed, y + (r + quiet) * cell - bleed, (end - c) * cell + 2 * bleed, cell + 2 * bleed, 'F');
+                c = end;
             }
         }
         return doc;
