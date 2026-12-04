@@ -66,7 +66,8 @@ void main() {
   vec2 v = (vUv - 0.5) * vec2(uAspect, 1.0);
   c *= 1.0 - uVignette * smoothstep(0.35, 1.05, length(v));
   // Grain (luma-weighted, stronger in the mids).
-  float g = hash(floor(vUv * vec2(1920.0, 1080.0)), uFrame) - 0.5;
+  // 3x3-pixel grain cells at 1080p: per-pixel white noise cost x5 in bitrate.
+  float g = hash(floor(vUv * vec2(640.0, 360.0)), uFrame) - 0.5;
   c += g * uGrain * (0.6 + 0.8 * L * (1.0 - L));
   c *= uFade;
   // Letterbox.
