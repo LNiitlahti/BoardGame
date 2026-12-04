@@ -199,13 +199,15 @@ class BoardRenderer {
                 30%  { filter: brightness(1.3); transform: translate(-50%, -50%) scale(0.97); }
                 100% { filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
             }
-            /* Territory layer: team-coloured lines along the edges of held hexes (see _renderTerritory). */
+            /* Territory layer: team-coloured lines along the edges of held hexes (see _renderTerritory).
+               Widths follow hexScale so the line looks the same on every page: the TV renders at
+               hexScale 1.5 (3.5 / 9 px there) and the admin, god and team boards at 1. */
             .territory-layer { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 32; overflow: visible; } /* above room hexes (30) so the line is not cut at their edge */
-            .territory-line { stroke: currentColor; stroke-width: 3.5px; fill: none; stroke-linecap: round; }
-            .territory-glow { stroke: currentColor; stroke-width: 9px; fill: none; stroke-linecap: round; opacity: 0.3; }
+            .territory-line { stroke: currentColor; stroke-width: NaNpx; fill: none; stroke-linecap: round; }
+            .territory-glow { stroke: currentColor; stroke-width: NaNpx; fill: none; stroke-linecap: round; opacity: 0.3; }
             /* Solid team-colour fill that fades out smoothly into the normal claimed look. */
             .capture-flash {
-                position: absolute; inset: 2px; pointer-events: none; z-index: 7;
+                position: absolute; inset: NaNpx; pointer-events: none; z-index: 7;
                 clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
                 animation: captureFlashFade 2.2s ease-out 1 both;
             }
@@ -538,8 +540,24 @@ class BoardRenderer {
 
             this.container.appendChild(hex);
         });
+        this._applyTeamColorVars(gameData);
         this._renderTerritory(gameData);
         if (prevBoard) this._flashChangedHexes(prevBoard, gameData.board || {});
+    }
+
+    /**
+     * Sets --team-N-alpha on the board container from the tournament's team colours, at full
+     * opacity, so every page's claimed-hex recolour, banner and room tint use the same colour the
+     * TV uses (view.html sets its own --tN-hex the same way). Scoped to the board: the pages'
+     * stylesheet defaults (half-transparent rgba) stay in force for the rest of their UI.
+     */
+    _applyTeamColorVars(gameData) {
+        (gameData.teams || []).forEach(team => {
+            const m = /^#?([0-9a-f]{6})$/i.exec(String(team.color || ''));
+            if (!m || team.id === undefined || team.id === null) return;
+            const r = parseInt(m[1].slice(0, 2), 16), g = parseInt(m[1].slice(2, 4), 16), b = parseInt(m[1].slice(4, 6), 16);
+            this.container.style.setProperty(`--team-${team.id}-alpha`, `rgba(${r}, ${g}, ${b}, 1)`);
+        });
     }
 
     /**
