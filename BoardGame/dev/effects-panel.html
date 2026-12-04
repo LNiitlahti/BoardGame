@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Effects panel (emulator demo only)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #141821; color: #e8e2d0; margin: 0; padding: 20px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: #9aa; font-size: 13px; margin-bottom: 18px; }
+  section { margin-bottom: 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #c8b37e; margin: 0 0 8px; }
+  button { font: inherit; padding: 8px 12px; margin: 0 6px 6px 0; border: 1px solid #555; border-radius: 6px; background: #222a38; color: #eee; cursor: pointer; }
+  button:hover { background: #2e3a52; }
+  button.t1 { border-color: #de392c; } button.t2 { border-color: #2278a3; } button.t3 { border-color: #2a9d6f; } button.t4 { border-color: #c48a1c; } button.t5 { border-color: #7b4fb0; }
+  #log { font: 12px/1.5 monospace; background: #0d1018; padding: 10px; border-radius: 6px; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  #blocked { display: none; background: #5a1d1d; padding: 12px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>Effects panel</h1>
+<div class="sub">Writes to the DEMO tournament in the local emulator. Refuses to run anywhere else. Keep the TV open in another window: <a id="tvlink" href="#" target="_blank" style="color:#c8b37e">open TV</a></div>
+<div id="status" style="margin:0 0 12px;color:#c8b37e"></div>
+<div id="blocked">Not the emulator demo. This page only works on localhost with the demo project.</div>
+<div id="panel" style="display:none">
+<section><h2>Capture flash (one random free hex)</h2>
+  <button class="t1" onclick="captureRandom(1)">Team 1 takes a hex</button>
+  <button class="t2" onclick="captureRandom(2)">Team 2 takes a hex</button>
+  <button class="t3" onclick="captureRandom(3)">Team 3 takes a hex</button>
+  <button class="t4" onclick="captureRandom(4)">Team 4 takes a hex</button>
+  <button class="t5" onclick="captureRandom(5)">Team 5 takes a hex</button>
+  <button onclick="wave()">Wave: 9 captures, one per second</button>
+  <button onclick="steal()">Steal: a held hex changes team</button>
+</section>
+<section><h2>Rooms</h2>
+  <button class="t1" onclick="captureRoom(1)">Team 1 takes a free room</button>
+  <button class="t3" onclick="captureRoom(3)">Team 3 takes a free room</button>
+  <button class="t5" onclick="captureRoom(5)">Team 5 takes a free room</button>
+  <button onclick="releaseRooms()">Free all rooms</button>
+</section>
+<section><h2>Hearts</h2>
+  <button class="t1" onclick="captureHeart(1, 'q0r0')">Team 1 takes the mountain heart</button>
+  <button class="t2" onclick="captureHeart(2, 'q0r0')">Team 2 takes the mountain heart</button>
+  <button class="t4" onclick="captureHeart(4, 'q0r0')">Team 4 takes the mountain heart</button>
+  <button class="t1" onclick="captureHeart(1)">Team 1 takes a side heart</button>
+  <button class="t3" onclick="captureHeart(3)">Team 3 takes a side heart</button>
+  <button class="t5" onclick="captureHeart(5)">Team 5 takes a side heart</button>
+  <button onclick="releaseHearts()">Free all hearts</button>
+</section>
+<section><h2>Phase on the TV (reload admin.html afterwards)</h2>
+  <button onclick="phase('scoring_hex')">Hex Scoring: heart flare</button>
+  <button onclick="phase('hex_placement_1')">Hex placement</button>
+  <button onclick="phase('board_resolved')">Board resolved</button>
+  <button onclick="phase('spell_window_1')">Spell window (full-screen slide)</button>
+  <button onclick="phase('matches_in_progress')">Matches</button>
+  <button onclick="phase('pre_game_setup')">Back to Setup</button>
+</section>
+<section><h2>Score strip</h2>
+  <button class="t1" onclick="points(1, 1)">Team 1 +1</button>
+  <button class="t2" onclick="points(2, 1)">Team 2 +1</button>
+  <button class="t3" onclick="points(3, 1)">Team 3 +1</button>
+  <button class="t4" onclick="points(4, 1)">Team 4 +1</button>
+  <button class="t5" onclick="points(5, 1)">Team 5 +1</button>
+  <button onclick="points(2, -1)">Team 2 −1</button>
+</section>
+<section><h2>Reset</h2>
+  <button onclick="clearBoard()">Empty the whole board</button>
+  <button onclick="zeroPoints()">All points to 0</button>
+</section>
+</div>
+<div id="log"></div>
+<script>window.BOARDGAME_BASE = '..';</script>
+<script defer src="../shared/scripts/firebase-loader.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+let tid = params.get('tournamentId') || null;   // null = newest demo-* tournament in the emulator
+const setTvLink = () => { document.getElementById('tvlink').href = '../full/view.html?tournamentId=' + tid; };
+if (tid) setTvLink();
+const logEl = document.getElementById('log');
+const log = (m) => { logEl.textContent = new Date().toLocaleTimeString() + '  ' + m + '\n' + logEl.textContent; };
+let ref = null, layoutCoords = null;
+
+// Do not depend on the loader's ready event: poll for the SDK, and say what is happening meanwhile.
+window.addEventListener('unhandledrejection', e => { const st = document.getElementById('status'); if (st) st.textContent = 'error: ' + ((e.reason && (e.reason.code + ' ' + e.reason.message)) || e.reason); });
+window.addEventListener('error', e => { const st = document.getElementById('status'); if (st) st.textContent = 'error: ' + e.message; });
+(async () => {
+  const status = document.getElementById('status');
+  const t0 = Date.now();
+  while (!window.firebaseDB && Date.now() - t0 < 20000) { status.textContent = 'connecting to the emulator…'; await new Promise(r => setTimeout(r, 300)); }
+  if (!window.firebaseDB) { status.textContent = 'Firebase did not load in 20 s. Is the demo stack running (node dev/tests/emulator/demo.js)? Hard-reload with Ctrl+F5.'; return; }
+  const projectId = (firebase.app().options || {}).projectId;
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!local || projectId !== 'demo-boardgame') { document.getElementById('blocked').style.display = 'block'; status.textContent = 'blocked'; return; }
+  if (!tid) {
+    // The demo launcher names its tournament demo-<date it was started>; take the newest one.
+    status.textContent = 'looking for a demo tournament…';
+    const col = window.firebaseDB.collection('tournaments');
+    const q = await Promise.race([
+      col.where(firebase.firestore.FieldPath.documentId(), '>=', 'demo-').where(firebase.firestore.FieldPath.documentId(), '<', 'demo.').get(),
+      new Promise(r => setTimeout(() => r(null), 15000))
+    ]);
+    if (q === null) { status.textContent = 'the emulator did not answer in 15 s. Reload the page once.'; return; }
+    const ids = q.docs.map(d => d.id).sort();
+    if (!ids.length) { status.textContent = 'no demo-* tournament in the emulator. Start the demo (node dev/tests/emulator/demo.js) or add ?tournamentId=<id>.'; return; }
+    tid = ids[ids.length - 1];
+    setTvLink();
+  }
+  ref = window.firebaseDB.collection('tournaments').doc(tid);
+  status.textContent = 'reading ' + tid + '…';
+  let snap;
+  try {
+    snap = await Promise.race([ref.get(), new Promise(r => setTimeout(() => r(null), 15000))]);
+  } catch (e) {
+    status.textContent = 'the read of ' + tid + ' failed: ' + (e && (e.code || '') + ' ' + (e.message || e));
+    return;
+  }
+  if (snap === null) { status.textContent = 'the read of ' + tid + ' did not answer in 15 s (emulator stall?). Reload the page once.'; return; }
+  if (!snap.exists) { status.textContent = 'tournament ' + tid + ' not found. Add ?tournamentId=<id> to the URL or start the demo.'; return; }
+  document.getElementById('panel').style.display = 'block';
+  status.textContent = 'connected to ' + tid + ' in the emulator';
+  log('ready');
+})();
+
+async function doc() { return (await ref.get()).data(); }
+function allCoords(t) {
+  // radius 7 for Version 2 boards, 5 for legacy
+  const radius = t.boardVersion === 2 ? 7 : 5;
+  const out = [];
+  for (let q = -radius; q <= radius; q++) for (let r = Math.max(-radius, -q - radius); r <= Math.min(radius, -q + radius); r++) out.push('q' + q + 'r' + r);
+  return out;
+}
+const hearts = ['q0r0', 'q-6r3', 'q-3r-3', 'q3r-6', 'q6r-3', 'q3r3', 'q-3r6'];
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+async function captureRandom(team) {
+  const t = await doc(); const board = t.board || {};
+  const free = allCoords(t).filter(c => !board[c] && !hearts.includes(c));
+  if (!free.length) return log('board is full');
+  const c = pick(free);
+  await ref.update({ ['board.' + c]: team }); log('team ' + team + ' took ' + c);
+}
+async function wave() {
+  const ring = ['q1r0', 'q1r-1', 'q0r-1', 'q-1r0', 'q-1r1', 'q0r1', 'q2r-1', 'q2r-2', 'q1r-2'];
+  const team = 1 + Math.floor(Math.random() * 5);
+  for (const c of ring) { await ref.update({ ['board.' + c]: team }); log('team ' + team + ' took ' + c); await new Promise(r => setTimeout(r, 1000)); }
+}
+async function steal() {
+  const t = await doc(); const board = t.board || {};
+  const held = Object.keys(board);
+  if (!held.length) return log('nothing held yet');
+  const c = pick(held); const team = 1 + ((board[c] % 5));
+  await ref.update({ ['board.' + c]: team }); log('team ' + team + ' stole ' + c + ' from team ' + board[c]);
+}
+async function captureRoom(team) {
+  const t = await doc(); const board = t.board || {};
+  const free = (t.rooms || []).filter(c => !board[c]);
+  if (!free.length) return log('no free room');
+  const c = pick(free);
+  await ref.update({ ['board.' + c]: team }); log('team ' + team + ' took room ' + c);
+}
+async function captureHeart(team, coord) {
+  // coord given = that heart; otherwise a random side heart (held ones included, so it also shows a steal)
+  const c = coord || pick(hearts.slice(1));
+  await ref.update({ ['board.' + c]: team }); log('team ' + team + ' took heart ' + c);
+}
+async function releaseHearts() {
+  const t = await doc(); const board = { ...(t.board || {}) };
+  hearts.forEach(c => delete board[c]);
+  await ref.update({ board }); log('all hearts freed');
+}
+async function releaseRooms() {
+  const t = await doc(); const board = { ...(t.board || {}) };
+  (t.rooms || []).forEach(c => delete board[c]);
+  await ref.update({ board }); log('all rooms freed');
+}
+async function phase(name) { await ref.update({ 'currentPhase.name': name }); log('phase -> ' + name); }
+async function points(team, delta) {
+  const t = await doc();
+  const teams = (t.teams || []).map(x => x.id === team ? { ...x, points: Math.max(0, (x.points || 0) + delta) } : x);
+  await ref.update({ teams }); log('team ' + team + ' points -> ' + teams.find(x => x.id === team).points);
+}
+async function clearBoard() { await ref.update({ board: {} }); log('board emptied'); }
+async function zeroPoints() {
+  const t = await doc();
+  await ref.update({ teams: (t.teams || []).map(x => ({ ...x, points: 0 })) }); log('points reset');
+}
+</script>
+</body>
+</html>
