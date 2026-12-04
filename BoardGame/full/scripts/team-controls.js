@@ -385,10 +385,13 @@ function renderPhaseBanner() {
             const r = (gameData.lobbyReady || {})[currentUser?.uid] || {};
             // Discord readiness is written automatically when the bot moves
             // the player into voice — the only manual confirm is the game
-            // lobby.
-            const confirmed = r.gameLobby === true || r.ready === true;
+            // lobby, and only when the tournament's lobby check is on.
+            const needLobby = _lobbyConfirmRequired();
+            const confirmed = !needLobby || r.gameLobby === true || r.ready === true;
             if (confirmed) {
-                desc = 'You are confirmed. Waiting for the remaining players...';
+                desc = needLobby
+                    ? 'You are confirmed. Waiting for the remaining players...'
+                    : `Match ${mySlot} — join the game lobby; Discord moves you automatically and the match starts when everyone is in.`;
                 action = false;
             } else {
                 desc = `Match ${mySlot} — you'll be moved into Discord automatically. Confirm once you're in the game lobby.`;
@@ -427,9 +430,12 @@ function renderPhaseBanner() {
             const lobbyActive = gameData.currentPhase?.challengeLobbyState === 'lobby';
             if (lobbyActive) {
                 const r = (gameData.lobbyReady || {})[currentUser?.uid] || {};
-                const confirmed = r.gameLobby === true || r.ready === true;
+                const needLobby = _lobbyConfirmRequired();
+                const confirmed = !needLobby || r.gameLobby === true || r.ready === true;
                 if (confirmed) {
-                    desc = 'You are confirmed for the challenge game. Waiting for the remaining players...';
+                    desc = needLobby
+                        ? 'You are confirmed for the challenge game. Waiting for the remaining players...'
+                        : 'Join the challenge game lobby; Discord moves you automatically and the game starts when everyone is in.';
                     action = false;
                 } else {
                     desc = "You're in the challenge game — you'll be moved into Discord automatically. Confirm once you're in the game lobby.";
@@ -475,6 +481,7 @@ function renderTeammates() {
     const myLobbySlot = gameData?.currentPhase?.name === 'matches_in_progress' ? _getMyActiveSlot() : null;
     const isLobbyPhase = !!myLobbySlot && gameData?.currentPhase?.slots?.[myLobbySlot] === 'lobby';
     const lobbyReady = gameData?.lobbyReady || {};
+    const needLobby = _lobbyConfirmRequired();
 
     // Find match assignment info for this team (discord channel, side label, lobby creator)
     const matchInfo = _getTeamMatchInfo();
@@ -491,7 +498,13 @@ function renderTeammates() {
             const dc = r.discord === true || r.ready === true;
             const canClick = isLobbyPhase;
 
-            if (isLobbyPhase) {
+            if (isLobbyPhase && !needLobby) {
+                // Lobby check off: nothing to press, only the bot's Discord move shows
+                readyHTML = `
+                    <div class="teammate-ready-indicators">
+                        <span class="teammate-ready-icon ${dc ? 'on' : ''}" title="Discord — moved automatically by the bot">&#x1F3A7;${dc ? '&#x2713;' : ''}</span>
+                    </div>`;
+            } else if (isLobbyPhase) {
                 // Clickable for yourself AND teammates — team members can
                 // confirm Discord/lobby status on each other's behalf
                 const uidArg = isYou ? '' : `, '${player.uid}'`;
@@ -509,7 +522,7 @@ function renderTeammates() {
                 readyHTML = `
                     <div class="teammate-ready-indicators">
                         <span class="teammate-ready-icon ${dc ? 'on' : ''}">&#x1F3A7;</span>
-                        <span class="teammate-ready-icon ${gl ? 'on' : ''}">&#x1F3AE;</span>
+                        ${needLobby ? `<span class="teammate-ready-icon ${gl ? 'on' : ''}">&#x1F3AE;</span>` : ''}
                     </div>`;
             }
         }
@@ -2381,7 +2394,9 @@ function renderMatchPanel(isLobbyPhase) {
 
     if (subtitle) {
         subtitle.textContent = isLobbyPhase
-            ? 'Join your game lobby and Discord channel, then confirm ready'
+            ? (_lobbyConfirmRequired()
+                ? 'Join your game lobby and Discord channel, then confirm ready'
+                : 'Join your game lobby and Discord channel; the match starts when everyone is in Discord')
             : 'Review your upcoming match for this round';
     }
     if (waitingFooter) waitingFooter.style.display = isLobbyPhase ? 'none' : '';
@@ -2393,7 +2408,7 @@ function renderMatchPanel(isLobbyPhase) {
     // renderReadinessStatus()'s own readiness rendering below.
     if (matchSection) {
         const r = (gameData.lobbyReady || {})[currentUser?.uid] || {};
-        const confirmed = r.gameLobby === true || r.ready === true;
+        const confirmed = !_lobbyConfirmRequired() || r.gameLobby === true || r.ready === true;
         matchSection.classList.toggle('action-needed', isLobbyPhase && !confirmed);
     }
 
@@ -2530,11 +2545,12 @@ function renderReadinessStatus() {
                     <div>
                         ${players.map(p => {
                             const r = lobbyReady[p.uid] || {};
-                            const gl = r.gameLobby === true || r.ready === true;
+                            const needLobby = _lobbyConfirmRequired();
+                            const gl = !needLobby || r.gameLobby === true || r.ready === true;
                             const dc = r.discord === true || r.ready === true;
                             const isYou = p.uid === currentUser.uid;
                             return `<span class="ready-player ${gl && dc ? 'is-ready' : 'not-ready'}">
-                                <span class="ready-icon ${gl ? 'on' : ''}">${ICON_SVGS.gamepad2}</span>
+                                ${needLobby ? `<span class="ready-icon ${gl ? 'on' : ''}">${ICON_SVGS.gamepad2}</span>` : ''}
                                 <span class="ready-icon ${dc ? 'on' : ''}">${ICON_SVGS.headphones}</span>
                                 ${p.name || 'Player'}${isYou ? ' (you)' : ''}
                             </span>`;
@@ -2545,6 +2561,15 @@ function renderReadinessStatus() {
         }).join('');
 
     container.innerHTML = teamsHTML || '<p style="color: var(--text-muted);">No teams need to ready up.</p>';
+}
+
+/**
+ * Tournament setting: must players confirm the game lobby (default off)?
+ * Off: the bot's Discord move alone makes a player ready. Mirrors
+ * PhaseManager.lobbyConfirmRequired() on the admin side.
+ */
+function _lobbyConfirmRequired() {
+    return gameData?.lobbyConfirmRequired === true;
 }
 
 /**

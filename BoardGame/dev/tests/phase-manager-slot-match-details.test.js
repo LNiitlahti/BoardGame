@@ -130,14 +130,15 @@ test('getLobbyPlayerStatuses resolves names from rosters and readiness from lobb
         lobbyReady: {
             u1: { gameLobby: true, discord: false },
             u2: { ready: true } // legacy flag implies both
-        }
+        },
+        lobbyConfirmRequired: true // the lobby check is off by default (phase-manager-lobby-confirm.test.js)
     });
     const pm = new PhaseManager(gs, {});
     const statuses = pm.getLobbyPlayerStatuses(1);
 
     assert.deepStrictEqual(statuses, [
-        { uid: 'u1', name: 'Alice', teamName: 'Red Dragons', gameLobby: true,  discord: false },
-        { uid: 'u2', name: 'Bob',   teamName: 'Blue Owls',   gameLobby: true,  discord: true }
+        { uid: 'u1', name: 'Alice', teamName: 'Red Dragons', teamColor: null, gameLobbyRequired: true, gameLobby: true,  discord: false },
+        { uid: 'u2', name: 'Bob',   teamName: 'Blue Owls',   teamColor: null, gameLobbyRequired: true, gameLobby: true,  discord: true }
     ]);
 });
 

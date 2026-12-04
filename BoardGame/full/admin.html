@@ -208,6 +208,11 @@
                     <span class="stat-value" id="spellsActiveValue">Off</span>
                     <span class="stat-edit-icon">&#9998;</span>
                 </div>
+                <div class="stat-badge stat-badge-editable" onclick="openLobbyConfirmModal()" title="Toggle whether players must confirm the game lobby on team.html before a match lobby counts as ready (Discord is always required)">
+                    <span class="stat-label">Lobby check</span>
+                    <span class="stat-value" id="lobbyConfirmValue">Off</span>
+                    <span class="stat-edit-icon">&#9998;</span>
+                </div>
                 <button class="btn primary" id="legacyNextRoundBtn" onclick="advanceRound()">Next Round</button>
                 <div class="status-message" id="statusMessage"></div>
             </div>
@@ -895,6 +900,32 @@
                 <div class="dialog-footer">
                     <button class="btn secondary" onclick="closeSpellsActiveModal()">Cancel</button>
                     <button class="btn primary" onclick="saveSpellsActive(this)">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lobby Check Modal -->
+    <div id="lobbyConfirmModal" class="phase-modal" style="display: none;">
+        <div class="phase-modal-content dialog-sm">
+            <div class="phase-modal-header">
+                <h2>Lobby check</h2>
+                <button onclick="closeLobbyConfirmModal()" style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;">&times;</button>
+            </div>
+            <div class="phase-modal-body">
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">
+                    Off (default): a match lobby is ready as soon as the Discord bot has moved every player into voice. Players press nothing.
+                    On: each player must also tap "Lobby" on team.html once they are in the game lobby. Can be changed at any time, also mid-round.
+                </p>
+                <div class="form-group">
+                    <label style="color: var(--text-secondary); font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="lobbyConfirmInput" style="width: 18px; height: 18px;">
+                        Players must confirm the game lobby
+                    </label>
+                </div>
+                <div class="dialog-footer">
+                    <button class="btn secondary" onclick="closeLobbyConfirmModal()">Cancel</button>
+                    <button class="btn primary" onclick="saveLobbyConfirm(this)">Save</button>
                 </div>
             </div>
         </div>

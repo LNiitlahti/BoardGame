@@ -826,6 +826,12 @@ class GodApp {
                     Spells Active (players see digital spell cards on team.html)
                 </label>
             </div>
+            <div class="form-group" style="margin-top: 12px;">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="editTournamentLobbyConfirm" ${t.lobbyConfirmRequired === true ? 'checked' : ''} style="width: 18px; height: 18px;">
+                    Lobby check (players must confirm the game lobby; off = Discord move alone makes them ready)
+                </label>
+            </div>
             <div style="display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end;">
                 <button class="btn secondary" onclick="closeEditModal()">Cancel</button>
                 <button class="btn primary" onclick="saveTournamentEdits()">Save Changes</button>
@@ -852,10 +858,11 @@ class GodApp {
         if (!name) { this.ui.showStatus('Name cannot be empty', 'warning'); return; }
         const winCondition = Math.max(1, parseInt(winInput?.value, 10) || 50);
         const spellsActive = !!spellsInput?.checked;
+        const lobbyConfirmRequired = !!document.getElementById('editTournamentLobbyConfirm')?.checked;
 
         try {
             await window.firebaseDB.collection('tournaments').doc(this._editingTournamentId).update({
-                name, winCondition, spellsActive
+                name, winCondition, spellsActive, lobbyConfirmRequired
             });
             this.ui.showStatus('Tournament updated', 'success');
             this.closeEditModal();

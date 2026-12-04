@@ -11,11 +11,11 @@ function makeGs() {
     return {
         currentPhase: { name: 'matches_in_progress', roundNumber: 2, startedAt: 1, slots: { 1: 'done', 2: 'lobby' } },
         teams: [
-            { id: 1, name: 'Tiimi 1', players: [{ id: 'p1', uid: 'u1', name: 'Pelaaja01' }, { id: 'p2', uid: 'u2', name: 'Pelaaja02' }] },
+            { id: 1, name: 'Tiimi 1', color: '#ff4444', players: [{ id: 'p1', uid: 'u1', name: 'Pelaaja01' }, { id: 'p2', uid: 'u2', name: 'Pelaaja02' }] },
             { id: 2, name: 'Tiimi 2', players: [{ id: 'p3', uid: 'u3', name: 'Pelaaja03' }, { id: 'p4', uid: 'u4', name: 'Pelaaja04' }] },
             { id: 3, name: 'Tiimi 3', players: [{ id: 'p5', uid: 'u5', name: 'Pelaaja05' }, { id: 'p6', uid: 'u6', name: 'Pelaaja06' }] },
             { id: 4, name: 'Tiimi 4', players: [{ id: 'p7', uid: 'u7', name: 'Pelaaja07' }, { id: 'p8', uid: 'u8', name: 'Pelaaja08' }] },
-            { id: 5, name: 'Tiimi 5', players: [{ id: 'p9', uid: 'u9', name: 'Pelaaja09' }, { id: 'p10', uid: 'u10', name: 'Pelaaja10' }] }
+            { id: 5, name: 'Tiimi 5', color: '#4488ff', players: [{ id: 'p9', uid: 'u9', name: 'Pelaaja09' }, { id: 'p10', uid: 'u10', name: 'Pelaaja10' }] }
         ],
         players: {
             p1: { id: 'p1', name: 'Pelaaja01', teamId: 1 }, p2: { id: 'p2', name: 'Pelaaja02', teamId: 1 },
@@ -71,4 +71,19 @@ test('lobby card groups the ready chips under the side each player is on', () =>
     assert.ok(sidesA[0].includes('is-ready') && sidesA[1].includes('not-ready'));
     assert.ok(!html.includes('TEAM A'));
     assert.ok(!html.includes('<div class="slot-lobby-players">'), 'no leftover flat list when every player sits on a side');
+});
+
+test('lobby chips: ready = check mark, not ready = the two halves, name always in team colour', () => {
+    const pm = new PhaseManager(makeGs(), {});
+    pm._escHtml = (v) => String(v);
+    const html = pm.renderSlotDetailsHtml(2, { players: true });
+    const chipOf = (name) => html.slice(html.lastIndexOf('<span class="slot-lobby-player', html.indexOf(name)), html.indexOf(name) + name.length);
+    const ready = chipOf('Pelaaja01');
+    assert.ok(ready.includes('is-ready') && ready.includes('slot-ready-icon on'), 'ready chip is green with its icon lit');
+    assert.ok(ready.includes('style="color:#ff4444"'), 'ready name wears team colour');
+    const half = chipOf('Pelaaja09');
+    assert.ok(half.includes('not-ready'), 'half-ready chip is not ready');
+    assert.ok(half.includes('style="color:#4488ff"'), 'not-ready name wears team colour');
+    const none = chipOf('Pelaaja05');
+    assert.ok(none.includes('not-ready') && !none.includes('style="color:'), 'team without a colour gets no inline colour');
 });

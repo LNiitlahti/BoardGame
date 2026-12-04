@@ -242,7 +242,7 @@ Same as any spell window. Press "Continue".
 Two cards appear: Match 1 and Match 2. Each card goes through the same steps:
 
 1. Setup: no match yet. Press "Auto-Generate" on the card. It builds a balanced match for 5 teams of 2. Or press "+ Match" to build one by hand (section 5).
-2. "Open Lobby": players see the match on team.html, Discord moves them (section 7). The card then waits for everyone to be ready. It moves on by itself when all are ready. If someone cannot press ready, press "Force Ready" and confirm.
+2. "Open Lobby": players see the match on team.html, Discord moves them (section 7). The card then waits for everyone to be ready. It moves on by itself when all are ready. By default "ready" means the Discord move has happened; players press nothing. If you want players to also confirm the game lobby on their phones, press the "Lobby check" badge in the top strip and turn it on (you can turn it on or off at any time, even mid-round; the badge sits next to "Win At" and "Spells", and god.html's edit-tournament window has the same switch). If someone cannot get ready, press "Force Ready" and confirm.
 3. "Start": starts the match. For AoE4 and SC2 the card offers "Start both" (3v3 plus 2v2 together).
 4. The match is live. When the game ends, press "Confirm Game Result" on the live card. Press "A Wins" or "B Wins" (the sides are named A, B, ...). Or press the quick buttons "A Wins" / "B Wins" on the live card itself. Players may vote on their phones first. A "Vote: ..." pill shows. Your click is the final answer.
 5. After the result the card says "All results confirmed". Press "Mark Match N Done". If not everyone played, a window "Not Everyone Has Played" asks you; press "Mark Done Anyway" only if intended.
@@ -317,7 +317,7 @@ Juha may change games or order. Do this:
 ## 6. You are also a player
 
 - Link your own account to your own slot (section 2.2).
-- Put your phone on https://boardgame.niitlahti.fi/full/team.html logged in as your player account. Use it for the lobby ready check and result votes of your team.
+- Put your phone on https://boardgame.niitlahti.fi/full/team.html logged in as your player account. Use it for the result votes of your team (and the lobby ready check, if you turned "Lobby check" on).
 - A second tab on the laptop with the same account might work, but is not tested (verify on Tue rehearsal). Use the phone.
 - admin.html does not show your team chat.
 - If you are busy with admin work: press "Force Ready" on the slot card instead of readying yourself.

@@ -1563,6 +1563,7 @@ class DisplayManager {
      */
     _renderMatchGroup(m, data) {
         const lobbyReady = data.lobbyReady || {};
+        const needLobby = data.lobbyConfirmRequired === true;
         const dotSvg = (ready) => `<svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="color:${ready ? '#22c55e' : '#ef4444'}"><circle cx="12" cy="12" r="8"/></svg>`;
 
         const gameName = this._getGameDisplayName(m.game || m.gameType);
@@ -1576,12 +1577,12 @@ class DisplayManager {
                 const color = this._getPlayerCurrentColor(p);
                 const name = this._getPlayerCurrentName(p);
                 const r = lobbyReady[p.uid] || {};
-                const gl = r.gameLobby === true || r.ready === true;
+                const gl = !needLobby || r.gameLobby === true || r.ready === true;
                 const dc = r.discord === true || r.ready === true;
                 return `
                     <div class="dm-dual-ready-row">
                         <span class="dm-dual-ready-name" style="color:${color};">${name}</span>
-                        <span class="dm-dual-ready-indicator">${dotSvg(gl)}${ICON_SVGS.gamepad2}</span>
+                        ${needLobby ? `<span class="dm-dual-ready-indicator">${dotSvg(gl)}${ICON_SVGS.gamepad2}</span>` : ''}
                         <span class="dm-dual-ready-indicator">${dotSvg(dc)}${ICON_SVGS.headphones}</span>
                     </div>`;
             }).join('');
@@ -2221,13 +2222,13 @@ class DisplayManager {
         return (m.teams || m.sides || []).flatMap(t => this._getMatchTeamPlayers(t));
     }
 
-    /** Same readiness rule as _renderMatchGroup: game lobby AND Discord. */
-    _countUnready(matches, lobbyReady) {
+    /** Same readiness rule as _renderMatchGroup: Discord, plus the game lobby when the lobby check is on. */
+    _countUnready(matches, lobbyReady, needLobby = false) {
         let n = 0;
         for (const m of matches) {
             for (const p of this._matchPlayers(m)) {
                 const r = (p.uid && lobbyReady[p.uid]) || {};
-                const gl = r.gameLobby === true || r.ready === true;
+                const gl = !needLobby || r.gameLobby === true || r.ready === true;
                 const dc = r.discord === true || r.ready === true;
                 if (!(gl && dc)) n++;
             }
@@ -2274,7 +2275,7 @@ class DisplayManager {
             const state = data.currentPhase?.challengeLobbyState;
             if (state === 'lobby') {
                 const active = queue.filter(m => m.isChallenge === true && m.status !== 'completed');
-                return { text: `Challenge: waiting for ${plural(this._countUnready(active, lobbyReady))}` };
+                return { text: `Challenge: waiting for ${plural(this._countUnready(active, lobbyReady, data.lobbyConfirmRequired === true))}` };
             }
             if (state === 'ready') return { text: 'Challenge: starting shortly' };
             return { text: queue.some(m => m.isChallenge === true && m.status === 'ongoing')
@@ -2293,7 +2294,7 @@ class DisplayManager {
                 if (sub === 'lobby') {
                     const active = queue.filter(m => m.status !== 'completed' &&
                         this._matchBelongsToSlot(m, slot, round, startedAt));
-                    const n = this._countUnready(active, lobbyReady);
+                    const n = this._countUnready(active, lobbyReady, data.lobbyConfirmRequired === true);
                     parts.push(n > 0 ? `Match ${slot} waiting for ${plural(n)}` : `Match ${slot} ready`);
                     continue;
                 }

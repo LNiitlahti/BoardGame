@@ -356,7 +356,7 @@ First-time user confusion (setup.html)
 | Matches phase: two slot cards, each setup > Open Lobby > Force Ready/auto > Start > confirm > Mark Done | right column `#matchSlotCards` | adapter :858-985, 1020-1120 | READY | e2e-full-flow.js `runMatchSlot`, `T/e2e-round-advance.js`, `T/phase-manager-slot-*.test.js`, `T/e2e-slot-tagging-sanity.js` | Slots with shared players block each other (phase-manager-slot-conflicts.test.js). "Set Target" picks which slot new matches join |
 | Auto-generate on slot card | slot card button | adapter :871; match-dialog.js:236 | CAVEAT | e2e-full-flow.js (5 teams) | requires exactly 5 teams x2 (see section 0) |
 | 3v3+2v2 pair: "Start both" | slot card | adapter :935-950 | READY | `T/e2e-asymmetric-teams.js` | |
-| Lobby ready check (players tap Discord/lobby ready on team.html) | slot lobby | adapter :912-925 | CAVEAT | `T/e2e-ready-check.js` (found must-ready population bug then, later fixed per `T/phase-manager-lobby-reset.test.js` modern shape) | After lobby, no way to retro-confirm readiness (e2e-ready-check.js part 3) |
+| Lobby ready check (Discord move by the bot; players tap "Lobby" on team.html only when the Lobby check setting is on, default off) | slot lobby | adapter :912-925 | CAVEAT | `T/e2e-ready-check.js` (found must-ready population bug then, later fixed per `T/phase-manager-lobby-reset.test.js` modern shape) | After lobby, no way to retro-confirm readiness (e2e-ready-check.js part 3) |
 | Force Ready (per slot) | slot card | adapter :912-925, 2505 | READY | `phase-manager-slot-conflicts.test.js` ("force still opens the lobby") | confirm modal says no un-ready |
 | Start match / group start with out-of-flow warnings | slot card | adapter :2631-2810 | CAVEAT | `T/e2e-next-up-availability.js` (selection only) | |
 | "Mark Match N Done" incl. "Not everyone played" warning | slot card | adapter :958-985 | READY | e2e-full-flow.js; phase-manager-slot-requirements.test.js | |
@@ -414,7 +414,7 @@ First-time user confusion (admin flow)
 | Queue list with drag reorder and tap-select | right column | admin.js:4894-5200 | CAVEAT | `admin-html-structure.test.js` (structure only) | |
 | Screens menu: View (spectator), Stats, Onboarding, Onboarding TV, Match list, Seating | "Screens ▾" | admin.html:134-141; admin.js:6768-6830 | CAVEAT | none | opens new windows; `window.open(..., 'width=1920,height=1080')` for View |
 | Refresh button | stats strip | admin.html:180 | CAVEAT | none | reloads tournament |
-| Top stats strip: Round, Games, Hearts, Hexes, Win At, Pace, Spells | admin | admin.html:178-212 | READY | e2e-full-flow.js reads state | |
+| Top stats strip: Round, Games, Hearts, Hexes, Win At, Pace, Spells, Lobby check | admin | admin.html:178-217 | READY | e2e-full-flow.js reads state | Lobby check = `gameState.lobbyConfirmRequired`, default OFF (Discord move alone makes a player ready); also in god.html edit-tournament modal; `T/phase-manager-lobby-confirm.test.js` |
 | Legacy "Next Round" button | stats strip | admin.html:211; adapter :2230 | HIDE | adapter hides it once phase system initialized | Only visible before init; dead path |
 | Mobile bottom action bar | <=900px | admin-mobile-bar.js | CAVEAT | mobile-audit (admin @820) only checks layout | mirrors one primary action |
 | Board/Match layout auto-switch + manual toggle (key `M`) | shell | admin-layout.js | READY | `T/admin-layout-mode.test.js` | |

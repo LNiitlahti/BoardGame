@@ -859,6 +859,8 @@ h1, h2, h3, h4, h5, h6 {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* Room for the NEXT badge that sits 7px above the first queue row */
+    padding-top: 8px;
 }
 
 .queue-empty {

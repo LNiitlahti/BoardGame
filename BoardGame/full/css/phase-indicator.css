@@ -581,6 +581,13 @@
   white-space: normal;
   line-height: 1.3;
 }
+.live-match-player {
+  font-weight: 600;
+}
+.live-match-vs {
+  opacity: 0.6;
+  margin: 0 2px;
+}
 .live-match-teams {
   font-size: 0.78rem;
   color: var(--text-secondary, rgba(247, 240, 227, 0.8));
@@ -743,12 +750,17 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .slot-lobby-player.not-ready {
-  border-color: rgba(255, 120, 80, 0.45);
-  color: var(--warning, #ffb37a);
+  border-color: rgba(240, 199, 94, 0.55);
+  color: #f0c75e;
 }
 .slot-lobby-player.is-ready {
-  border-color: rgba(120, 220, 140, 0.35);
+  border-color: rgba(120, 220, 140, 0.45);
   color: var(--success, #9fdca8);
+}
+/* Player name in team colour; the chip colour (yellow / green) stays on the border and icons */
+.slot-lobby-name {
+  font-weight: 600;
+  color: var(--text-primary, #f7f0e3);
 }
 .slot-ready-icon {
   display: inline-flex;

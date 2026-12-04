@@ -1386,6 +1386,7 @@ class PhaseManager {
                 if (mustReady.length === 0) {
                     return [{ label: 'No players need to ready up', met: true }];
                 }
+                const needLobby = this.lobbyConfirmRequired();
 
                 const lobbyCount = mustReady.filter(uid => {
                     const r = lobbyReady[uid];
@@ -1397,7 +1398,7 @@ class PhaseManager {
                 }).length;
 
                 return [
-                    { label: `Game lobby: ${lobbyCount}/${mustReady.length}`, met: lobbyCount === mustReady.length },
+                    ...(needLobby ? [{ label: `Game lobby: ${lobbyCount}/${mustReady.length}`, met: lobbyCount === mustReady.length }] : []),
                     { label: `Discord: ${discordCount}/${mustReady.length}`, met: discordCount === mustReady.length }
                 ];
             }
@@ -1917,13 +1918,25 @@ class PhaseManager {
      * @param {number|'challenge'} slot
      * @returns {Array<{uid, name, teamName, gameLobby, discord}>}
      */
+    /**
+     * Whether players must press "I'm in the game lobby" before a lobby
+     * counts as ready. OFF unless the tournament says otherwise: players
+     * rarely bother, and the Discord move (written by the bot) is the part
+     * that matters. Admin (Lobby check badge) or god (edit tournament) can
+     * flip it at any time; readiness is re-evaluated from the stored flags.
+     */
+    lobbyConfirmRequired() {
+        return this._gameState?.lobbyConfirmRequired === true;
+    }
+
     getLobbyPlayerStatuses(slot) {
         const gs = this._gameState;
         const lobbyReady = gs.lobbyReady || {};
+        const needLobby = this.lobbyConfirmRequired();
         const rosterByUid = new Map();
         (gs.teams || []).forEach(team => {
             (team.players || []).forEach(p => {
-                if (p.uid) rosterByUid.set(p.uid, { name: p.name, teamName: team.name });
+                if (p.uid) rosterByUid.set(p.uid, { name: p.name, teamName: team.name, teamColor: team.color || null });
             });
         });
         return this._getPlayersWhoMustReadyForSlot(slot).map(uid => {
@@ -1933,7 +1946,9 @@ class PhaseManager {
                 uid,
                 name: roster?.name || r.name || String(uid).slice(0, 8),
                 teamName: roster?.teamName || null,
-                gameLobby: r.gameLobby === true || r.ready === true,
+                teamColor: roster?.teamColor || null,
+                gameLobbyRequired: needLobby,
+                gameLobby: !needLobby || r.gameLobby === true || r.ready === true,
                 discord: r.discord === true || r.ready === true
             };
         });
@@ -2040,6 +2055,7 @@ class PhaseManager {
         if (mustReady.length === 0) {
             return [{ label: 'No players need to ready up', met: true }];
         }
+        const needLobby = this.lobbyConfirmRequired();
 
         const lobbyCount = mustReady.filter(uid => {
             const r = lobbyReady[uid];
@@ -2051,7 +2067,7 @@ class PhaseManager {
         }).length;
 
         return [
-            { label: `Game lobby: ${lobbyCount}/${mustReady.length}`, met: lobbyCount === mustReady.length },
+            ...(needLobby ? [{ label: `Game lobby: ${lobbyCount}/${mustReady.length}`, met: lobbyCount === mustReady.length }] : []),
             { label: `Discord: ${discordCount}/${mustReady.length}`, met: discordCount === mustReady.length }
         ];
     }
@@ -2315,12 +2331,20 @@ class PhaseManager {
         }));
         const statusOf = (id) => statusById.get(uidOfPlayerId.get(String(id)) || String(id));
         const placed = new Set();
-        const chip = (p) =>
-            `<span class="slot-lobby-player ${p.gameLobby && p.discord ? 'is-ready' : 'not-ready'}"` +
-            ` title="${this._escHtml(p.teamName || '')}">` +
-            `<span class="slot-ready-icon ${p.gameLobby ? 'on' : ''}" title="Game lobby (player-confirmed)">${ICON_SVGS.gamepad2}</span>` +
-            `<span class="slot-ready-icon ${p.discord ? 'on' : ''}" title="Discord (moved automatically)">${ICON_SVGS.headphones}</span>` +
-            this._escHtml(p.name) + `</span>`;
+        // Ready = green with a check mark; not ready = yellow with the two
+        // halves (game lobby, Discord) lit as they come in. The name always
+        // wears the player's team colour so a wrong-side player stands out.
+        const chip = (p) => {
+            const ready = p.gameLobby && p.discord;
+            const color = /^#[0-9a-fA-F]{3,8}$/.test(String(p.teamColor || '')) ? p.teamColor : '';
+            const icons = ready
+                ? `<span class="slot-ready-icon on" title="Ready: in game lobby and on Discord">${ICON_SVGS.check}</span>`
+                : (p.gameLobbyRequired === false ? '' : `<span class="slot-ready-icon ${p.gameLobby ? 'on' : ''}" title="Game lobby (player-confirmed)">${ICON_SVGS.gamepad2}</span>`) +
+                  `<span class="slot-ready-icon ${p.discord ? 'on' : ''}" title="Discord (moved automatically)">${ICON_SVGS.headphones}</span>`;
+            return `<span class="slot-lobby-player ${ready ? 'is-ready' : 'not-ready'}"` +
+                ` title="${this._escHtml(p.teamName || '')}">` + icons +
+                `<span class="slot-lobby-name"${color ? ` style="color:${color}"` : ''}>${this._escHtml(p.name)}</span></span>`;
+        };
 
         const matchesHtml = this.getSlotMatchDetails(slot).map(m => {
             const sides = m.sides.map(s =>

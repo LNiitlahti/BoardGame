@@ -888,7 +888,7 @@
 
         if (sub === 'lobby') {
             return {
-                text: 'Waiting for players to ready up (auto-advances when done).',
+                text: _lobbyWaitText(),
                 primary: {
                     label: 'Force Ready',
                     action: () => _openFlowConfirm({
@@ -1066,9 +1066,7 @@
                 ? _ongoingSlotMatches(slot).map(game => {
                     const gameName = (typeof getGameDisplayName === 'function')
                         ? getGameDisplayName(game.game || game.gameType) : (game.game || 'Match');
-                    const matchup = (game.teams || game.sides || [])
-                        .map(side => getMatchTeamPlayers(side).map(p => p.name).filter(Boolean).join(', ') || 'TBD')
-                        .join(' vs ');
+                    const matchup = _matchupHtml(game);
                     // Team-level line ("Tiimi 1 vs Tiimi 2 (split: Tiimi 4)", 3v3) from the same
                     // detail the lobby card shows, so the admin reads teams first, players second.
                     const detail = (_phaseManager.getSlotMatchDetails(slot) || []).find(d => d.id === game.id);
@@ -1080,7 +1078,7 @@
                             <div class="live-match-info">
                                 <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
                                 ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
-                                <span class="live-match-players">${_esc(matchup)}</span>
+                                <span class="live-match-players">${matchup}</span>
                             </div>
                             <div class="live-match-actions">
                                 <button class="btn-small primary" onclick="event.stopPropagation(); openQuickConfirm(${game.id})">${ICON_SVGS.check} Confirm Game Result</button>
@@ -1150,7 +1148,7 @@
 
         if (sub === 'lobby') {
             return {
-                text: 'Waiting for players to ready up (auto-advances when done).',
+                text: _lobbyWaitText(),
                 primary: {
                     label: 'Force Ready',
                     action: () => _openFlowConfirm({
@@ -1242,9 +1240,7 @@
                 ? _ongoingChallengeSlotMatches(slotId).map(game => {
                     const gameName = (typeof getGameDisplayName === 'function')
                         ? getGameDisplayName(game.game || game.gameType) : (game.game || 'Match');
-                    const matchup = (game.teams || game.sides || [])
-                        .map(side => getMatchTeamPlayers(side).map(p => p.name).filter(Boolean).join(', ') || 'TBD')
-                        .join(' vs ');
+                    const matchup = _matchupHtml(game);
                     // Team-level line ("Tiimi 1 vs Tiimi 2 (split: Tiimi 4)", 3v3) from the same
                     // detail the lobby card shows, so the admin reads teams first, players second.
                     const detail = (_phaseManager.getSlotMatchDetails(slotId) || []).find(d => d.id === game.id);
@@ -1256,7 +1252,7 @@
                             <div class="live-match-info">
                                 <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
                                 ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
-                                <span class="live-match-players">${_esc(matchup)}</span>
+                                <span class="live-match-players">${matchup}</span>
                             </div>
                             <div class="live-match-actions">
                                 <button class="btn-small primary" onclick="event.stopPropagation(); openQuickConfirm(${game.id})">${ICON_SVGS.check} Confirm Game Result</button>
@@ -1950,6 +1946,21 @@
      * interpolate into an inline style attribute. Anything that isn't a plain
      * hex colour falls back to the adapter's usual neutral grey.
      */
+    /**
+     * "Pelaaja01, Pelaaja02 vs Pelaaja03" for a live card, each name in its
+     * player's team colour so the admin can check the sides at a glance.
+     * Returns HTML (names escaped, colours limited to plain hex).
+     */
+    function _matchupHtml(game) {
+        return (game.teams || game.sides || []).map(side => {
+            const names = getMatchTeamPlayers(side).filter(p => p && p.name).map(p => {
+                const c = (typeof p.teamColor === 'string' && _HEX_COLOR_RE.test(p.teamColor)) ? p.teamColor : '';
+                return `<span class="live-match-player"${c ? ` style="color:${c}"` : ''}>${_esc(p.name)}</span>`;
+            });
+            return names.length ? names.join(', ') : 'TBD';
+        }).join(' <span class="live-match-vs">vs</span> ');
+    }
+
     function _spellLogTeamColor(team) {
         let color = team?.color;
         if (!color && team && typeof getTeamColor === 'function') {
@@ -2233,6 +2244,7 @@
             _renderWinConditionBadge();
             _checkWinCondition();
             _renderSpellsActiveBadge();
+            _renderLobbyConfirmBadge();
         }
 
         if (!_initialized) _initPhaseAdapter();
@@ -2977,6 +2989,57 @@
         showStatus(`Spells ${value ? 'enabled' : 'disabled'} for players.`, 'success');
         window.closeSpellsActiveModal();
         _renderSpellsActiveBadge();
+    };
+
+    // ══════════════════════════════════════════════════════════════
+    //  LOBBY CHECK — must players confirm the game lobby? (default OFF)
+    // ══════════════════════════════════════════════════════════════
+    //
+    // gameState.lobbyConfirmRequired. Off: a match lobby is ready as soon
+    // as the Discord bot has moved everyone (players never press anything).
+    // On: each player also taps "Lobby" on team.html. Switchable at any
+    // point; phase-manager.lobbyConfirmRequired() is the single reader on
+    // the admin side, team-controls.js / display-manager.js read the flag
+    // directly.
+
+    function _lobbyWaitText() {
+        return gameState?.lobbyConfirmRequired === true
+            ? 'Waiting for players to ready up (auto-advances when done).'
+            : 'Waiting for Discord to move everyone in (auto-advances when done). Lobby check is off.';
+    }
+
+    function _renderLobbyConfirmBadge() {
+        const el = document.getElementById('lobbyConfirmValue');
+        if (el) el.textContent = gameState?.lobbyConfirmRequired === true ? 'On' : 'Off';
+    }
+
+    window.openLobbyConfirmModal = () => {
+        const modal = document.getElementById('lobbyConfirmModal');
+        if (!modal) return;
+        const input = document.getElementById('lobbyConfirmInput');
+        if (input) input.checked = gameState?.lobbyConfirmRequired === true;
+        modal.style.display = 'flex';
+    };
+
+    window.closeLobbyConfirmModal = () => {
+        const modal = document.getElementById('lobbyConfirmModal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.saveLobbyConfirm = async (triggerBtn) => {
+        const input = document.getElementById('lobbyConfirmInput');
+        const value = !!input?.checked;
+        const prev = gameState.lobbyConfirmRequired === true;
+        gameState.lobbyConfirmRequired = value;
+        await saveGameState(triggerBtn);
+        _actionLogger?.logAction('lobby_confirm_changed', 'admin', {
+            newValue: value, previousValue: prev
+        }, { lobbyConfirmRequired: prev });
+        showStatus(value
+            ? 'Lobby check on: players must confirm the game lobby.'
+            : 'Lobby check off: Discord move alone makes a player ready.', 'success');
+        window.closeLobbyConfirmModal();
+        _renderLobbyConfirmBadge();
     };
 
     // ══════════════════════════════════════════════════════════════
