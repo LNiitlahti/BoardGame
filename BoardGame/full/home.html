@@ -2136,6 +2136,7 @@
               ${open ? `
               <div class="action-buttons" style="margin-top: 8px;">
                 <button class="btn-small btn-primary" onclick="copyReferralUrl('${c.code}')">Copy Link</button>
+                <button class="btn-small btn-secondary" onclick="downloadReferralPdf(event, '${c.code}')" title="Tulostettava kutsu QR-koodilla">PDF</button>
                 <button class="btn-small btn-secondary" onclick="closeSharedLink('${c.code}')">Close Link</button>
               </div>` : ''}
             </div>

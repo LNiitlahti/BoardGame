@@ -61,5 +61,6 @@ test('home.html loads jsPDF, the QR encoder and the invite module', () => {
         assert.ok(new RegExp(`<script[^>]*src="\\.\\./${f.replace(/\./g, '\\.')}"`).test(html), `${f} script tag`);
     }
     assert.ok(html.includes('window.downloadReferralPdf'), 'handler defined');
-    assert.ok(html.includes("downloadReferralPdf(event, '${c.code}')"), 'button wired on the available-code card');
+    const wired = html.split("downloadReferralPdf(event, '${c.code}')").length - 1;
+    assert.strictEqual(wired, 2, 'button wired on the open shared-link card and on the available-code card');
 });
