@@ -6,6 +6,7 @@
 // closed-form function of song time and a hash, so frames are deterministic.
 import * as THREE from 'three';
 import { LAYER_FX, LAYER_WORLD } from './film-stage.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { glowTexture } from './film-textures.js';
 
 const F = window.FilmScript;
@@ -161,6 +162,39 @@ function crackGeometry(tileQ, tileR, R, top, seed) {
     return g;
 }
 
+// ---------------------------------------------------------------- heart crystals
+// A cluster of hexagonal crystal shards standing on the heart tile: one tall
+// centre shard and four leaning smaller ones, flat-shaded so the facets catch
+// the key light, glowing from inside with the heart's colour.
+function crystalCluster(scale, color, env) {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshPhysicalMaterial({
+        color, emissive: color, emissiveIntensity: 0.3, roughness: 0.25, metalness: 0,
+        clearcoat: 1, clearcoatRoughness: 0.15, transparent: true, opacity: 0.94,
+        envMap: env || null, envMapIntensity: 0.8, flatShading: true
+    });
+    const shards = [
+        [0, 0, 1, 0, 0], [0.17, 0.09, 0.62, 0.38, 0.45], [-0.15, 0.11, 0.52, -0.3, 0.25],
+        [0.03, -0.18, 0.56, 0.2, -0.42], [-0.12, -0.1, 0.42, -0.28, -0.3]
+    ];
+    for (const [x, z, k, tx, tz] of shards) {
+        const h = 0.6 * k * scale, r = 0.13 * k * scale;
+        const body = new THREE.CylinderGeometry(r * 0.78, r, h * 0.62, 6, 1);
+        body.translate(0, h * 0.31, 0);
+        const tip = new THREE.CylinderGeometry(0, r * 0.78, h * 0.38, 6, 1);
+        tip.translate(0, h * 0.62 + h * 0.19, 0);
+        const geo = mergeGeometries([body, tip]);
+        geo.computeVertexNormals();
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x * scale, -0.03, z * scale);
+        m.rotation.set(tx, (x + z) * 3, tz);
+        m.castShadow = true;
+        group.add(m);
+    }
+    group.userData.mat = mat;
+    return group;
+}
+
 // ---------------------------------------------------------------- territory borders
 // One strip per edge of a held tile, parented to the tile (so it trembles and
 // bounces with it). Each edge knows when it appears (aOn) and when it stops
@@ -282,7 +316,10 @@ export class FilmFx {
             }));
             sprite.layers.set(LAYER_FX);
             scene.add(light, sprite);
-            this.hearts.push({ tile, light, sprite, color: col, baseColor: col.clone(), curColor: col.toArray(), boost: 0 });
+            const gem = crystalCluster(tile.heart === 'mountain' ? 1.25 : 0.7, col, board.ringEnv);
+            gem.position.set(0, board.top, 0);
+            tile.mesh.add(gem); // rides with the tile: drops, trembles, bounces
+            this.hearts.push({ tile, light, sprite, gem, color: col, baseColor: col.clone(), curColor: col.toArray(), boost: 0 });
         }
         this.heartByCoord = new Map(this.hearts.map(h => [h.tile.coord, h]));
 
@@ -456,7 +493,12 @@ export class FilmFx {
             h.sprite.position.set(v.x, v.y + 0.35, v.z);
             const sz = (mountain ? 2.6 : 2.0) * (0.75 + 0.25 * pulse);
             h.sprite.scale.set(sz, sz, 1);
-            h.sprite.material.opacity = Math.min(1, amt * (mountain ? 0.3 : 0.4) * pulse);
+            h.sprite.material.opacity = Math.min(1, amt * (mountain ? 0.1 : 0.16) * pulse);
+            const gm = h.gem.userData.mat;
+            gm.color.copy(h.color);
+            gm.emissive.copy(h.color);
+            gm.emissiveIntensity = 0.06 + amt * pulse * (mountain ? 0.32 : 0.28);
+            h.gem.rotation.y = ts * (mountain ? 0.12 : 0.18);
         }
 
         // Ghost grid.

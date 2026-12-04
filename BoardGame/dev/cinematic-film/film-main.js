@@ -90,7 +90,7 @@ async function boot() {
     const stage = createStage(canvas, W, H, cfg);
     const textures = await loadTextures(stage.renderer, layout, coords);
     const board = new FilmBoard(coords, textures, cfg, (materialsDoc.boards || {})[layout.name] || {}, layout.sideHeartLocations,
-        { captures: capture ? capture.captures : new Map(), rooms, teamColors });
+        { captures: capture ? capture.captures : new Map(), rooms, teamColors, renderer: stage.renderer });
     stage.scene.add(board.group);
     const cam = new FilmCamera(stage.camera, stage.depthCamera, board.top);
     const fx = new FilmFx(stage.scene, board, cfg, plan, capture);

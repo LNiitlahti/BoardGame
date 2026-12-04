@@ -12,6 +12,7 @@
 // that turns half team colour when held. Everything drains to zero before
 // the end of the film.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const F = window.FilmScript;
 const RING_STEP_IN = { 6: 5 / 6, 7: 5 / 7 };
@@ -102,44 +103,66 @@ function roomWallGeometry(cfg) {
     return geo;
 }
 
-/** Procedural bone/limestone texture for the room rings: grain, faint veins, flecks. */
-function boneTexture(size = 256) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const g = c.getContext('2d');
-    g.fillStyle = '#ddd5c3';
-    g.fillRect(0, 0, size, size);
+/**
+ * Procedural aged-bronze textures for the room rings: a colour map with
+ * patina mottling and scratches, and a grey map reused as roughness
+ * (worn bright spots, dull patina) and as a light bump (hammered surface).
+ */
+function bronzeTextures(size = 256) {
     const rnd = F.mulberry32 ? F.mulberry32(7) : Math.random;
-    // Grain.
+    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = size; return [c, c.getContext('2d')]; };
+    const [c, g] = mk();
+    g.fillStyle = '#6f4e2c';
+    g.fillRect(0, 0, size, size);
+    // Patina mottling: soft dark green-brown blotches.
+    for (let b = 0; b < 90; b++) {
+        const r = 6 + rnd() * 26, x = rnd() * size, y = rnd() * size;
+        const grad = g.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, rnd() < 0.5 ? 'rgba(52,44,30,0.5)' : 'rgba(96,66,34,0.4)');
+        grad.addColorStop(1, 'rgba(52,44,30,0)');
+        g.fillStyle = grad;
+        g.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
+    // Grain and bright worn flecks.
     const img = g.getImageData(0, 0, size, size), d = img.data;
     for (let i = 0; i < d.length; i += 4) {
-        const n = (rnd() - 0.5) * 22;
-        d[i] += n; d[i + 1] += n * 0.95; d[i + 2] += n * 0.85;
+        const n = (rnd() - 0.5) * 30;
+        d[i] += n; d[i + 1] += n * 0.9; d[i + 2] += n * 0.7;
     }
     g.putImageData(img, 0, 0);
-    // Soft veins.
-    g.globalAlpha = 0.16;
-    g.lineWidth = 1.2;
-    for (let v = 0; v < 14; v++) {
-        g.strokeStyle = rnd() < 0.5 ? '#9c927c' : '#b8ad97';
-        g.beginPath();
-        let x = rnd() * size, y = rnd() * size;
-        g.moveTo(x, y);
-        for (let s = 0; s < 8; s++) { x += (rnd() - 0.5) * 70; y += (rnd() - 0.5) * 70; g.lineTo(x, y); }
-        g.stroke();
-    }
-    // Flecks.
-    g.globalAlpha = 0.25;
-    for (let f = 0; f < 260; f++) {
-        g.fillStyle = rnd() < 0.6 ? '#f3eee2' : '#a69c86';
-        g.fillRect(rnd() * size, rnd() * size, 1 + rnd() * 2, 1 + rnd() * 2);
+    g.globalAlpha = 0.35;
+    g.lineWidth = 0.8;
+    for (let s = 0; s < 40; s++) {
+        g.strokeStyle = rnd() < 0.5 ? '#b08a55' : '#3e2c18';
+        const x = rnd() * size, y = rnd() * size, a = rnd() * Math.PI, l = 6 + rnd() * 30;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
     }
     g.globalAlpha = 1;
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(1.4, 1.4);
-    tex.anisotropy = 8;
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+
+    // Grey map: roughness in G (0.3 worn .. 0.75 patina) and bump height.
+    const [c2, g2] = mk();
+    const img2 = g2.createImageData(size, size), d2 = img2.data;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const i = (y * size + x) * 4;
+        const lowf = 0.5 + 0.5 * Math.sin(x * 0.11 + rnd() * 0.3) * Math.sin(y * 0.09 + 1.3);
+        const v = Math.round(255 * THREE.MathUtils.clamp(0.42 + 0.4 * lowf + (rnd() - 0.5) * 0.18, 0, 1));
+        d2[i] = d2[i + 1] = d2[i + 2] = v; d2[i + 3] = 255;
+    }
+    g2.putImageData(img2, 0, 0);
+    const grey = new THREE.CanvasTexture(c2);
+
+    for (const t of [map, grey]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.6, 1.6); t.anisotropy = 8; }
+    return { map, grey };
+}
+
+/** Small neutral environment for the metal rings only (the tiles keep their own lighting). */
+function ringEnvironment(renderer) {
+    if (!renderer) return null;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const tex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
     return tex;
 }
 
@@ -190,7 +213,9 @@ export class FilmBoard {
         const rooms = new Set(extras.rooms || []);
         const geo = tileGeometry(cfg);
         const wallGeo = cfg.capture ? roomWallGeometry(cfg) : null;
-        const wallTex = wallGeo ? boneTexture() : null;
+        const wallTex = wallGeo ? bronzeTextures() : null;
+        const wallEnv = wallGeo ? ringEnvironment(extras.renderer) : null;
+        this.ringEnv = wallEnv; // shared with the heart crystals in film-fx
         const sideHeartSet = new Set(sideHearts);
         const bone = cfg.capture ? cfg.capture.room.color : [0.9, 0.88, 0.82];
         for (const [q, r] of coords) {
@@ -225,8 +250,9 @@ export class FilmBoard {
             let wall = null;
             if (wallGeo && rooms.has(coord)) {
                 const wallMat = new THREE.MeshStandardMaterial({
-                    map: wallTex, color: new THREE.Color(bone[0], bone[1], bone[2]), vertexColors: true,
-                    roughness: 0.52, metalness: 0.1, emissive: 0x000000
+                    map: wallTex.map, roughnessMap: wallTex.grey, bumpMap: wallTex.grey, bumpScale: 0.004,
+                    color: new THREE.Color(bone[0], bone[1], bone[2]), vertexColors: true,
+                    roughness: 1, metalness: 0.85, envMap: wallEnv, envMapIntensity: 0.55, emissive: 0x000000
                 });
                 wall = new THREE.Mesh(wallGeo, wallMat);
                 wall.castShadow = true;
@@ -374,7 +400,8 @@ export class FilmBoard {
                 c.setScalar(cfg.board.sideTint).lerp(tc, 0.5 * hold);
                 tile.sideMat.color.copy(c);
             }
-            // Room walls: bone, half team colour when held (live: color-mix(team 50 %, white)).
+            // Room rings: bronze, tinted half way to the team colour when held
+            // (the live board mixes the ring 50 % with the team colour).
             if (tile.wall) {
                 const tc = tile.uniforms.team.value;
                 c.copy(this._bone).lerp(tc, 0.5 * hold);

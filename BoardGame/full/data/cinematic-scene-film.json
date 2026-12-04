@@ -803,14 +803,14 @@
     },
     "fx": {
         "heartColor": [
-            0.35,
-            0.8,
-            1
+            1,
+            0.78,
+            0.32
         ],
         "sideHeartColor": [
             1,
-            0.55,
-            0.2
+            0.3,
+            0.24
         ],
         "heartLight": 2.6,
         "sideHeartLight": 2.4,
@@ -1005,8 +1005,8 @@
             "chamfer": 0.008,
             "color": [
                 1,
-                0.98,
-                0.94
+                1,
+                1
             ]
         },
         "heartMoment": {
