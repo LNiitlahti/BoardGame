@@ -3,6 +3,8 @@
 // Contract for dev/tools/cinematic-render/render.js:
 //   window.CINEMATIC.render = { armed, durationMs, script: 'film', nameWindows, error }
 //   await window.FILM.frame(tMs, subframes)  -> draws that frame on the canvas
+//   window.FILM.frameTo(tMs, subframes)      -> renders it into an offscreen buffer instead
+//   window.FILM.present()                    -> copies that buffer to the canvas
 // Without ?render=1 the page shows a scrubber for looking around by hand.
 import * as THREE from 'three';
 import { createStage, applyLook } from './film-stage.js';
@@ -13,8 +15,10 @@ import { FilmAtmos } from './film-atmos.js';
 import { FilmPost } from './film-post.js';
 
 const F = window.FilmScript;
-const W = 1920, H = 1080, FRAME_MS = 1000 / 60;
 const params = new URLSearchParams(location.search);
+// Output size: 1080p by default; the renderer passes w/h for a 4K master.
+const W = Math.max(640, Number(params.get('w')) || 1920), H = Math.max(360, Number(params.get('h')) || 1080);
+const FRAME_MS = 1000 / 60;
 const BASE = '../..';
 
 window.CINEMATIC = { render: { armed: false, script: 'film', error: null } };
@@ -87,6 +91,8 @@ async function boot() {
 
     if (params.get('ss')) cfg.post.ss = Number(params.get('ss'));
     const canvas = document.getElementById('film');
+    canvas.width = W; canvas.height = H;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     const stage = createStage(canvas, W, H, cfg);
     const textures = await loadTextures(stage.renderer, layout, coords);
     const board = new FilmBoard(coords, textures, cfg, (materialsDoc.boards || {})[layout.name] || {}, layout.sideHeartLocations,
@@ -236,7 +242,7 @@ async function boot() {
         return s;
     }
 
-    function frame(tMs, sub = 1) {
+    function frame(tMs, sub = 1, toBuffer = false) {
         sub = Math.max(1, Math.round(sub));
         const shutter = FRAME_MS * 0.5;
         const here = F.shotIndexAt(shots, tMs);
@@ -252,11 +258,13 @@ async function boot() {
         post.endFrame({
             warmth: s.look.warmth, frame: Math.round(tMs / FRAME_MS), bars: s.look.bars,
             flash: s.flash, flashCol: s.flashCol, fade, flare: s.flare, flarePos: s.flarePos
-        });
+        }, toBuffer);
         return { shot: shots[here].name, focus: curFocus };
     }
+    const frameTo = (tMs, sub = 1) => frame(tMs, sub, true);
+    const present = () => post.present();
 
-    window.FILM = { frame, shots, plan, capture, cfg, durationMs: A.end, debug: { stage, board, fx, atmos, post, storyAt } };
+    window.FILM = { frame, frameTo, present, shots, plan, capture, cfg, durationMs: A.end, debug: { stage, board, fx, atmos, post, storyAt } };
     Object.assign(window.CINEMATIC.render, {
         armed: true, durationMs: A.end, script: 'film',
         nameWindows: cfg.nameWindows.map(w => ({ startMs: w.startMs, endMs: w.endMs }))

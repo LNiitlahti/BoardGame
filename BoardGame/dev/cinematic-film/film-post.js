@@ -57,7 +57,7 @@ void main() {
   vec2 v = (vUv - 0.5) * vec2(uAspect, 1.0);
   c *= 1.0 - uVignette * smoothstep(0.35, 1.05, length(v));
   // Grain (luma-weighted, stronger in the mids).
-  float g = hash(vUv * vec2(1920.0, 1080.0) + uFrame * 17.31) - 0.5;
+  float g = hash(floor(vUv * vec2(1920.0, 1080.0)) + uFrame * 17.31) - 0.5;
   c += g * uGrain * (0.6 + 0.8 * L * (1.0 - L));
   c *= uFade;
   // Letterbox.
@@ -121,6 +121,25 @@ export class FilmPost {
             depthTest: false, depthWrite: false
         });
         this.compQuad = new FullScreenQuad(this.compMat);
+
+        // Double buffer for the offline renderer: a finished frame can be
+        // composited here while the canvas still holds the previous frame
+        // that Chrome is busy capturing; present() then copies it over.
+        // 8-bit like the canvas, so the copy is bit-exact.
+        this.presentRT = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, type: THREE.UnsignedByteType });
+        this.copyQuad = new FullScreenQuad(new THREE.ShaderMaterial({
+            vertexShader: QUAD_VS,
+            fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tSrc, vUv); }',
+            uniforms: { tSrc: { value: this.presentRT.texture } },
+            depthTest: false, depthWrite: false
+        }));
+    }
+
+    /** Copy the buffered frame to the canvas. */
+    present() {
+        this.renderer.setRenderTarget(null);
+        this.renderer.setViewport(0, 0, this.W, this.H);
+        this.copyQuad.render(this.renderer);
     }
 
     /** Lens/bloom parameters for the next sub-frame. */
@@ -153,8 +172,8 @@ export class FilmPost {
         this.renderer.autoClear = auto;
     }
 
-    /** Composite the accumulated frame to the canvas. */
-    endFrame(g) {
+    /** Composite the accumulated frame to the canvas (or, with toBuffer, to the present buffer). */
+    endFrame(g, toBuffer = false) {
         const u = this.compMat.uniforms;
         u.uWarmth.value = g.warmth;
         u.uFrame.value = g.frame;
@@ -165,7 +184,7 @@ export class FilmPost {
         u.uFlare.value = g.flare;
         if (g.flarePos) u.uFlarePos.value.copy(g.flarePos);
         if (g.flareCol) u.uFlareCol.value.copy(g.flareCol);
-        this.renderer.setRenderTarget(null);
+        this.renderer.setRenderTarget(toBuffer ? this.presentRT : null);
         this.renderer.setViewport(0, 0, this.W, this.H);
         this.compQuad.render(this.renderer);
     }

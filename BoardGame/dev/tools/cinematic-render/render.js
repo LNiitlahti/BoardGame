@@ -17,7 +17,7 @@ const { sourceHash } = require('./source-hash.js');
 
 const ROOT = path.resolve(__dirname, '../../..'); // BoardGame/
 const FPS = 60;
-const W = 1920, H = 1080;
+let W = 1920, H = 1080;              // --size=4k switches to 3840x2160 (film renderer only)
 const FRAME_MS = 1000 / FPS;
 const FADE_S = 0.6;
 
@@ -53,6 +53,10 @@ async function main() {
     const script = arg('script', false);
     const headless = !!arg('headless', false);
     const port = Number(arg('port', 5531));
+    const size = String(arg('size', '1080'));
+    const pipeline = String(arg('pipeline', '1')) !== '0'; // --pipeline=0: old one-frame-at-a-time loop
+    if (size !== '1080' && size !== '4k') die('--size must be 1080 or 4k');
+    if (size === '4k') { W = 3840; H = 2160; }
 
     const renderer = String(arg('renderer', board === '2' ? 'film' : 'css'));
     if (renderer !== 'film' && renderer !== 'css') die('--renderer must be film or css');
@@ -64,8 +68,9 @@ async function main() {
         if (!fs.existsSync(path.join(ROOT, 'node_modules/three/build/three.module.js'))) {
             die('three is not installed: run `npm install three` in BoardGame/');
         }
-        return renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, port, stillsArg });
+        return renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, port, stillsArg, size, pipeline });
     }
+    if (size !== '1080') die('--size=4k only exists for --renderer=film');
 
     const clockSrc = fs.readFileSync(
         path.join(ROOT, 'full/scripts/cinematic/cine-virtual-clock.js'), 'utf8');
@@ -197,8 +202,11 @@ async function main() {
 // WebGL "film" renderer (dev/cinematic-film/film.html). Every frame is a pure
 // function of song time, so there is no virtual clock: the page renders the
 // asked time (with in-page motion blur and supersampling) and we capture it.
-async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, port, stillsArg }) {
-    const ss = Math.max(1, Math.min(4, Math.round(Number(arg('ss', 2)) || 2)));
+async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, port, stillsArg, size, pipeline }) {
+    // 4K: the page already renders 3840x2160 internally for the 1080p master
+    // (2x supersampling), so the 4K master defaults to ss=1 at the same cost.
+    const ss = Math.max(1, Math.min(4, Math.round(Number(arg('ss', size === '4k' ? 1 : 2)) || 2)));
+    const fourK = size === '4k';
     const server = await startServer(ROOT, port);
     const browser = await puppeteer.launch({
         headless,
@@ -214,7 +222,7 @@ async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, por
         const page = await browser.newPage();
         page.on('pageerror', e => console.error('[page error]', e.message));
         page.on('console', m => { if (m.type() === 'error' || m.type() === 'warn') console.error(`[page ${m.type()}]`, m.text()); });
-        const url = `http://localhost:${port}/dev/cinematic-film/film.html?render=1&ss=${ss}`;
+        const url = `http://localhost:${port}/dev/cinematic-film/film.html?render=1&ss=${ss}&w=${W}&h=${H}`;
         await page.goto(url, { waitUntil: 'domcontentloaded' });
         const t0wait = Date.now();
         for (;;) {
@@ -252,8 +260,8 @@ async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, por
         const lengthS = endS - fromS;
         const partial = fromS > 0 || endS < fullS;
         const totalFrames = Math.ceil(lengthS * FPS);
-        const mp4 = path.join(outDir, 'cinematic.mp4');
-        console.log(`[render] film, ${fromS}-${endS.toFixed(1)} s, ${totalFrames} frames, ` +
+        const mp4 = path.join(outDir, fourK ? 'cinematic-4k.mp4' : 'cinematic.mp4');
+        console.log(`[render] film, ${fromS}-${endS.toFixed(1)} s, ${totalFrames} frames at ${W}x${H}, ` +
             `${ss}x supersampling, ${blurN} motion-blur sub-frames -> ${mp4}`);
 
         const vf = partial ? 'format=yuv420p'
@@ -264,16 +272,38 @@ async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, por
             '-ss', fromS.toFixed(3), '-i', path.join(ROOT, 'full/audio/cinematic-music.mp3'),
             '-map', '0:v', '-map', '1:a', '-t', lengthS.toFixed(3),
             '-vf', vf,
-            '-c:v', 'libx264', '-preset', partial ? 'fast' : 'slow', '-crf', '17', '-tune', 'film',
+            // 4K: x264 "slow" cannot keep up with the page at 2160p60; "medium" at
+            // a lower CRF gives YouTube a high-bitrate master in reasonable time.
+            '-c:v', 'libx264', '-preset', partial ? 'fast' : (fourK ? 'medium' : 'slow'), '-crf', fourK ? '16' : '17', '-tune', 'film',
             '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k',
             '-movflags', '+faststart', mp4
         ], { stdio: ['pipe', 'inherit', 'inherit'] });
         const ffmpegDone = new Promise((res, rej) => ffmpeg.on('close', c => c === 0 ? res() : rej(new Error(`ffmpeg exited ${c}`))));
 
         const t0 = Date.now();
+        // Pipelined capture: while Chrome encodes and ships frame f from the
+        // canvas, the page already renders frame f+1 into an offscreen buffer;
+        // the buffer is copied to the canvas only after the capture returned.
+        // The canvas never changes during a capture, so frames cannot tear.
+        const renderNext = async (tMs) => {
+            await page.evaluate((t, n) => { window.FILM.frameTo(t, n); }, tMs, blurN);
+            const err = await page.evaluate(() => window.CINEMATIC.render.error);
+            if (err) die(`page error at ${(tMs / 1000).toFixed(2)} s: ${err}`);
+        };
+        const presentNext = () => page.evaluate(() => { window.FILM.present(); });
+        console.log(`[render] capture: ${pipeline ? 'pipelined (render ahead)' : 'sequential'}`);
+        if (pipeline) { await renderNext(fromS * 1000); await presentNext(); }
         for (let f = 0; f < totalFrames; f++) {
-            await renderAt(fromS * 1000 + f * FRAME_MS, blurN);
-            const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 96, optimizeForSpeed: true });
+            let data;
+            if (pipeline) {
+                const cap = cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 96, optimizeForSpeed: true });
+                const ahead = f + 1 < totalFrames ? renderNext(fromS * 1000 + (f + 1) * FRAME_MS) : null;
+                data = (await cap).data;
+                if (ahead) { await ahead; await presentNext(); }
+            } else {
+                await renderAt(fromS * 1000 + f * FRAME_MS, blurN);
+                data = (await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 96, optimizeForSpeed: true })).data;
+            }
             if (!ffmpeg.stdin.write(Buffer.from(data, 'base64'))) {
                 await new Promise(r => ffmpeg.stdin.once('drain', r));
             }
@@ -294,7 +324,7 @@ async function renderFilm({ outDir, fromS, toArg, previewS, blurN, headless, por
             fromMs: Math.round(fromS * 1000), nameWindows: info.nameWindows,
             renderedAt: new Date().toISOString(), sourceHash: sourceHash(ROOT)
         };
-        fs.writeFileSync(path.join(outDir, 'cinematic-meta.json'), JSON.stringify(meta, null, 2));
+        fs.writeFileSync(path.join(outDir, fourK ? 'cinematic-4k-meta.json' : 'cinematic-meta.json'), JSON.stringify(meta, null, 2));
         console.log(`[render] done in ${Math.round((Date.now() - t0) / 1000)} s -> ${outDir}`);
     } finally {
         if (ffmpeg && ffmpeg.exitCode === null) ffmpeg.kill();

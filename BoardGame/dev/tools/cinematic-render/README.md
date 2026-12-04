@@ -39,6 +39,12 @@ devDependency; package.json is gitignored, so on a fresh clone run
     node dev/tools/cinematic-render/render.js --board=2 --stills=85,121,228      # PNG stills -> full/video/stills/
     node dev/tools/cinematic-render/render.js --board=2 --from=195 --to=212      # a stretch
 
+- `--size=4k` writes a 3840x2160 master to `full/video/cinematic-4k.mp4`
+  (+ `cinematic-4k-meta.json`) for YouTube or sharing; the event pair
+  (`cinematic.mp4`, 1080p) is untouched and view.html never plays the 4K
+  file (it is 3-4x larger and the player's 30 s fetch would time out).
+  Defaults to `--ss=1`: the page already renders 2160p internally for the
+  1080p master, so the GPU cost is the same; x264 encoding is the slow part.
 - `--ss=2` (default) renders at 3840x2160 and box-filters down to 1080p
   in the page (sharp art without Chrome's grainy shrink). `--ss=1` is faster.
 - `--motion-blur=N` averages N sub-frames over a 180-degree shutter inside
