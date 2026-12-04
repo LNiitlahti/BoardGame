@@ -941,19 +941,29 @@ function renderTeamsList() {
     const board = gameState.board || {};
     const hearts = gameState.heartHexControl || {};
     const sorted = [...gameState.teams].sort((a, b) => (b.points || 0) - (a.points || 0));
-    container.innerHTML = sorted.map(team => {
+    // Column headings instead of glyphs: at a glance the admin must tell points, hexes,
+    // hearts and wins apart without hovering.
+    const head = `
+            <div class="team-row team-row-head" aria-hidden="true">
+                <span class="team-row-name">Team</span>
+                <span class="team-row-stat">Pts</span>
+                <span class="team-row-stat">Hex</span>
+                <span class="team-row-stat">Hearts</span>
+                <span class="team-row-stat">Wins</span>
+            </div>`;
+    container.innerHTML = head + sorted.map(team => {
         const color = team.color || getTeamColor(team.id);
         const hexes = Object.values(board).filter(t => String(t) === String(team.id)).length;
         // heartHexControl maps coord -> teamId
         const heartCount = Object.values(hearts).filter(h => String(h) === String(team.id)).length;
         return `
             <button type="button" class="team-row" style="--team-color: ${color}"
-                    onclick="openTeamDetails(${team.id})" title="Details and point corrections">
+                    onclick="openTeamDetails(${team.id})" title="${escapeHtml(team.name || 'Team ' + team.id)}: details and point corrections">
                 <span class="team-row-name">${escapeHtml(team.name || 'Team ' + team.id)}</span>
                 <span class="team-row-stat team-row-points" title="Points">${team.points || 0}</span>
-                <span class="team-row-stat" title="Hexes">&#x2B22; ${hexes}</span>
-                <span class="team-row-stat" title="Hearts">&#x2665; ${heartCount}</span>
-                <span class="team-row-stat" title="Wins">${team.gamesWon || 0}W</span>
+                <span class="team-row-stat" title="Hexes held">${hexes}</span>
+                <span class="team-row-stat" title="Hearts held">${heartCount}</span>
+                <span class="team-row-stat" title="Games won">${team.gamesWon || 0}</span>
             </button>`;
     }).join('');
     if (_teamDetailsOpenId !== null) renderTeamDetails(_teamDetailsOpenId);

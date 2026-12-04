@@ -252,7 +252,8 @@ Notes:
 - With 5v5 games all 10 players are in one match, so Match 2 waits until Match 1 is done ("same players are in it"). With AoE4 and SC2 the pair of matches fills the round. How the second card behaves for a pair (verify on Tue rehearsal).
 - On a tablet or small laptop the slot card may be below the fold. Scroll.
 - The bottom bar on small screens presses only Match 1's button. Press Match 2's button on its own card.
-- "Force Advance" on a card skips the requirements of that card. Use it only when a card is stuck. It asks for confirmation.
+- The small grey "Stuck? Force advance..." link at the bottom of a card skips the requirements of that card. Use it only when a card is stuck. It asks for confirmation.
+- "Next match here" in a card header marks the slot that receives the next auto-generated or hand-built match. The tick shows which slot is current.
 
 ### Round End
 

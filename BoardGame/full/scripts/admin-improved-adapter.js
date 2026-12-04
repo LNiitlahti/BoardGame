@@ -1098,13 +1098,13 @@
                     <div class="match-slot-header">
                         <span class="match-slot-icon">${PHASE_ICONS.matches_in_progress}</span>
                         <span class="match-slot-name">Match ${slot} — ${_esc(sub)}</span>
-                        ${sub === 'setup' ? `<button class="btn-small secondary" onclick="setTargetMatchSlot(${slot})" title="New matches go to this slot">${isTarget ? ICON_SVGS.check + ' Target' : 'Set Target'}</button>` : ''}
+                        ${sub === 'setup' ? `<button class="btn-small secondary" onclick="setTargetMatchSlot(${slot})" title="Auto-generated and hand-built matches are placed in this slot">${isTarget ? ICON_SVGS.check + ' Next match here' : 'Next match here'}</button>` : ''}
                     </div>
                     <div class="match-slot-guidance">${_esc(step.text)}</div>
                     ${detailsHtml}
                     ${liveMatchesHtml}
                     ${btnHtml}
-                    <button class="btn-small secondary" onclick="forceAdvanceSlot(${slot})" title="Force advance (skip requirements)" ${isDone ? 'style="display:none"' : ''}>${ICON_SVGS.triangleAlert} Force Advance</button>
+                    <button class="btn-small secondary slot-force-advance" onclick="forceAdvanceSlot(${slot})" title="Last resort: skip this card's requirements (asks for confirmation)" ${isDone ? 'style="display:none"' : ''}>${ICON_SVGS.triangleAlert} Stuck? Force advance…</button>
                 </div>`;
         }).join('');
     }
@@ -1270,7 +1270,7 @@
                     ${detailsHtml}
                     ${liveMatchesHtml}
                     ${btnHtml}
-                    <button class="btn-small secondary" onclick="forceAdvanceSlot('${slotId}')" title="Force advance (skip requirements)" ${isDone ? 'style="display:none"' : ''}>${ICON_SVGS.triangleAlert} Force Advance</button>
+                    <button class="btn-small secondary slot-force-advance" onclick="forceAdvanceSlot('${slotId}')" title="Last resort: skip this card's requirements (asks for confirmation)" ${isDone ? 'style="display:none"' : ''}>${ICON_SVGS.triangleAlert} Stuck? Force advance…</button>
                 </div>`;
         }).join('');
     }

@@ -735,3 +735,8 @@
   from { opacity: 0; transform: translateY(-5px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Per-card Force Advance: kept, but as a quiet last-resort link below the real actions. */
+.match-slot-panel .slot-force-advance { display: block; margin-top: 6px; margin-left: auto; padding: 2px 4px; background: none; border: 0; font-size: 11px; color: var(--text-tertiary); opacity: .75; }
+.match-slot-panel .slot-force-advance:hover, .match-slot-panel .slot-force-advance:focus-visible { opacity: 1; color: var(--accent-danger); background: none; }
+.match-slot-panel .slot-force-advance .icon { width: 12px; height: 12px; }

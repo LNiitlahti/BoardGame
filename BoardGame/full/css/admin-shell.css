@@ -47,7 +47,7 @@
 .cb-phase-text .flow-phase-name { font-family: 'Russo One', sans-serif; font-size: 15px; color: var(--gold-bright); }
 .cb-phase-text .flow-timeline { display: flex; gap: 3px; margin: 0; padding: 0; border: 0; font-size: 0; }
 .cb-next { flex: 1 1 auto; min-width: 0; }
-.cb-next .next-step-text { margin: 0; font-size: 13px; color: var(--text-primary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cb-next .next-step-text { margin: 0; font-size: 13px; line-height: 1.3; color: var(--text-primary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .cb-next .flow-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .cb-controls { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; }
 .cb-controls .flow-primary-btn { min-width: 160px; }
@@ -62,6 +62,7 @@
 .cb-menu-item:hover, .cb-menu-item:focus-visible { background: var(--gold-dim); outline: none; }
 .cb-menu-item.danger { color: var(--accent-danger); }
 .cb-menu-item[disabled] { opacity: .4; cursor: default; }
+.cb-menu-item[hidden] { display: none; }
 
 /* ── Stats strip ── */
 .stats-strip { display: flex; align-items: center; gap: 14px; padding: 0 6px; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; }
@@ -105,16 +106,19 @@
 
 /* ── Compact team rows ── */
 .teams-list { display: flex; flex-direction: column; gap: 4px; }
-.team-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 8px; width: 100%; padding: 7px 8px 7px 10px; text-align: left; font: inherit; font-size: 13px; color: var(--text-primary); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-left: 3px solid var(--team-color); border-radius: var(--radius-md); cursor: pointer; }
+.team-row { display: grid; grid-template-columns: minmax(0, 1fr) 30px 30px 44px 30px; align-items: center; gap: 6px; width: 100%; padding: 7px 8px 7px 10px; text-align: left; font: inherit; font-size: 13px; color: var(--text-primary); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-left: 3px solid var(--team-color); border-radius: var(--radius-md); cursor: pointer; }
 .team-row:hover, .team-row:focus-visible { border-color: var(--gold-dim); outline: none; }
 .team-row-name { color: var(--team-color); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team-row-stat { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.team-row-stat { font-size: 12px; color: var(--text-secondary); white-space: nowrap; text-align: right; }
+.team-row-head { background: none; border-color: transparent; padding-top: 0; padding-bottom: 2px; cursor: default; }
+.team-row-head .team-row-name, .team-row-head .team-row-stat { font-size: 9px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
 .team-row-points { font-size: 14px; color: var(--text-bright); font-weight: 700; }
 .team-details-players { margin: 8px 0 0; padding-left: 18px; color: var(--text-primary); }
 #teamDetailsBody .team-points-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
 #teamDetailsBody .team-split-count { color: var(--text-secondary); font-size: 13px; }
 .admin-shell[data-mode="match"] .team-row { grid-template-columns: minmax(0, 1fr) auto; }
 .admin-shell[data-mode="match"] .team-row-stat:not(.team-row-points) { display: none; }
+.admin-shell[data-mode="match"] .team-row-head { display: none; }
 
 /* ── Match picker chips (inside the match pop-up) ── */
 .player-disambiguator { font-size: 0.7rem; color: var(--text-tertiary); margin-left: 4px; }
@@ -187,6 +191,7 @@
     .shell-left .teams-list { flex-direction: row; flex-wrap: wrap; }
     .shell-left .team-row { flex: 1 1 150px; width: auto; grid-template-columns: minmax(0, 1fr) auto; }
     .shell-left .team-row-stat:not(.team-row-points) { display: none; }
+    .shell-left .team-row-head { display: none; }
     .cb-row { flex-wrap: wrap; }
     .cb-controls { flex-wrap: wrap; }
     .stats-strip { flex-wrap: wrap; white-space: normal; }

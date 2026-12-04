@@ -386,7 +386,7 @@ First-time user confusion (admin flow)
 - Primary button text is a label only ("---" initial, admin.html:117); disabled "Waiting for placements…"/"Spells 2/5…" gives no hint of what unblocks.
 - On <=900px (820px tablet) the sticky bottom bar (admin-mobile-bar.js) mirrors only ONE primary: flow button, else the first enabled slot-card button (:28-34). With both slots active the bar presses Match 1's button; Match 2's must be tapped on its card.
 - Icon-only buttons: live-card gear and rewind (adapter :1073-1075) and queue gear/arrow-up/X (admin.js:5037-5039) have only `title` tooltips (no hover on touch).
-- Slot card header "Set Target" vs "✓ Target" (adapter :1099) not explained; new matches silently join the targeted slot.
+- Slot card header target button relabelled 2026-12-04 to "Next match here" (tick = current slot); it still decides which slot new matches join.
 - Board vs Match layout mode flips automatically per phase (admin-layout.js:11-24) and HIDES queue edit/play-next/delete buttons in Board mode (admin-shell.css:133-135); the `⇄ Board` toggle (admin.html:144) is an unlabeled arrow. A last-minute queue edit during hex/spell phases requires toggling to Match mode first.
 - Hex-pick banners say "Cancel (Esc)" (admin.html:254, 259): no Esc on a tablet, button is the only way.
 - Modals not closable by backdrop/Esc: stateChangeModal, gameManagerModal, massImportModal, spellProcessModal, challengeSetupModal, editMatchModal (not in `modalDismissMap`, admin.js:6846-6858); they have Cancel/Close buttons so not trapped. `.phase-modal` x buttons are inline text buttons 1.5rem with no min-size (admin.html:758, 781, 801, 830, 858, 883, 910, 944); mobile.css:65-72 raises only `.btn/.btn-small/.btn-icon` to 44px.
