@@ -402,8 +402,8 @@ class SummaryGenerator {
         // Key Moments
         if (data.keyMoments.length > 0) {
             const icons = {
-                heart_capture: '&#9829;', heart_placement: '&#9829;',
-                big_points: '&#9733;', spell_effect: '&#10024;', correction: '&#9998;'
+                heart_capture: '&#x2B22;', heart_placement: '&#x2B22;',
+                big_points: '&#9650;', spell_effect: '&#10024;', correction: '&#9998;'
             };
             html += `<div class="summary-section">
                 <h4>Key Moments (${data.keyMoments.length})</h4>

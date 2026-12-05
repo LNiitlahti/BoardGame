@@ -133,7 +133,8 @@
 .sc-player { display: flex; align-items: center; gap: 4px; text-transform: uppercase; }
 .sc-pname { font-family: 'Quantico', sans-serif; font-weight: 700; font-size: 17px; color: color-mix(in srgb, var(--c) 70%, #fff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 75px; line-height: 1; }
 .sc-pstar { font-family: 'Quantico', sans-serif; display: flex; align-items: center; gap: 1px; flex-shrink: 0; }
-.sc-pstar .star { font-size: 14px; color: #c8b37e; text-shadow: 0 0 5px rgba(200,179,126,0.3); }
+.sc-pstar .star { font-size: 14px; color: #c8b37e; text-shadow: 0 0 5px rgba(200,179,126,0.3); display: inline-flex; }
+.sc-pstar .star svg { width: 14px; height: 14px; vertical-align: -2px; }
 .sc-pstar .pcount { font-weight: 700; font-size: 16px; color: #e8d8a8; text-shadow: 0 0 5px rgba(200,179,126,0.3); }
 .sc-psep { color: rgba(255,255,255,0.12); font-size: 11px; user-select: none; }
 

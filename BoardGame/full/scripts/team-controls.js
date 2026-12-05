@@ -300,7 +300,10 @@ function renderScoreStrip() {
             const name = _resolvePlayerName(p);
             const w = p.id ? (playerWins[p.id] || 0) : 0;
             const sep = i < players.length - 1 ? '<span class="sc-psep">&middot;</span>' : '';
-            return `<div class="sc-player"><span class="sc-pname">${name}</span><span class="sc-pstar"><span class="star">\u2605</span><span class="pcount">${w}</span></span></div>${sep}`;
+            // Match wins carry the same trophy as the TV standings; never a star glyph (owner's rule).
+            const trophy = typeof iconSvg === 'function' ? iconSvg('trophy', '#c8b37e')
+                : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>';
+            return `<div class="sc-player"><span class="sc-pname">${name}</span><span class="sc-pstar"><span class="star" title="Match wins">${trophy}</span><span class="pcount">${w}</span></span></div>${sep}`;
         }).join('');
 
         return `

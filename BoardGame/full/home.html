@@ -602,6 +602,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-height: 44px;
       color: #c8b37e;
       font-size: 0.85rem;
       text-decoration: none;
@@ -1504,7 +1505,7 @@
                      onclick="setPrimaryTournament('${tournamentId}', ${userTeamId}, '${escapedName}', '${escapedTeamName}', '${userPlayerId}')"
                      title="${isPrimary ? 'This is your primary tournament' : 'Set as your primary tournament'}"
                      ${isPrimary ? 'disabled' : ''}>
-               ${isPrimary ? '★ Primary' : '☆ Set as primary'}
+               ${isPrimary ? 'Primary' : 'Set as primary'}
              </button>`
           : '';
 

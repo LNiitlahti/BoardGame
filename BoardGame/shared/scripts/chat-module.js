@@ -325,7 +325,7 @@ class ChatModule {
             .chat-module-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 9999; font-family: inherit; }
             /* On phones the button used to sit on top of the last card's buttons
                (vote Submit, drink counter). Reserve the space instead. */
-            @media (max-width: 640px) {
+            @media (max-width: 900px) {
                 body { padding-bottom: 96px; }
                 .chat-module-wrap { right: 12px; bottom: 12px; }
             }

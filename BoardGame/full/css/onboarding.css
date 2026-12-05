@@ -1110,3 +1110,18 @@
         margin-top: -4px;
     }
 }
+
+/* Touch: the status buttons and the tutorial link measured 36px and ~24px;
+   a thumb needs 44px. The row already wraps on narrow screens. */
+@media (max-width: 600px) {
+    .status-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .game-tutorial-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}

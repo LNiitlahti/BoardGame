@@ -68,3 +68,12 @@
     --gold-glow:    rgba(200,179,126,0.3);
     --gold-dim:     rgba(200,179,126,0.1);
 }
+
+/* ==================== CANVAS ====================
+   The browser paints the root element's colour wherever the page ends:
+   rubber-band overscroll and the strip a phone keyboard uncovers. Without
+   this it is white (owner's phone test, 2026-12-05). */
+html {
+  background-color: #050710;
+  color-scheme: dark;
+}

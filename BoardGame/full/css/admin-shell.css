@@ -278,7 +278,9 @@
     .match-dialog-sides .drop-zone { min-height: 120px; }
 
     /* ── Bottom action bar (admin-mobile-bar.js) ── */
-    body.has-admin-mobile-bar { padding-bottom: calc(72px + var(--safe-bottom, 0px)); }
+    /* Bar (72px) plus room for the chat bubble that floats above it, so the
+       last queue row's buttons can scroll out from under the bubble. */
+    body.has-admin-mobile-bar { padding-bottom: calc(152px + var(--safe-bottom, 0px)); }
     body.has-admin-mobile-bar .chat-module-wrap { bottom: calc(84px + var(--safe-bottom, 0px)); }
     .admin-mobile-bar {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
