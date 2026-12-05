@@ -299,8 +299,12 @@ Rules that follow from the table:
   sequence number.
 - **Manual Spell Log** (admin.html, spell windows): the bar has a card picker
   (every card in `data/spells.json` by series, plus Other), a target team, a
-  hex and a points change. Adding a line writes `spell_used_manual` at once
-  (card id, target, hex, points, phase, round) and, when points moved, a
+  hex and a points change. The hex is never typed: "Pick hex on board" enters
+  the board pick mode, the admin clicks the hex and confirms "Is this the
+  right hex?"; the entry carries the coordinate as id and the label the admin
+  confirmed (`hexLabel`, e.g. "Side Heart hex held by Azure Hawks"), and the
+  bar and the event log show the label. Adding a line writes
+  `spell_used_manual` at once (card id, target, hex, points, phase, round) and, when points moved, a
   `points_changed` entry with source `spell` through `changeTeamPointsTx`.
   Removing the line reverses the points (a second `points_changed`, source
   `spell`, `undoable: false`) and marks both original entries `undone`.

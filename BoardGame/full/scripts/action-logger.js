@@ -481,7 +481,7 @@ class ActionLogger {
             case 'spell_used_manual': {
                 const extras = [];
                 if (p.targetTeamId != null && p.targetTeamId !== '') extras.push(`on ${p.targetTeamName || teamName(p.targetTeamId)}`);
-                if (p.hexCoord) extras.push(`at ${p.hexCoord}`);
+                if (p.hexCoord) extras.push(`at ${p.hexLabel || p.hexCoord}`);
                 if (Number(p.pointsDelta)) extras.push(`${p.pointsDelta > 0 ? '+' : ''}${p.pointsDelta} points`);
                 const tail = extras.length ? ' ' + extras.join(', ') : '';
                 return `${teamName(p.teamId)} used "${p.spellName}"${tail}${p.roundNumber ? ` (Round ${p.roundNumber})` : ''}`;

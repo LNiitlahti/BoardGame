@@ -1909,10 +1909,86 @@
 
     // ── Spell Log Bar (collapsed behind the 📜 toggle, visible only during spell windows) ──
 
+    // The hex a spell acted on is never typed as a coordinate: the admin
+    // picks it on the board (startSpellHexPickMode in admin.js) and confirms
+    // what they picked. Only this module state remembers it until + Add.
+    let _spellLogHex = null; // { coord, label } | null
+
+    function _describeHexForAdmin(coord) {
+        const m = String(coord || '').match(/q(-?\d+)r(-?\d+)/);
+        let type = 'normal';
+        try { if (m && window.boardModule?.getHexType) type = boardModule.getHexType(parseInt(m[1], 10), parseInt(m[2], 10)); } catch (e) { /* board not ready */ }
+        const isRoom = type === 'room' || (gameState?.rooms || []).includes(coord);
+        const kind = isRoom ? 'room hex'
+            : type === 'mountain-heart' ? 'Mountain Heart hex'
+            : type === 'side-heart' ? 'Side Heart hex'
+            : type === 'starting-location' ? 'starting hex' : 'hex';
+        const owner = gameState?.board?.[coord];
+        const team = owner != null ? (gameState.teams || []).find(t => String(t.id) === String(owner)) : null;
+        return team ? `${kind} held by ${team.name || 'Team ' + team.id}` : `empty ${kind}`;
+    }
+
+    function _markSpellLogHex(coord) {
+        document.querySelectorAll('#hexBoard .spell-log-hex-chosen').forEach(h => h.classList.remove('spell-log-hex-chosen'));
+        if (coord) document.querySelector(`#hexBoard [data-coord="${coord}"]`)?.classList.add('spell-log-hex-chosen');
+    }
+
+    function _applySpellLogHexChip() {
+        const chip = document.getElementById('spellLogHexChip');
+        const text = document.getElementById('spellLogHexChipText');
+        const btn = document.getElementById('spellLogHexBtn');
+        if (!chip || !text || !btn) return;
+        if (_spellLogHex) {
+            text.textContent = _spellLogHex.label;
+            chip.hidden = false;
+            btn.textContent = 'Change hex';
+        } else {
+            chip.hidden = true;
+            btn.textContent = 'Pick hex on board';
+        }
+        _markSpellLogHex(_spellLogHex ? _spellLogHex.coord : null);
+    }
+
+    function _setSpellLogHex(coord) {
+        _spellLogHex = coord ? { coord, label: _describeHexForAdmin(coord) } : null;
+        _applySpellLogHexChip();
+    }
+
+    window.spellLogClearHex = () => _setSpellLogHex(null);
+
+    /** Enter pick-on-board mode for the spell log; any hex on the board is a candidate. */
+    window.spellLogPickHex = () => {
+        if (typeof startSpellHexPickMode !== 'function') return;
+        const coords = [...document.querySelectorAll('#hexBoard [data-coord]')].map(h => h.dataset.coord);
+        if (coords.length === 0) { showStatus('The board is not drawn yet.', 'warning'); return; }
+        const layout = window.AdminLayout;
+        if (layout?.getMode && layout?.toggle && window.innerWidth < 901 && layout.getMode() !== 'board') layout.toggle();
+        document.getElementById('hexBoard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.body.classList.add('spell-log-picking');
+        const leave = () => document.body.classList.remove('spell-log-picking');
+        startSpellHexPickMode(coords, 'Spell log: click the hex the spell acted on', (coord) => {
+            leave();
+            _markSpellLogHex(coord);
+            const label = _describeHexForAdmin(coord);
+            _openFlowConfirm({
+                title: 'Is this the right hex?',
+                bodyHtml: `<p>You picked the <strong>${_esc(label)}</strong>. It is outlined in gold on the board.</p><p>Is this the hex the spell acted on?</p>`,
+                confirmLabel: 'Yes, this hex',
+                onConfirm: () => {
+                    _setSpellLogHex(coord);
+                    document.getElementById('spellLogBar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                },
+                secondaryLabel: 'Pick again',
+                onSecondary: () => { _markSpellLogHex(_spellLogHex ? _spellLogHex.coord : null); window.spellLogPickHex(); }
+            });
+        }, () => { leave(); _markSpellLogHex(_spellLogHex ? _spellLogHex.coord : null); });
+    };
+
     function _renderSpellLogBar() {
         const bar = document.getElementById('spellLogBar');
         const entriesEl = document.getElementById('spellLogEntries');
         if (!bar || !entriesEl) return;
+        _applySpellLogHexChip();
 
         bar.style.display = _spellLogOpen ? 'flex' : 'none';
         entriesEl.style.display = _spellLogOpen ? '' : 'none';
@@ -2407,7 +2483,8 @@
         const otherInput = document.getElementById('spellLogSpellInput');
         const otherName = otherInput?.value?.trim() || '';
         const targetTeamId = document.getElementById('spellLogTargetSelect')?.value || '';
-        const hexCoord = (document.getElementById('spellLogHexInput')?.value || '').trim();
+        const hexCoord = _spellLogHex ? _spellLogHex.coord : '';
+        const hexLabel = _spellLogHex ? _spellLogHex.label : '';
         const pointsDelta = parseInt(document.getElementById('spellLogPointsInput')?.value, 10) || 0;
 
         const team = teams.find(t => String(t.id) === String(teamId));
@@ -2420,7 +2497,7 @@
         const defs = await _loadSpellCastDefs();
         let built;
         try {
-            built = SpellLog.buildEntry({ team, cardId, defs, otherName, targetTeam, hexCoord, pointsDelta, phase: gameState.currentPhase });
+            built = SpellLog.buildEntry({ team, cardId, defs, otherName, targetTeam, hexCoord, hexLabel, pointsDelta, phase: gameState.currentPhase });
         } catch (err) {
             showStatus(err.message, 'warning');
             return;
@@ -2447,7 +2524,8 @@
         }
 
         if (otherInput) otherInput.value = '';
-        ['spellLogHexInput', 'spellLogPointsInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        const pointsEl = document.getElementById('spellLogPointsInput'); if (pointsEl) pointsEl.value = '';
+        _setSpellLogHex(null);
         _renderSpellLogBar();
         showStatus(`Logged: ${entry.teamName} used "${entry.spellName}".`, 'success');
     };

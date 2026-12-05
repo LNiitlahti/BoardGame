@@ -42,7 +42,7 @@ test('buildEntry from a card: entry and payload carry card, target, hex and poin
     assert.deepStrictEqual(entry, {
         id: 'sl_test', teamId: '1', teamName: 'Red',
         spellId: 'get-away', spellName: def.name, spellNameEn: def.nameEn, deck: def.deck,
-        targetTeamId: '2', targetTeamName: 'Blue', hexCoord: 'q1r0', pointsDelta: 2,
+        targetTeamId: '2', targetTeamName: 'Blue', hexCoord: 'q1r0', hexLabel: null, pointsDelta: 2,
         actionLogId: null, pointsLogId: null, addedAt: '2026-12-05T10:00:00.000Z'
     });
     assert.strictEqual(payload.spellId, 'get-away');
@@ -81,4 +81,16 @@ test('describeEntry shows team, card and only the extras that were given', () =>
         'Red — Fireball · on Blue, at q1r0, -1 points'
     );
     assert.strictEqual(SpellLog.describeEntry({ teamName: 'Red', spellName: 'Gift', pointsDelta: 2 }), 'Red — Gift · +2 points');
+});
+
+test('the hex is shown by its label, never by its coordinate, when a label was captured at pick time', () => {
+    const { entry, payload } = SpellLog.buildEntry({
+        team: { id: 1, name: 'Red' }, cardId: '__other__', otherName: 'Quake',
+        hexCoord: 'q1r0', hexLabel: 'Side Heart hex held by Blue'
+    });
+    assert.strictEqual(entry.hexCoord, 'q1r0');
+    assert.strictEqual(entry.hexLabel, 'Side Heart hex held by Blue');
+    assert.strictEqual(payload.hexLabel, 'Side Heart hex held by Blue');
+    assert.strictEqual(SpellLog.describeEntry(entry), 'Red — Quake · at Side Heart hex held by Blue');
+    assert.strictEqual(SpellLog.buildEntry({ team: { id: 1, name: 'Red' }, cardId: '__other__', otherName: 'Quake' }).entry.hexLabel, null);
 });

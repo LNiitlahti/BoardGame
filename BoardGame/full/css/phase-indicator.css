@@ -421,6 +421,18 @@
 .spell-log-input { flex: 1 1 180px; min-width: 150px; }
 .spell-log-input.spell-log-short { flex: 0 0 92px; min-width: 92px; }
 .spell-log-input[hidden] { display: none; }
+.spell-log-hex-btn { min-height: 40px; white-space: nowrap; }
+.spell-log-hex-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 8px 6px 12px;
+  border: 1px solid var(--gold, #d4af37); border-radius: 999px; color: var(--gold, #d4af37);
+  background: rgba(212, 175, 55, 0.1); font-size: 0.85rem;
+}
+.spell-log-hex-chip[hidden] { display: none; }
+.spell-log-hex-clear {
+  width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit;
+  font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.spell-log-hex-clear:hover { background: rgba(212, 175, 55, 0.2); }
 @media (max-width: 600px) {
   .spell-log-bar { padding: 8px 12px; }
   .spell-log-select, .spell-log-input { flex: 1 1 100%; max-width: none; }

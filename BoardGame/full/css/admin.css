@@ -2283,6 +2283,18 @@ body.spell-hex-picking .challenge-hex-pick-banner#spellHexPickBanner {
     animation-play-state: paused;
 }
 
+/* Spell log pick: every hex is a candidate, so no pulse on all of them; the
+   confirmed hex keeps a gold ring until the line is added or cleared. */
+body.spell-log-picking .board-hex.challenge-hex-candidate {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.45);
+}
+.board-hex.spell-log-hex-chosen {
+    box-shadow: 0 0 0 4px var(--gold, #d4af37), 0 0 22px 8px rgba(212, 175, 55, 0.75) !important;
+    animation: none;
+    z-index: 7;
+}
+
 .board-hex.challenge-hex-picked {
     box-shadow: 0 0 0 4px var(--danger, #d84040), 0 0 22px 8px rgba(216, 64, 64, 0.75) !important;
     animation: none;

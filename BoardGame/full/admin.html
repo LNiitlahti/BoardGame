@@ -168,7 +168,8 @@
             <select id="spellLogTargetSelect" class="spell-log-select spell-log-target" aria-label="Target team">
                 <option value="">No target</option>
             </select>
-            <input type="text" id="spellLogHexInput" class="spell-log-input spell-log-short" placeholder="Hex" maxlength="12" aria-label="Hex">
+            <button type="button" class="btn-small secondary spell-log-hex-btn" id="spellLogHexBtn" onclick="spellLogPickHex()" title="Click the hex on the board, then confirm it">Pick hex on board</button>
+            <span class="spell-log-hex-chip" id="spellLogHexChip" hidden><span id="spellLogHexChipText"></span><button type="button" class="spell-log-hex-clear" onclick="spellLogClearHex()" aria-label="Clear the picked hex">&times;</button></span>
             <input type="number" id="spellLogPointsInput" class="spell-log-input spell-log-short" placeholder="Points" step="1" aria-label="Points change">
             <button class="btn-small primary" onclick="addSpellLogEntry(this)">+ Add</button>
         </div>

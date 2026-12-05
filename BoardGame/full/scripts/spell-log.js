@@ -75,13 +75,14 @@
      * @param {Array}   [a.defs]      spells.json cards
      * @param {string}  [a.otherName] free text when cardId === OTHER
      * @param {Object}  [a.targetTeam]
-     * @param {string}  [a.hexCoord]
+     * @param {string}  [a.hexCoord]   internal id of the hex picked on the board
+     * @param {string}  [a.hexLabel]   what the admin saw when confirming it ("Side Heart hex held by Azure Hawks")
      * @param {number}  [a.pointsDelta]
      * @param {Object}  [a.phase]     gameState.currentPhase
      * @param {Date}    [a.now]
      * @param {string}  [a.id]
      */
-    function buildEntry({ team, cardId, defs = [], otherName = '', targetTeam = null, hexCoord = '', pointsDelta = 0, phase = null, now = new Date(), id } = {}) {
+    function buildEntry({ team, cardId, defs = [], otherName = '', targetTeam = null, hexCoord = '', hexLabel = '', pointsDelta = 0, phase = null, now = new Date(), id } = {}) {
         if (!team) throw new Error('SpellLog.buildEntry: team required');
         const def = cardId && cardId !== OTHER ? (defs || []).find(d => d.id === cardId) : null;
         if (!def && cardId !== OTHER) throw new Error('SpellLog.buildEntry: unknown card ' + cardId);
@@ -98,6 +99,7 @@
             targetTeamId: targetTeam ? String(targetTeam.id) : null,
             targetTeamName: targetTeam ? (targetTeam.name || `Team ${targetTeam.id}`) : null,
             hexCoord: String(hexCoord || '').trim() || null,
+            hexLabel: String(hexLabel || '').trim() || null,
             pointsDelta: Math.trunc(Number(pointsDelta) || 0),
             actionLogId: null,
             pointsLogId: null,
@@ -113,6 +115,7 @@
             targetTeamId: entry.targetTeamId,
             targetTeamName: entry.targetTeamName,
             hexCoord: entry.hexCoord,
+            hexLabel: entry.hexLabel,
             pointsDelta: entry.pointsDelta,
             spellLogId: entry.id,
             phase: phase ? (phase.name || null) : null,
@@ -125,7 +128,7 @@
     function describeEntry(entry) {
         const extras = [];
         if (entry.targetTeamName) extras.push(`on ${entry.targetTeamName}`);
-        if (entry.hexCoord) extras.push(`at ${entry.hexCoord}`);
+        if (entry.hexCoord) extras.push(`at ${entry.hexLabel || entry.hexCoord}`);
         const d = Number(entry.pointsDelta) || 0;
         if (d) extras.push(`${d > 0 ? '+' : ''}${d} points`);
         return `${entry.teamName} — ${entry.spellName}${extras.length ? ' · ' + extras.join(', ') : ''}`;
