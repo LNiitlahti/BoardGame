@@ -1,0 +1,11 @@
+# boardgame.niitlahti.fi: pages and code are revalidated on every load, so a
+# new upload is seen at once (the browser still gets cheap 304s when nothing
+# changed); pictures, sound and the cinematic may be kept for a week.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|css|json|svg)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+    <FilesMatch "\.(png|jpg|jpeg|gif|webp|ico|woff|woff2|ttf|mp3|mp4)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>

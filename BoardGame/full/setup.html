@@ -144,6 +144,9 @@
             box-shadow: 0 0 18px var(--gold-glow, rgba(200, 179, 126, 0.3));
         }
 
+        .progress-step.reachable { cursor: pointer; }
+        .progress-step.reachable:hover .progress-circle { transform: scale(1.08); }
+        .progress-step.reachable:focus-visible .progress-circle { outline: 2px solid var(--gold, #d4af37); outline-offset: 3px; }
         .progress-circle.completed {
             background: rgba(200, 179, 126, 0.22);
             border-color: var(--gold, #c8b37e);
@@ -970,6 +973,13 @@
         let roomBoardRenderer = null;
         let roomBoardInitialized = false;
 
+        document.querySelectorAll('.progress-step').forEach(step => {
+            step.setAttribute('role', 'button');
+            step.addEventListener('click', () => goToStep(step.dataset.step));
+            step.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToStep(step.dataset.step); } });
+        });
+        updateProgress();
+
         // Source of truth is GAMES_CONFIG (shared/scripts/games-config.js) — the same
         // config admin.html, view.html, and team.html use for names/icons/logos.
         // Previously this was a separate hardcoded 6-game list with decorative emoji
@@ -1459,6 +1469,24 @@
             }
         }
 
+        /** Click on a progress circle: back to any earlier step at once; forward one
+         *  validated step at a time, so a half-filled step can never be skipped. */
+        function goToStep(target) {
+            target = Number(target);
+            if (!(target >= 1 && target <= 5) || target === currentStep) return;
+            if (target < currentStep) {
+                currentStep = target;
+                updateStepDisplay();
+                updateProgress();
+                return;
+            }
+            while (currentStep < target) {
+                const before = currentStep;
+                nextStep();
+                if (currentStep === before) return; // validation stopped here, error shown
+            }
+        }
+
         function prevStep() {
             if (currentStep > 1) {
                 currentStep--;
@@ -1522,6 +1550,10 @@
                 
                 const label = document.querySelector(`[data-step="${i}"] .progress-label`);
                 label.classList.toggle('active', i === currentStep);
+                const step = document.querySelector(`[data-step="${i}"]`);
+                step.classList.toggle('reachable', i !== currentStep);
+                step.setAttribute('tabindex', i !== currentStep ? '0' : '-1');
+                step.setAttribute('aria-current', i === currentStep ? 'step' : 'false');
             }
         }
 
