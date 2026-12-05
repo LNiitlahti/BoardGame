@@ -323,6 +323,12 @@ class ChatModule {
         style.id = 'chat-module-styles';
         style.textContent = `
             .chat-module-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 9999; font-family: inherit; }
+            /* On phones the button used to sit on top of the last card's buttons
+               (vote Submit, drink counter). Reserve the space instead. */
+            @media (max-width: 640px) {
+                body { padding-bottom: 96px; }
+                .chat-module-wrap { right: 12px; bottom: 12px; }
+            }
             .chat-fab {
                 width: 56px; height: 56px; border-radius: 50%;
                 border: none; cursor: pointer; font-size: 24px;

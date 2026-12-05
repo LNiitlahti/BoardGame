@@ -16,23 +16,36 @@
     const CACHE_KEY = 'navbarCache';
 
     // Navigation items configuration
+    // Icons are Lucide (ISC, https://lucide.dev) inlined so the navbar stays
+    // self-contained (not every page loads icon-svgs.js). Emoji were replaced:
+    // they render differently on every OS and read as placeholders.
+    const NAV_ICONS = {
+        house: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+        users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>',
+        settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+        tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>',
+        crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>',
+        book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>'
+    };
     const NAV_ITEMS = {
         // Available to all authenticated users
         common: [
-            { id: 'home', label: 'Home', icon: '🏠', href: 'home.html' }
+            { id: 'home', label: 'Home', icon: NAV_ICONS.house, href: 'home.html' },
+            // The rulebook lives at the site root and takes no tournament params.
+            { id: 'rulebook', label: 'Rules', icon: NAV_ICONS.book, href: 'rulebook.html', root: true }
         ],
         // Player and above
         player: [
-            { id: 'team', label: 'My Team', icon: '👥', href: 'team.html' }
+            { id: 'team', label: 'My Team', icon: NAV_ICONS.users, href: 'team.html' }
         ],
         // Admin and above
         admin: [
-            { id: 'admin', label: 'Admin', icon: '⚙️', href: 'admin.html' },
-            { id: 'view', label: 'Spectator', icon: '📺', href: 'view.html' }
+            { id: 'admin', label: 'Admin', icon: NAV_ICONS.settings, href: 'admin.html' },
+            { id: 'view', label: 'Spectator', icon: NAV_ICONS.tv, href: 'view.html' }
         ],
         // God only
         god: [
-            { id: 'god', label: 'God Mode', icon: '👑', href: 'god.html' }
+            { id: 'god', label: 'God Mode', icon: NAV_ICONS.crown, href: 'god.html' }
         ]
     };
 
@@ -186,7 +199,7 @@
 
         const navLinksHTML = navItems.map(item => {
             const isActive = currentPage === item.id;
-            const href = buildNavUrl(item.href);
+            const href = item.root ? (window.BOARDGAME_BASE || '.') + '/' + item.href : buildNavUrl(item.href);
             return `
                 <a href="${href}" class="navbar-link ${isActive ? 'active' : ''}" data-page="${item.id}">
                     <span class="navbar-link-icon">${item.icon}</span>
@@ -296,7 +309,7 @@
                     </div>
 
                     <!-- Mobile Menu Toggle -->
-                    <button class="navbar-mobile-toggle" onclick="window.toggleNavbarMobile()">
+                    <button class="navbar-mobile-toggle" onclick="window.toggleNavbarMobile()" aria-label="Menu" aria-expanded="false">
                         <span></span>
                         <span></span>
                         <span></span>

@@ -338,6 +338,16 @@ const PHASE_GUIDE = {
     tournament_end:   { icon: ICON_SVGS.trophy,     name: 'Tournament Complete',      desc: 'Thanks for playing! Final results are on the board.' }
 };
 
+
+// Which rulebook chapter explains the current phase (TOP5: help in place).
+const PHASE_RULE_ANCHOR = {
+    pre_game_setup: 'round', scoring_vp: 'scoring', scoring_hex: 'scoring',
+    hex_placement_1: 'tile-placement', hex_placement_2: 'tile-placement',
+    spell_window_1: 'spells', spell_window_2: 'spells', spell_window_3: 'spells', spell_window_4: 'spells',
+    challenges: 'challenge', challenge_game: 'challenge', board_resolved: 'board',
+    matches_in_progress: 'matches', round_advance: 'round', break: 'round', tournament_end: 'scoring'
+};
+
 /**
  * Render the game-flow banner: which phase the tournament is in and what
  * the player should be doing right now.
@@ -466,6 +476,7 @@ function renderPhaseBanner() {
         <span class="phase-banner-name">${guide.name}</span>
         <span class="phase-banner-desc">${desc}</span>
         ${action ? '<span class="phase-banner-action">Action needed</span>' : ''}
+        <a class="phase-banner-help" href="../rulebook.html#${PHASE_RULE_ANCHOR[phaseName] || 'overview'}" target="_blank" rel="noopener" title="How this phase works (rulebook)" aria-label="How this phase works (rulebook)">?</a>
     `;
     el.style.display = 'flex';
 }
@@ -2019,13 +2030,16 @@ function checkForVoting() {
     const votes = match.votes || [];
     const userVoted = votes.some(v => v.uid === currentUser?.uid);
 
-    if (userVoted) {
-        // Already voted: show progress only, no options
+    if (userVoted && !_changingVote) {
+        // Already voted: show progress and a way to change the vote (votes are
+        // open until the admin confirms the result).
         section.style.display = 'block';
         section.classList.add('active');
         _currentVotingMatch = match;
+        const myVote = votes.find(v => v.uid === currentUser?.uid);
         document.getElementById('votingMatchInfo').innerHTML =
-            '<div style="color: #9aa1ad;">Your vote is in. Waiting for the other players...</div>';
+            '<div style="color: #9aa1ad;">Your vote is in: <strong>' + formatVoteResult(myVote.result) + '</strong>. Waiting for the other players... ' +
+            '<button type="button" class="btn-small btn-secondary" onclick="changeVote()" style="margin-left:8px;">Change vote</button></div>';
         document.getElementById('voteOptions').innerHTML = '';
         document.getElementById('submitVoteBtn').style.display = 'none';
         showVotingProgress(match);
@@ -2037,6 +2051,12 @@ function checkForVoting() {
 
 /** Match currently displayed in the voting section (used by submitVote) */
 let _currentVotingMatch = null;
+// True while a player who already voted has the options open again.
+let _changingVote = false;
+window.changeVote = function() {
+    _changingVote = true;
+    checkForVoting();
+};
 
 /**
  * Show voting section for a match.
@@ -2155,10 +2175,15 @@ async function submitVote() {
             }
 
             const votes = [...(match.votes || [])];
-            if (votes.some(v => v.uid === currentUser.uid)) {
-                return { alreadyVoted: true };
+            const mine = votes.findIndex(v => v.uid === currentUser.uid);
+            let changed = false;
+            if (mine >= 0) {
+                if (votes[mine].result === vote.result) return { alreadyVoted: true };
+                votes[mine] = vote;   // a vote can be changed until the admin confirms
+                changed = true;
+            } else {
+                votes.push(vote);
             }
-            votes.push(vote);
             match.votes = votes;
 
             // Consensus check (90% of match players agreeing on one result)
@@ -2182,15 +2207,18 @@ async function submitVote() {
             }
 
             tx.update(tournamentRef, { [queueField]: queue });
-            return { consensus };
+            return { consensus, changed };
         });
 
         selectedVote = null;
+        _changingVote = false;
 
         if (consensusReached.alreadyConfirmed) {
             showStatus('The admin already confirmed this result — thanks anyway!', 'info');
         } else if (consensusReached.alreadyVoted) {
-            showStatus('You have already voted on this match.', 'info');
+            showStatus('That is already your vote.', 'info');
+        } else if (consensusReached.changed) {
+            showStatus('Vote changed.', 'success');
         } else if (consensusReached.consensus) {
             showStatus('🎉 Vote consensus reached! Result submitted to admin for approval.', 'success');
         } else {
@@ -2226,11 +2254,11 @@ function showVotingProgress(match) {
     listDiv.innerHTML = `
         <div style="margin-bottom: 15px; padding: 10px; background: var(--cream-alpha-05); border-radius: var(--radius-md);">
             <div style="font-weight: bold; color: var(--accent-primary);">
-                ${votes.length} / ${totalPlayers} players voted (${agreementPercentage}% agreement)
+                ${votes.length} of ${totalPlayers} players have voted
             </div>
             ${agreementPercentage >= 90 ?
-                '<div style="color: #4ade80; margin-top: 5px;">' + ICON_SVGS.circleCheck + ' Consensus reached! Awaiting admin confirmation.</div>' :
-                '<div style="opacity: 0.7; margin-top: 5px;">Need 90% agreement to auto-submit</div>'
+                '<div style="color: #4ade80; margin-top: 5px;">' + ICON_SVGS.circleCheck + ' Enough players agree. The admin confirms the result.</div>' :
+                '<div style="opacity: 0.7; margin-top: 5px;">' + Math.ceil(totalPlayers * 0.9) + ' of ' + totalPlayers + ' must agree for the result to go to the admin automatically. The admin can confirm earlier.</div>'
             }
         </div>
         ${votes.map(vote => `

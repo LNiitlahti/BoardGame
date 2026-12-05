@@ -1794,7 +1794,7 @@
 
     window.viewSchedule = function() {
       if (currentActiveTournament) {
-        window.open('match-queue.html?tournamentId=' + encodeURIComponent(currentActiveTournament), '_blank');
+        window.location.href = 'match-queue.html?tournamentId=' + encodeURIComponent(currentActiveTournament);
       } else {
         errorHandler.showInfo('No active tournament selected');
       }

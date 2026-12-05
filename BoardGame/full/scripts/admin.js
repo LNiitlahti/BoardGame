@@ -1173,7 +1173,7 @@ function renderPlayerManager() {
                     </span>
                     ${disambiguatorHtml}
                 </div>
-                <button class="btn-remove" onclick="removePlayerFromTeam(${team.id}, ${idx})" title="Delete this slot">${ICON_SVGS.x}</button>
+                <button class="btn-remove" onclick="removePlayerFromTeam(${team.id}, ${idx})" title="Delete this slot" aria-label="Delete this slot">${ICON_SVGS.x}</button>
             </div>
         `;
         }).join('');
@@ -3390,7 +3390,7 @@ function addChallengeBundleRow() {
         <select class="team-color-select bundle-defender" onchange="updateChallengeBundleHexOptions('${rowId}')">${_bundleTeamOptionsHtml()}</select>
         <span style="font-size:0.8rem; color: var(--text-tertiary);">on</span>
         <select class="team-color-select bundle-hex"></select>
-        <button type="button" class="btn-small secondary" onclick="removeChallengeBundleRow('${rowId}')" title="Remove this dispute">✕</button>
+        <button type="button" class="btn-small secondary" onclick="removeChallengeBundleRow('${rowId}')" title="Remove this dispute" aria-label="Remove this dispute">${ICON_SVGS.x}</button>
     `;
     rowsEl.appendChild(row);
     updateChallengeBundleHexOptions(rowId);
@@ -4372,7 +4372,7 @@ function renderEditMatchModal() {
                     <span class="edit-player-team">${teamName}</span>
                     <div class="edit-player-actions">
                         ${moveOptions}
-                        <button class="edit-player-remove" onclick="removePlayerFromEdit(${sideIdx}, ${playerIdx})" title="Remove">${ICON_SVGS.x}</button>
+                        <button class="edit-player-remove" onclick="removePlayerFromEdit(${sideIdx}, ${playerIdx})" title="Remove player" aria-label="Remove player">${ICON_SVGS.x}</button>
                     </div>
                 </div>
             `;
@@ -4964,9 +4964,9 @@ function renderMatchQueue() {
                         <div class="game-type-row">
                             <div class="game-type"><span class="break-badge">BREAK</span>${breakDef.emoji} ${breakDef.label}</div>
                             <div class="match-actions">
-                                ${!isOngoing ? `<button class="start-btn" onclick="event.stopPropagation(); startMatch(${game.id})" title="Start break">${ICON_SVGS.play}</button>` : ''}
-                                ${!isOngoing ? `<button class="move-top-btn" onclick="event.stopPropagation(); moveMatchToTop(${game.id})" title="Play next">${ICON_SVGS.arrowUpToLine}</button>` : ''}
-                                <button class="delete-btn" onclick="event.stopPropagation(); removeFromQueue(${game.id})" title="Remove">${ICON_SVGS.x}</button>
+                                ${!isOngoing ? `<button class="start-btn" onclick="event.stopPropagation(); startMatch(${game.id})" title="Start break" aria-label="Start break">${ICON_SVGS.play}</button>` : ''}
+                                ${!isOngoing ? `<button class="move-top-btn" onclick="event.stopPropagation(); moveMatchToTop(${game.id})" title="Play next" aria-label="Play next">${ICON_SVGS.arrowUpToLine}</button>` : ''}
+                                <button class="delete-btn" onclick="event.stopPropagation(); removeFromQueue(${game.id})" title="Remove from queue" aria-label="Remove from queue">${ICON_SVGS.x}</button>
                             </div>
                         </div>
                     </div>
@@ -5044,9 +5044,9 @@ function renderMatchQueue() {
                 </div>
                 <div class="match-actions">
                     <button class="expand-btn" onclick="toggleQueueRowDetails(${game.id}, event)" title="${expanded ? 'Hide players' : 'Show players'}">${expanded ? '&#x25B4;' : '&#x25BE;'}</button>
-                    ${!isOngoing ? `<button class="edit-btn" onclick="event.stopPropagation(); openEditMatchModal(${game.id})" title="Edit match">${ICON_SVGS.settings}</button>` : ''}
-                    ${!isOngoing ? `<button class="move-top-btn" onclick="event.stopPropagation(); moveMatchToTop(${game.id})" title="Play next">${ICON_SVGS.arrowUpToLine}</button>` : ''}
-                    <button class="delete-btn" onclick="event.stopPropagation(); removeFromQueue(${game.id})" title="Remove">${ICON_SVGS.x}</button>
+                    ${!isOngoing ? `<button class="edit-btn" onclick="event.stopPropagation(); openEditMatchModal(${game.id})" title="Edit match" aria-label="Edit match">${ICON_SVGS.settings}</button>` : ''}
+                    ${!isOngoing ? `<button class="move-top-btn" onclick="event.stopPropagation(); moveMatchToTop(${game.id})" title="Play next" aria-label="Play next">${ICON_SVGS.arrowUpToLine}</button>` : ''}
+                    <button class="delete-btn" onclick="event.stopPropagation(); removeFromQueue(${game.id})" title="Remove from queue" aria-label="Remove from queue">${ICON_SVGS.x}</button>
                 </div>
             </div>
         `;

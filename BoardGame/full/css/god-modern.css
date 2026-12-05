@@ -1474,8 +1474,8 @@ body.effect-hex-images .hex-label { z-index: 1; }
 }
 
 .user-role-badge.admin {
-  background: linear-gradient(135deg, #a855f7, #8b5cf6);
-  color: white;
+  background: linear-gradient(135deg, #8f8160, #5c5340);
+  color: #f7f0e3;
 }
 
 .user-role-badge.player {

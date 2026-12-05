@@ -201,6 +201,13 @@
 
 .navbar-link-icon {
     font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+}
+
+.navbar-link-icon svg {
+    width: 18px;
+    height: 18px;
 }
 
 .navbar-link-label {

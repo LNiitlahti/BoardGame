@@ -24,10 +24,10 @@
     <script src="../shared/scripts/default-rooms.js"></script>
     <script src="scripts/match-scheduler.js"></script>
 
-    <!-- Dosis Font -->
+    <!-- Brand fonts (Russo One headings, Quantico text) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dosis:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Quantico:wght@400;700&display=swap" rel="stylesheet">
 
     <!-- Navbar -->
     <link rel="stylesheet" href="../shared/css/navbar.css">
@@ -43,7 +43,7 @@
         }
 
         body {
-            font-family: 'Dosis', sans-serif;
+            font-family: 'Quantico', sans-serif;
             background: #22241d;
             min-height: 100vh;
             color: #f7f0e3;
@@ -61,8 +61,9 @@
         }
 
         .header h1 {
-            font-size: 3rem;
-            font-weight: 800;
+            font-family: 'Russo One', sans-serif;
+            font-size: clamp(1.6rem, 6vw, 3rem);
+            font-weight: 400;
             color: #f7f0e3;
             margin-bottom: 10px;
             text-shadow:
@@ -211,6 +212,11 @@
         .game-card:hover {
             border-color: rgba(247, 186, 50, 0.5);
             transform: translateY(-5px);
+        }
+
+        .game-card:focus-visible {
+            outline: 2px solid #f7ba32;
+            outline-offset: 2px;
         }
 
         .game-card.selected {
@@ -655,23 +661,23 @@
             
             <div class="progress-step" data-step="1">
                 <div class="progress-circle active" id="circle1"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg></div>
-                <span class="progress-label active">Pelit</span>
+                <span class="progress-label active">Games</span>
             </div>
             <div class="progress-step" data-step="2">
                 <div class="progress-circle" id="circle2"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg></div>
-                <span class="progress-label">Tiimit</span>
+                <span class="progress-label">Teams</span>
             </div>
             <div class="progress-step" data-step="3">
                 <div class="progress-circle" id="circle3"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
-                <span class="progress-label">Huoneet</span>
+                <span class="progress-label">Rooms</span>
             </div>
             <div class="progress-step" data-step="4">
                 <div class="progress-circle" id="circle4"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></div>
-                <span class="progress-label">Loitsut</span>
+                <span class="progress-label">Spells</span>
             </div>
             <div class="progress-step" data-step="5">
                 <div class="progress-circle" id="circle5"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg></div>
-                <span class="progress-label">Käynnistä</span>
+                <span class="progress-label">Start</span>
             </div>
         </div>
 
@@ -680,28 +686,28 @@
             <div class="step active" id="step1">
                 <h2 class="step-title">
                     <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg></span>
-                    Valitse Pelit
+                    Choose Games
                 </h2>
                 <p style="color: rgba(247, 240, 227, 0.7); margin-bottom: 20px;">
-                    Valitse mitkä pelit pelataan turnauksessa
+                    Pick the games played in this tournament
                 </p>
 
                 <div class="games-grid" id="gamesGrid"></div>
 
                 <!-- Custom Game Section -->
                 <div class="custom-game-section">
-                    <h3>Lisää Oma Peli</h3>
+                    <h3>Add Your Own Game</h3>
                     <div class="custom-game-input-group">
-                        <input type="text" id="customGameInput" placeholder="Syötä pelin nimi..."
+                        <input type="text" id="customGameInput" placeholder="Game name..."
                                style="padding: 12px; background: rgba(247, 240, 227, 0.05); border: 1px solid rgba(247, 240, 227, 0.15); border-radius: 8px; color: #f7f0e3; font-size: 1rem;">
                         <button class="btn" onclick="addCustomGame()">
-                            Lisää Peli
+                            Add Game
                         </button>
                     </div>
                 </div>
 
                 <div class="error-message" id="error1">
-                    Valitse vähintään yksi peli
+                    Pick at least one game
                 </div>
             </div>
 
@@ -709,19 +715,19 @@
             <div class="step" id="step2">
                 <h2 class="step-title">
                     <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg></span>
-                    Luo Tiimit
+                    Create Teams
                 </h2>
                 <p style="color: rgba(247, 240, 227, 0.7); margin-bottom: 20px;">
-                    Lisää tiimejä, 2 pelaajaa per tiimi
+                    Add teams, 2 players per team
                 </p>
                 <button class="btn" onclick="addTeam()" style="margin-bottom: 20px;">
-                    Lisää Tiimi
+                    Add Team
                 </button>
 
                 <div class="teams-container" id="teamsContainer"></div>
 
                 <div class="error-message" id="error2">
-                    Lisää vähintään 3 tiimiä, joissa kaikilla on täydet nimet
+                    Add at least 3 teams, each with a full name
                 </div>
             </div>
 
@@ -743,59 +749,59 @@
             <div class="step" id="step3">
                 <h2 class="step-title">
                     <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
-                    Huoneet
+                    Rooms
                 </h2>
                 <p style="color: rgba(247, 240, 227, 0.7); margin-bottom: 20px;">
-                    Merkitse huonehexat laudalle. Huoneet antavat loitsukortin, kun tiimi asettaa laatan niihin.
-                    Sydänhexat ja aloitusruudut eivät voi olla huoneita.
+                    Mark the room hexes on the board. A room gives a spell card to the team that places a tile on it.
+                    Heart hexes and starting hexes cannot be rooms.
                 </p>
 
                 <div class="form-group">
-                    <label for="boardVersion">Pelilauta</label>
+                    <label for="boardVersion">Board</label>
                     <select id="boardVersion" autocomplete="off" onchange="onBoardVersionChange()">
-                        <option value="2" selected>Versio 2 — 169 hexaa (uusi, oletus)</option>
-                        <option value="1">Legacy — 91 hexaa (vanha lauta)</option>
+                        <option value="2" selected>Version 2 — 169 hexes (new, default)</option>
+                        <option value="1">Legacy — 91 hexes (old board)</option>
                     </select>
                     <p class="room-hint" id="boardVersionHint"></p>
                 </div>
 
                 <div class="room-board-toolbar">
-                    <button class="btn" onclick="loadDefaultRoomsSetup()" title="Lataa viimeksi tallennettu huonepohja (Firestore, jaettu kaikkien turnausten kesken)">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Lataa Oletushuoneet
+                    <button class="btn" onclick="loadDefaultRoomsSetup()" title="Load the last saved room layout (shared by all tournaments)">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Load Default Rooms
                     </button>
                     <button class="btn btn-secondary" onclick="loadLocalDefaultRoomsSetup()" title="Lataa koodiin tallennettu huonepohja (ei riipu jaetusta Firestore-oletuksesta)">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Lataa Paikallinen Oletus
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Load Built-in Default
                     </button>
-                    <button class="btn btn-secondary" onclick="saveDefaultRoomsSetup()" title="Tallenna nykyinen huonepohja oletukseksi tuleville turnauksille">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg> Tallenna Oletukseksi
+                    <button class="btn btn-secondary" onclick="saveDefaultRoomsSetup()" title="Save the current room layout as the default for future tournaments">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg> Save as Default
                     </button>
-                    <button class="btn btn-secondary" onclick="clearRoomsSetup()" title="Poista kaikki huoneet">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Tyhjennä
+                    <button class="btn btn-secondary" onclick="clearRoomsSetup()" title="Clear all rooms">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Clear
                     </button>
-                    <span class="room-count-badge" id="roomCountBadge">0 huonetta merkitty</span>
+                    <span class="room-count-badge" id="roomCountBadge">0 rooms marked</span>
                 </div>
 
                 <div class="room-board-wrapper">
                     <div id="roomSetupBoard"></div>
                 </div>
 
-                <p class="room-hint">Klikkaa hexaa merkitäksesi/poistaaksesi huoneen. Suositus: 10–15 huonetta.</p>
+                <p class="room-hint">Click a hex to mark or unmark a room. Recommended: 10–15 rooms.</p>
             </div>
 
             <!-- Step 4: Spell Cards -->
             <div class="step" id="step4">
                 <h2 class="step-title">
                     <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg></span>
-                    Loitsukortit
+                    Spell Cards
                 </h2>
                 <p style="color: rgba(247, 240, 227, 0.7); margin-bottom: 20px;">
-                    Tarkista turnauksen saatavilla olevat loitsukortit
+                    Check the spell cards available for this tournament
                 </p>
 
                 <div class="spell-cards-grid" id="spellCardsGrid">
                     <div class="empty-state">
                         <div class="empty-state-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg></div>
-                        <p>Ladataan loitsukortteja...</p>
+                        <p>Loading spell cards...</p>
                     </div>
                 </div>
             </div>
@@ -804,17 +810,17 @@
             <div class="step" id="step5">
                 <h2 class="step-title">
                     <span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg></span>
-                    Käynnistä Turnaus
+                    Start Tournament
                 </h2>
 
                 <div class="summary-grid">
                     <div class="summary-card">
                         <div class="summary-number" id="summaryGames">0</div>
-                        <div class="summary-label">Peliä</div>
+                        <div class="summary-label">Games</div>
                     </div>
                     <div class="summary-card">
                         <div class="summary-number" id="summaryTeams">0</div>
-                        <div class="summary-label">Tiimiä</div>
+                        <div class="summary-label">Teams</div>
                     </div>
                     <div class="summary-card">
                         <div class="summary-number" id="summaryMatches">0</div>
@@ -822,12 +828,12 @@
                     </div>
                     <div class="summary-card">
                         <div class="summary-number" id="summarySpells">0</div>
-                        <div class="summary-label">Loitsua</div>
+                        <div class="summary-label">Spells</div>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>Turnaus ID</label>
+                    <label>Tournament ID</label>
                     <input type="text" id="tournamentId" placeholder="esim. lan-2025-talvi">
                 </div>
 
@@ -839,7 +845,7 @@
                 <p class="room-hint" id="summaryBoardNote"></p>
 
                 <button class="btn" style="width: 100%; margin-top: 30px; padding: 20px; font-size: 1.2rem;" onclick="uploadTournament()">
-                    Luo Turnaus
+                    Create Tournament
                 </button>
             </div>
         </div>
@@ -847,10 +853,10 @@
         <!-- Navigation -->
         <div class="navigation">
             <button class="btn btn-secondary" id="prevBtn" onclick="prevStep()" style="display:none;">
-                Edellinen
+                Back
             </button>
             <button class="btn" id="nextBtn" onclick="nextStep()">
-                Seuraava
+                Next
             </button>
         </div>
     </div>
@@ -930,7 +936,9 @@
 
                 return `
                     <div class="game-card ${selectedGames.includes(game.id) ? 'selected' : ''} ${game.custom ? 'custom' : ''}"
-                         onclick="toggleGame('${game.id}')">
+                         role="button" tabindex="0" aria-pressed="${selectedGames.includes(game.id) ? 'true' : 'false'}"
+                         onclick="toggleGame('${game.id}')"
+                         onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleGame('${game.id}'); }">
                         ${game.custom ? `<button class="remove-game" onclick="event.stopPropagation(); removeGame('${game.id}')">×</button>` : ''}
                         ${iconHtml}
                         <div class="game-name">${game.name}</div>
@@ -953,12 +961,12 @@
             const gameName = input.value.trim();
             
             if (!gameName) {
-                alert('Syötä pelin nimi');
+                alert('Enter a game name');
                 return;
             }
             
             if (games.some(g => g.name.toLowerCase() === gameName.toLowerCase())) {
-                alert('Tämä peli on jo olemassa');
+                alert('That game already exists');
                 return;
             }
             
@@ -994,7 +1002,7 @@
 
             teams.push({
                 id: teamId,
-                name: `Tiimi ${teamId}`,
+                name: `Team ${teamId}`,
                 color: color.hex,  // Store hex code instead of color name
                 players: [
                     { name: '', points: 0 },
@@ -1031,12 +1039,12 @@
                 return `
                     <div class="team-card" style="border-left-color: ${colorHex}">
                         <div class="form-group">
-                            <label>Tiimin Nimi</label>
+                            <label>Team Name</label>
                             <input type="text" value="${team.name}"
                                    oninput="updateTeam(${idx}, 'name', this.value)">
                         </div>
-                        ${playerField(team.players[0], 0, 'Pelaaja 1')}
-                        ${playerField(team.players[1], 1, 'Pelaaja 2')}
+                        ${playerField(team.players[0], 0, 'Player 1')}
+                        ${playerField(team.players[1], 1, 'Player 2')}
                         <button class="btn btn-danger" onclick="removeTeam(${idx})"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
                     </div>
                 `;
@@ -1123,16 +1131,16 @@
 
         function describeBoardLayout(layout) {
             return layout.version === BoardLayouts.LEGACY_VERSION
-                ? `Legacy — ${layout.hexCount} hexaa`
-                : `Versio ${layout.version} — ${layout.hexCount} hexaa`;
+                ? `Legacy — ${layout.hexCount} hexes`
+                : `Version ${layout.version} — ${layout.hexCount} hexes`;
         }
 
         function updateBoardVersionHint() {
             const hint = document.getElementById('boardVersionHint');
             if (!hint) return;
             hint.textContent = boardLayout.defaultRoomsDocId === 'defaultRoomsV2'
-                ? 'Oletushuonepohjat: Versio 2 -laudan oma pohja (erillään Legacy-pohjasta).'
-                : 'Oletushuonepohjat: Legacy-laudan oma pohja.';
+                ? 'Default rooms: the Version 2 board has its own layout (separate from Legacy).'
+                : 'Default rooms: the Legacy board has its own layout.';
         }
 
         function onBoardVersionChange() {
@@ -1142,7 +1150,7 @@
 
             // Rooms are coordinates on one specific board; they don't carry over.
             if (rooms.length > 0 &&
-                !confirm('Laudan vaihtaminen tyhjentää merkityt huoneet. Jatketaanko?')) {
+                !confirm('Changing the board clears the marked rooms. Continue?')) {
                 select.value = String(boardLayout.version);
                 return;
             }
@@ -1220,7 +1228,7 @@
 
         function updateRoomCountDisplay() {
             const badge = document.getElementById('roomCountBadge');
-            if (badge) badge.textContent = `${rooms.length} huonetta merkitty`;
+            if (badge) badge.textContent = `${rooms.length} rooms marked`;
         }
 
         /**
@@ -1233,14 +1241,14 @@
             try {
                 const loadedRooms = await loadDefaultRoomsDoc(db, boardLayout.defaultRoomsDocId);
                 if (!loadedRooms) {
-                    alert(`Ei tallennettuja oletushuoneita vielä (${describeBoardLayout(boardLayout)}).`);
+                    alert(`No default rooms saved yet (${describeBoardLayout(boardLayout)}).`);
                     return;
                 }
                 rooms = loadedRooms;
                 renderRoomBoard();
             } catch (error) {
                 console.error('Error loading default rooms:', error);
-                alert('Virhe oletushuoneiden latauksessa: ' + error.message);
+                alert('Could not load the default rooms: ' + error.message);
             }
         }
 
@@ -1253,7 +1261,7 @@
         function loadLocalDefaultRoomsSetup() {
             const localRooms = localDefaultRoomsFor(boardLayout);
             if (localRooms.length === 0) {
-                alert('Tälle laudalle ei ole vielä paikallista oletushuonepohjaa (shared/scripts/default-rooms.js).');
+                alert('This board has no built-in default room layout yet (shared/scripts/default-rooms.js).');
                 return;
             }
             rooms = localRooms;
@@ -1274,29 +1282,29 @@
             try {
                 const existing = await loadDefaultRoomsMeta(db, boardLayout.defaultRoomsDocId);
                 const tournamentIdField = document.getElementById('tournamentId');
-                const tournamentLabel = (tournamentIdField && tournamentIdField.value.trim()) || 'turnausta ei vielä nimetty';
+                const tournamentLabel = (tournamentIdField && tournamentIdField.value.trim()) || 'tournament not named yet';
                 const authIdentity = firebase.auth().currentUser?.email || firebase.auth().currentUser?.uid;
                 const savedBy = authIdentity ? `${authIdentity} (${tournamentLabel})` : `setup.html (${tournamentLabel})`;
 
                 if (existing) {
                     const savedAt = existing.updatedAt
                         ? new Date(existing.updatedAt).toLocaleString('fi-FI')
-                        : 'tuntematon ajankohta';
-                    const savedByPrev = existing.updatedBy || 'tuntematon';
+                        : 'unknown time';
+                    const savedByPrev = existing.updatedBy || 'unknown';
                     const confirmed = confirm(
-                        `Jaettu oletushuonepohja (${describeBoardLayout(boardLayout)}; käytössä KAIKISSA tämän laudan turnauksissa) sisältää tällä hetkellä ${existing.rooms.length} huonetta.\n` +
-                        `Sen tallensi viimeksi: "${savedByPrev}" (${savedAt}).\n\n` +
-                        `Tämä YLIKIRJOITTAA sen pysyvästi nykyisellä pohjalla (${rooms.length} huonetta, tallentaja "${savedBy}").\n\n` +
-                        `Haluatko varmasti jatkaa?`
+                        `The shared default room layout (${describeBoardLayout(boardLayout)}; used by ALL tournaments on this board) currently has ${existing.rooms.length} rooms.\n` +
+                        `Last saved by: "${savedByPrev}" (${savedAt}).\n\n` +
+                        `This OVERWRITES it permanently with the current layout (${rooms.length} rooms, saved by "${savedBy}").\n\n` +
+                        `Continue?`
                     );
                     if (!confirmed) return;
                 }
 
                 await saveDefaultRoomsDoc(db, rooms, savedBy, boardLayout.defaultRoomsDocId);
-                alert(`Tallennettu ${rooms.length} huonetta oletukseksi.`);
+                alert(`Saved ${rooms.length} rooms as the default.`);
             } catch (error) {
                 console.error('Error saving default rooms:', error);
-                alert('Virhe oletushuoneiden tallennuksessa: ' + error.message);
+                alert('Could not save the default rooms: ' + error.message);
             }
         }
 
@@ -1310,9 +1318,9 @@
                     container.innerHTML = `
                         <div class="empty-state">
                             <div class="empty-state-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg></div>
-                            <p>Firebasessa ei ole vielä loitsukortteja.</p>
+                            <p>No spell cards in the database yet.</p>
                             <p style="font-size: 0.9rem; color: #64748b; margin-top: 10px;">
-                                Loitsukortit näytetään täällä, kun admin lisää niitä.
+                                Spell cards appear here once an admin adds them.
                             </p>
                         </div>
                     `;
@@ -1327,11 +1335,11 @@
                 renderSpellCards();
 
             } catch (error) {
-                console.error('Virhe loitsukorttien lataamisessa:', error);
+                console.error('Failed to load spell cards:', error);
                 container.innerHTML = `
                     <div class="empty-state">
                         <div class="empty-state-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
-                        <p style="color: #de392c;">Virhe loitsukorttien lataamisessa</p>
+                        <p style="color: #de392c;">Failed to load spell cards</p>
                     </div>
                 `;
             }
@@ -1342,7 +1350,7 @@
             grid.innerHTML = spellCards.map(card => `
                 <div class="spell-card">
                     <div class="spell-card-header">
-                        <div class="spell-card-title">${card.name || 'Nimetön Loitsu'}</div>
+                        <div class="spell-card-title">${card.name || 'Unnamed Spell'}</div>
                     </div>
                     <div class="spell-card-description">${card.description || 'Ei kuvausta saatavilla'}</div>
                 </div>
@@ -1431,7 +1439,7 @@
             document.getElementById('summaryMatches').textContent = matches.length;
             document.getElementById('summarySpells').textContent = spellCards.length;
             const boardNote = document.getElementById('summaryBoardNote');
-            if (boardNote) boardNote.textContent = `Pelilauta: ${describeBoardLayout(boardLayout)}`;
+            if (boardNote) boardNote.textContent = `Board: ${describeBoardLayout(boardLayout)}`;
         }
 
         async function uploadTournament() {
@@ -1439,7 +1447,7 @@
             const winCondition = parseInt(document.getElementById('winCondition').value);
 
             if (!tournamentId) {
-                alert('Turnaus ID vaaditaan');
+                alert('Tournament ID is required');
                 return;
             }
 
@@ -1534,7 +1542,7 @@
                 });
                 await batch.commit();
 
-                alert('Turnaus luotu onnistuneesti!');
+                alert('Tournament created.');
                 window.location.href = `admin.html?tournamentId=${tournamentId}`;
             } catch (error) {
                 alert('Virhe turnauksen luomisessa: ' + error.message);

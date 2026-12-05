@@ -27,7 +27,8 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Quantico:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Quantico:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../shared/css/navbar.css">
 
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -55,7 +56,7 @@
         }
 
         body {
-            font-family: 'Quantico', 'Inter', sans-serif;
+            font-family: 'Quantico', sans-serif;
             background: var(--bg-void);
             color: var(--text-primary);
             min-height: 100vh;
@@ -97,7 +98,7 @@
         }
 
         .page-header h1 {
-            font-family: 'Orbitron', monospace;
+            font-family: 'Russo One', sans-serif;
             font-size: 1.4rem;
             color: var(--gold);
             font-weight: 600;
@@ -143,7 +144,7 @@
 
         /* Match number */
         .match-num {
-            font-family: 'Orbitron', monospace;
+            font-family: 'Russo One', sans-serif;
             font-size: 0.85rem;
             color: var(--gold);
             font-weight: 700;
@@ -236,8 +237,15 @@
             border-right: 3px solid var(--player-color, #666);
         }
 
+        .player-team-tag {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--player-color, #999);
+            letter-spacing: 0.04em;
+        }
+
         .vs {
-            font-family: 'Orbitron', monospace;
+            font-family: 'Russo One', sans-serif;
             font-size: 0.75rem;
             color: var(--gold);
             font-weight: 700;
@@ -330,6 +338,8 @@
         /* Phones: number + game on one line, the matchup on its own
            full-width line beneath (one row pushed the page to ~460px). */
         @media (max-width: 600px) {
+            /* The fixed Export button sat on the title at phone widths. */
+            .export-pdf-btn { position: static; display: block; margin: 0 auto 12px; }
             .match-card { flex-wrap: wrap; row-gap: 6px; }
             .match-game { min-width: 0; flex: 1; }
             .matchup { flex-basis: 100%; min-width: 0; }
@@ -351,6 +361,7 @@
   <link rel="stylesheet" href="../shared/css/mobile.css">
 </head>
 <body>
+    <div id="navbar-container"></div>
     <button class="export-pdf-btn" id="exportPdfBtn" onclick="generateQueuePDF()" disabled>Export PDF</button>
 
     <div class="page-header">
@@ -377,6 +388,7 @@
     <script src="../shared/scripts/games-config.js"></script>
     <script src="../shared/scripts/player-utils.js"></script>
     <script src="../shared/scripts/resolve-tournament-id.js"></script>
+    <script defer src="../shared/scripts/navbar.js"></script>
     <script defer src="../shared/vendor/jspdf.umd.min.js"></script>
     <script defer src="../shared/vendor/jspdf.plugin.autotable.min.js"></script>
     <script defer src="../shared/scripts/board-layouts.js"></script>
@@ -474,7 +486,10 @@
                     const players = resolveTeamPlayers(team);
                     const playersHtml = players.map(p => {
                         const color = p.teamColor || '#666';
-                        return `<span class="player-tag" style="--player-color: ${color}" title="${p.teamName || ''}">${p.name}</span>`;
+                        // Colour alone said which team a player is from; a short
+                        // tag (initials of the team name) reads in print too.
+                        const tag = String(p.teamName || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase();
+                        return `<span class="player-tag" style="--player-color: ${color}" title="${p.teamName || ''}">${p.name}${tag ? ` <small class="player-team-tag">${tag}</small>` : ''}</span>`;
                     }).join('');
 
                     const sideClass = idx === 0 ? 'side side-a' : 'side side-b';
