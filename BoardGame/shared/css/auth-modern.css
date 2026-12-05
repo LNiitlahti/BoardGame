@@ -19,11 +19,17 @@
 .auth-page {
   min-height: 100vh;
   display: flex;
+  /* `safe center` keeps the top of a form taller than the screen reachable;
+     plain center is the fallback for browsers without the keyword. */
   align-items: center;
+  align-items: safe center;
   justify-content: center;
   padding: 1.5rem 1.5rem;
   position: relative;
-  overflow: hidden;
+  /* Only sideways overflow is clipped: the Create Account form is taller than a
+     phone screen and the page must scroll (owner's phone test, 2026-12-05). */
+  overflow-x: hidden;
+  overflow-y: auto;
 
   background:
     radial-gradient(
