@@ -188,6 +188,39 @@
   flex-shrink: 0;
 }
 
+/* "?" that opens the rulebook chapter for the current phase. The link box
+   is 44 px (phone tap target); the visible ring inside it is 36 px. */
+.phase-banner-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px -4px -4px auto;
+  border-radius: 9999px;
+  color: #c8b37e;
+  font-family: 'Russo One', sans-serif;
+  font-size: 1rem;
+  text-decoration: none;
+  flex-shrink: 0;
+  position: relative;
+}
+.phase-banner-help::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(200, 179, 126, 0.5);
+  border-radius: 9999px;
+}
+.phase-banner-help:hover::before,
+.phase-banner-help:focus-visible::before {
+  background: rgba(200, 179, 126, 0.15);
+}
+.phase-banner-help:focus-visible {
+  outline: 2px solid rgba(200, 179, 126, 0.6);
+  outline-offset: -2px;
+}
+
 .phase-banner-name {
   font-family: 'Russo One', sans-serif;
   font-size: 0.95rem;
@@ -2028,7 +2061,9 @@ body.effect-hex-images .hex-label { z-index: 1; }
    do now) gets a full line and is no longer cut to "..." */
 @media (max-width: 600px) {
   .phase-banner { flex-wrap: wrap; gap: 6px 10px; padding: 10px 12px; }
-  .phase-banner-desc { order: 5; flex: 1 1 100%; white-space: normal; overflow: visible; }
+  .phase-banner-desc { order: 5; flex: 1 1 0; min-width: 60%; white-space: normal; overflow: visible; }
+  /* The "?" shares the description's row instead of sitting alone on one. */
+  .phase-banner-help { order: 6; margin: 0 0 0 auto; align-self: flex-start; }
   .phase-banner-action { margin-left: auto; }
 
   /* Match card on a phone: small logo beside the game name instead of a
