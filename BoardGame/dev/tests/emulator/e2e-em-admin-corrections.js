@@ -174,7 +174,9 @@ async function pendingFor(page, teamId) {
     // 6. Manual points correction on team 1
     const t1 = await td.evaluate(() => String((typeof gameState !== 'undefined' ? gameState : window.gameState).teams[0].id));
     const p0 = (await F.teamPoints(td))[t1].points;
-    const logCount = async () => (await tref.collection('actionLog').where('actionType', '==', 'points_awarded').get()).docs.filter(d => d.data().payload?.reason === 'manual adjustment').length;
+    // Round 2 (2026-12-05): every points change is a points_changed ledger line; a manual
+    // correction carries source 'correction' (reason "Manual adjustment").
+    const logCount = async () => (await tref.collection('actionLog').where('actionType', '==', 'points_changed').get()).docs.filter(d => d.data().payload?.source === 'correction').length;
     const log0 = await logCount();
     await td.evaluate((id) => window.openTeamDetails(Number(id)), t1);
     await sleep(600);

@@ -154,7 +154,7 @@ Make the QR from exactly this address. When a player scans it, the login page op
 
 The register form asks: first name, last name, e-mail, confirm e-mail, password, confirm password, and the referral code (already filled). After "Register" the page says "Registration successful! Redirecting..." and goes to the front page. The new player has no team yet. You link them in god.html (section 2.2). Players who register after you have linked everyone are not in any team until you link them.
 
-Hand players the direct team.html link as well (QR). On a phone the "Team Details" button on home.html also opens it.
+Hand players the direct team.html link as well (QR). On a phone the "Go to my team" button on home.html also opens it.
 
 On team.html the player gets a popup that stays until dismissed whenever it is their turn: a spell turn, a lobby to join, a live match, a challenge, a recorded result. The tab title starts with "YOUR TURN" meanwhile. "Turn on alerts for your turn" lets the phone show a silent browser notification when the tab is hidden; it is optional and nothing makes a sound. Challenges are explained on the page itself and the challenger picks the game. "Log out" is in the phone menu and asks for confirmation, so a stray tap does not sign anyone out.
 

@@ -34,15 +34,16 @@ async function waitFor(page, fn, arg, timeout) {
     await ph.waitForFunction(() => location.pathname.endsWith('/home.html'), { timeout: 20000 });
     await waitForFirebase(ph);
     await sleep(1500);
-    const btnSel = 'button[onclick="viewTeamDetails()"]';
+    // Round 1 (f7b60a9) renamed the card's button: "Go to my team", id goToMyTeamBtn.
+    const btnSel = '#goToMyTeamBtn';
     const btnVisible = await visible(ph, btnSel);
-    c.check('home.html My Team card has a visible Team Details button on a phone', btnVisible, `selector ${btnSel}`);
+    c.check('home.html My Team card has a visible "Go to my team" button on a phone', btnVisible, `selector ${btnSel}`);
     if (btnVisible) {
       await Promise.all([
         ph.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }).catch(() => {}),
         ph.tap(btnSel).catch(() => {})
       ]);
-      c.check('Team Details button opens team.html', ph.url().includes('team.html'), ph.url());
+      c.check('"Go to my team" button opens team.html', ph.url().includes('team.html'), ph.url());
     }
     if (!ph.url().includes('team.html')) { c.note('no team link on home.html, using direct goto', ph.url()); await ph.goto(`${BASE_URL}/full/team.html?tournamentId=${tid}`, { waitUntil: 'domcontentloaded' }); }
     c.check('phone reached team.html', ph.url().includes('team.html'), ph.url());

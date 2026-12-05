@@ -102,6 +102,10 @@ const barCount = (td) => td.evaluate(() => document.querySelectorAll('#spellLogE
         await td.evaluate(async id => { await window.removeSpellLogEntry(id); }, firstId);
         await sleep(400);
         c.check('W1: remove entry drops log to 10', (await logLen(td)) === 10 && (await barCount(td)) === 10, `log=${await logLen(td)} bar=${await barCount(td)}`);
+        // Since Round 2 (2026-12-05) every entry is written to the action log
+        // at once; a removed entry stays as a doc marked undone: true.
+        const undoneDocs = (await tref.collection('actionLog').where('actionType', '==', 'spell_used_manual').get()).docs.filter(d => d.data().undone === true);
+        c.check('W1: the removed entry is marked undone in the action log', undoneDocs.length === 1 && undoneDocs[0].data().payload?.spellName === expected[0], `undone docs: ${undoneDocs.map(d => d.data().payload?.spellName).join(',')}`);
         await logSpell(td, teamIds[0], expected[0]);
         await sleep(400);
         c.check('W1: re-add entry brings log back to 11', (await logLen(td)) === 11 && (await barCount(td)) === 11, `log=${await logLen(td)} bar=${await barCount(td)}`);
@@ -124,7 +128,8 @@ const barCount = (td) => td.evaluate(() => document.querySelectorAll('#spellLogE
       // Leave the window: entries must land in the action log.
       if (w === 0 || w === 3) await F.clickPrimary(td);
       else await setPhase(td, w === 1 ? 'spell_window_3' : 'board_resolved');
-      const readLog = async () => (await tref.collection('actionLog').where('actionType', '==', 'spell_used_manual').get()).docs.map(d => d.data());
+      // Entries are logged at once (Round 2); removed ones stay marked undone and do not count.
+      const readLog = async () => (await tref.collection('actionLog').where('actionType', '==', 'spell_used_manual').get()).docs.map(d => d.data()).filter(d => d.undone !== true);
       let logDocs = [];
       let waited = 0;
       for (; waited < 10; waited++) {
@@ -142,7 +147,7 @@ const barCount = (td) => td.evaluate(() => document.querySelectorAll('#spellLogE
       loggedAll.push(...gotNames);
     }
 
-    const final = (await tref.collection('actionLog').where('actionType', '==', 'spell_used_manual').get()).docs.map(d => d.data().payload?.spellName);
+    const final = (await tref.collection('actionLog').where('actionType', '==', 'spell_used_manual').get()).docs.map(d => d.data()).filter(d => d.undone !== true).map(d => d.payload?.spellName);
     c.check('all 43 spells logged exactly once', final.length === 43 && sameSet(final, names), `count=${final.length} unique=${new Set(final).size}`);
     c.note('max spells per team in one window accepted by the app', `${maxPerTeam} (rules allow 2 per team per turn; the app does not enforce it)`);
 

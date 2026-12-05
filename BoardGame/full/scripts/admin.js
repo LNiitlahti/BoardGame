@@ -5700,6 +5700,17 @@ async function quickConfirmResult(gameId, winnerIndex) {
  */
 function rollbackConfirmResult(ctx) {
     if (!ctx || !gameState) return;
+    // A newer tournament state already reached this page through the
+    // snapshot listener (another device saved first and its write landed
+    // before this rollback ran). Restoring the pre-click copies now would
+    // overwrite that server state with stale numbers, so keep what the
+    // server sent and only tell the admin. Found by the emulator's
+    // two-admin result race (round 08, 2026-12-05).
+    if (ctx.stateVersion !== undefined && gameState.stateVersion !== ctx.stateVersion) {
+        if (typeof updateDisplay === 'function') updateDisplay();
+        showStatus('Not saved: another device changed the tournament first. This screen shows the latest state; check the match and confirm again if needed.', 'error');
+        return;
+    }
     (gameState.teams || []).forEach(t => {
         const prev = ctx.prevTeamStats[t.id];
         if (prev) Object.assign(t, prev);
@@ -5758,6 +5769,7 @@ async function confirmResult(winnerIndex) {
     // cannot land, rollbackConfirmResult() puts these back.
     const _rollbackCtx = {
         matchId: selectedQueuedGame.id,
+        stateVersion: gameState.stateVersion,
         prevTeamStats: _prevTeamStats,
         prevGamesPlayed: _prevGamesPlayed,
         prevHistoryLength: _prevHistoryLength,
