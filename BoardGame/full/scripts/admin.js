@@ -5719,6 +5719,10 @@ async function confirmResult(winnerIndex) {
         showStatus('No match selected', 'warning');
         return;
     }
+    if (selectedQueuedGame.status === 'completed') {
+        showStatus('This match is already confirmed.', 'warning');
+        return;
+    }
 
     const teams = selectedQueuedGame.teams || [];
     if (winnerIndex < 0 || winnerIndex >= teams.length) {
@@ -6577,15 +6581,31 @@ async function saveGameState(triggerBtn) {
         // its buttons locked. After SAVE_TIMEOUT_MS the caller rolls back;
         // if the queued write lands later, the snapshot listener brings the
         // screen back in line with the server.
-        await Promise.race([
-            tournamentRef.set(cleanData, { merge: true }),
-            new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('save timed out'), { code: 'deadline-exceeded' })), SAVE_TIMEOUT_MS))
-        ]);
+        let deadline = null;
+        try {
+            // Whole-document save, versioned: refused (StaleStateError) when
+            // another page saved since this page's last snapshot, so a stale
+            // copy never overwrites a newer phase or payout. See
+            // docs/architecture/state-version.md.
+            await Promise.race([
+                VersionedSave.save(window.firebaseDB, tournamentRef, cleanData, gameState.stateVersion)
+                    .then(v => { gameState.stateVersion = v; }),
+                new Promise((_, reject) => { deadline = setTimeout(() => reject(Object.assign(new Error('save timed out'), { code: 'deadline-exceeded' })), SAVE_TIMEOUT_MS); })
+            ]);
+        } finally {
+            clearTimeout(deadline);
+        }
 
         updateConnectionStatus('connected');
         return true;
 
     } catch (error) {
+        if (typeof VersionedSave !== 'undefined' && VersionedSave.isStale(error)) {
+            console.warn('[save] not saved, stale state:', error.message);
+            if (typeof showToast === 'function') showToast('Another admin changed the tournament a moment ago. Your last change was NOT saved; this page now shows the latest state.', 'warning', 8000);
+            showStatus('Not saved: changed on another device', 'error');
+            return false;
+        }
         console.error('Error saving game state:', error);
         updateConnectionStatus('disconnected');
         showStatus('Error saving to Firebase', 'error');
@@ -7074,6 +7094,7 @@ if (typeof window !== 'undefined') {
     window.showActionsStatus = showActionsStatus;
     window.showActionStatus = showActionStatus;
     window.__getAdminGameState = () => gameState;
+    window.saveGameState = saveGameState;
     window.__setAdminTestState = function (overrides) {
         if ('gameState' in overrides) gameState = overrides.gameState;
         if ('currentTournamentId' in overrides) currentTournamentId = overrides.currentTournamentId;

@@ -1107,12 +1107,12 @@ class GodApp {
     async saveGameState(triggerBtn) {
         if (!this.gameState?.teams || !this._currentTournamentId) {
             this.ui.showStatus('No game state to save', 'warning');
-            return;
+            return false;
         }
 
         if (window._isOffline) {
             if (typeof showToast === 'function') showToast('Cannot save while offline.', 'warning');
-            return;
+            return false;
         }
 
         const stopLoading = (typeof btnLoading === 'function' && triggerBtn) ? btnLoading(triggerBtn) : null;
@@ -1126,13 +1126,24 @@ class GodApp {
 
             const cleanData = this._removeUndefined(saveData);
             this._suppressLoadToast = true;
-            await tournamentRef.set(cleanData, { merge: true });
+            // Versioned whole-document save: refused when another page saved
+            // since this page's last snapshot (docs/architecture/state-version.md).
+            const v = await VersionedSave.save(window.firebaseDB, tournamentRef, cleanData, this.gameState.stateVersion);
+            this.gameState.stateVersion = v;
 
             this.ui.updateConnectionStatus('connected');
+            return true;
         } catch (error) {
+            if (typeof VersionedSave !== 'undefined' && VersionedSave.isStale(error)) {
+                console.warn('[save] not saved, stale state:', error.message);
+                if (typeof showToast === 'function') showToast('Another admin changed the tournament a moment ago. Your last change was NOT saved; this page now shows the latest state.', 'warning', 8000);
+                this.ui.showStatus('Not saved: changed on another device', 'error');
+                return false;
+            }
             console.error('Error saving game state:', error);
             this.ui.updateConnectionStatus('disconnected');
             this.ui.showStatus('Error saving to Firebase', 'error');
+            return false;
         } finally {
             if (stopLoading) stopLoading();
         }

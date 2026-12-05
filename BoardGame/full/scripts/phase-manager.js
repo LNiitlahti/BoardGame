@@ -652,8 +652,13 @@ class PhaseManager {
             gs.status = 'finished';
         }
 
-        // Persist
-        await this._save();
+        // Persist. A refused save (stale stateVersion: another page moved
+        // the tournament on) means nothing changed on the server; the next
+        // snapshot puts this page right.
+        if ((await this._save()) === false) {
+            this._ui.showStatus('Phase not changed: the tournament changed on another device. Check the phase and try again.', 'warning');
+            return false;
+        }
 
         // Log
         this._logAction('phase_advanced', 'phase', {
@@ -790,7 +795,10 @@ class PhaseManager {
             gs.currentPhase.slots = { challenge1: 'setup', challenge2: 'setup', challenge3: 'setup', challenge4: 'setup' };
         }
 
-        await this._save();
+        if ((await this._save()) === false) {
+            this._ui.showStatus('Phase not changed: the tournament changed on another device. Check the phase and try again.', 'warning');
+            return false;
+        }
 
         this._logAction('phase_loop', 'phase', {
             fromPhase: current,
@@ -1102,7 +1110,10 @@ class PhaseManager {
         // spell-log entries to the window we just left.
         await this._clearSpellPhaseState(previousPhase);
 
-        await this._save();
+        if ((await this._save()) === false) {
+            this._ui.showStatus('Phase not changed: the tournament changed on another device. Check the phase and try again.', 'warning');
+            return false;
+        }
         this._logAction('phase_set_manual', 'admin', {
             fromPhase: previousPhase.name || null,
             toPhase: name,
@@ -1473,7 +1484,10 @@ class PhaseManager {
             window.DiscordCommands?.request('pull', { slot });
         }
 
-        await this._save();
+        if ((await this._save()) === false) {
+            this._ui.showStatus('Phase not changed: the tournament changed on another device. Check the phase and try again.', 'warning');
+            return false;
+        }
         this._logAction('slot_advanced', 'phase', {
             slot, fromSubPhase: current, toSubPhase: next,
             roundNumber: gs.currentPhase.roundNumber, forced: !!force

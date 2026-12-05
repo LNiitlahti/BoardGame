@@ -260,6 +260,13 @@ const FAKE_SDK = String.raw`
   // 'server'}) and every write reject with code 'unavailable' (the real SDK
   // would queue writes forever; rejecting lets the page's failure path run);
   // plain get() and listeners keep serving the local store, like the cache.
+  // Per-document write counter (never returned by data()). runTransaction
+  // commits only if every document it read is still at the version it
+  // read; otherwise it re-runs the callback (real Firestore semantics).
+  const versions = new Map();
+  const bump = (p) => versions.set(p, (versions.get(p) || 0) + 1);
+  window.__mockVersions = versions;
+
   const serverDown = () => window.__mockServerDown === true;
   const unavailable = (what) => Promise.reject(Object.assign(new Error('unavailable: ' + what), { code: 'unavailable' }));
 
@@ -277,7 +284,7 @@ const FAKE_SDK = String.raw`
       if (serverDown()) return unavailable('set ' + this.path);
       if (opts && (opts.merge || opts.mergeFields)) { store[this.path] = store[this.path] || {}; mergeDeep(store[this.path], data); }
       else store[this.path] = applyValue(undefined, data);
-      notify(); return Promise.resolve();
+      bump(this.path); notify(); return Promise.resolve();
     }
     update(a, ...rest) {
       log.push('update ' + this.path);
@@ -286,9 +293,9 @@ const FAKE_SDK = String.raw`
       const fields = typeof a === 'string' ? { [a]: rest[0] } : a;
       for (let i = 1; typeof a === 'string' && i + 1 < rest.length; i += 2) fields[rest[i]] = rest[i + 1];
       Object.keys(fields).forEach(k => setPath(store[this.path], k, fields[k]));
-      notify(); return Promise.resolve();
+      bump(this.path); notify(); return Promise.resolve();
     }
-    delete() { log.push('delete ' + this.path); if (serverDown()) return unavailable('delete ' + this.path); delete store[this.path]; notify(); return Promise.resolve(); }
+    delete() { log.push('delete ' + this.path); if (serverDown()) return unavailable('delete ' + this.path); delete store[this.path]; bump(this.path); notify(); return Promise.resolve(); }
     onSnapshot(a, b, c) {
       const next = typeof a === 'function' ? a : (a && a.next) || b;
       log.push('listen ' + this.path);
@@ -361,9 +368,25 @@ const FAKE_SDK = String.raw`
     doc: (p) => new DocRef(p),
     collectionGroup: (id) => new Query(id),
     batch: () => new Batch(),
-    runTransaction: (fn) => serverDown() ? unavailable('transaction') : fn({
-      get: (ref) => ref.get(), set: (r, d, o) => { r.set(d, o); }, update: (r, ...a) => { r.update(...a); }, delete: (r) => { r.delete(); },
-    }),
+    runTransaction: async (fn) => {
+      if (serverDown()) return unavailable('transaction');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const reads = new Map(); const writes = [];
+        const tx = {
+          get: (ref) => { reads.set(ref.path, versions.get(ref.path) || 0); return ref.get(); },
+          set: (r, d, o) => { writes.push(() => r.set(d, o)); return tx; },
+          update: (r, ...a) => { writes.push(() => r.update(...a)); return tx; },
+          delete: (r) => { writes.push(() => r.delete()); return tx; },
+        };
+        const result = await fn(tx); // a throw propagates and nothing is written
+        let conflict = false;
+        for (const [p, v] of reads) if ((versions.get(p) || 0) !== v) { conflict = true; break; }
+        if (conflict) { log.push('transaction retry'); continue; }
+        for (const w of writes) await w();
+        return result;
+      }
+      throw Object.assign(new Error('transaction aborted after 5 attempts'), { code: 'aborted' });
+    },
     settings() {}, enablePersistence: () => Promise.resolve(), enableNetwork: () => Promise.resolve(),
     disableNetwork: () => Promise.resolve(),
   };
