@@ -16,7 +16,16 @@
 
 /* ==================== BASE LAYOUT ==================== */
 
+/* The canvas behind the page (rubber-band overscroll, the strip a phone
+   keyboard uncovers) takes the root element's colour: keep it as dark as
+   the page, not browser white (owner's phone test, 2026-12-05). */
+html {
+  background-color: #050609;
+  color-scheme: dark;
+}
+
 .auth-page {
+  background-color: #050609;
   min-height: 100vh;
   display: flex;
   /* `safe center` keeps the top of a form taller than the screen reachable;
