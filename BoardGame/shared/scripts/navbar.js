@@ -20,6 +20,7 @@
     // self-contained (not every page loads icon-svgs.js). Emoji were replaced:
     // they render differently on every OS and read as placeholders.
     const NAV_ICONS = {
+        logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
         house: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
         users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>',
         settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -294,6 +295,10 @@
                     <!-- Navigation Links -->
                     <div class="navbar-nav">
                         ${navLinksHTML}
+                        <button type="button" class="navbar-link navbar-logout-link" id="navLogoutLink" onclick="window.navbarLogout()">
+                            <span class="navbar-link-icon">${NAV_ICONS.logout}</span>
+                            <span class="navbar-link-label">Log out</span>
+                        </button>
                     </div>
 
                     <!-- User Section -->
@@ -835,9 +840,51 @@
     }
 
     /**
-     * Logout function
+     * "Log out?" prompt. A small themed dialog instead of window.confirm so
+     * it matches the navbar and is not swallowed by page-level dialog
+     * handlers. Resolves true only when the user presses Log out.
+     */
+    function confirmLogout() {
+        return new Promise((resolve) => {
+            const old = document.getElementById('navbarLogoutConfirm');
+            if (old) old.remove();
+            const overlay = document.createElement('div');
+            overlay.className = 'navbar-logout-confirm';
+            overlay.id = 'navbarLogoutConfirm';
+            overlay.innerHTML = `
+                <div class="navbar-logout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="navbarLogoutConfirmTitle">
+                    <div class="navbar-logout-confirm-title" id="navbarLogoutConfirmTitle">Log out?</div>
+                    <div class="navbar-logout-confirm-text">You will need to sign in again to see your team and the board.</div>
+                    <div class="navbar-logout-confirm-actions">
+                        <button type="button" class="navbar-logout-confirm-cancel" id="navbarLogoutCancel">Cancel</button>
+                        <button type="button" class="navbar-logout-confirm-ok" id="navbarLogoutOk">Log out</button>
+                    </div>
+                </div>`;
+            const done = (answer) => {
+                document.removeEventListener('keydown', onKey);
+                overlay.remove();
+                resolve(answer);
+            };
+            const onKey = (e) => { if (e.key === 'Escape') done(false); };
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) done(false); });
+            overlay.querySelector('#navbarLogoutCancel').addEventListener('click', () => done(false));
+            overlay.querySelector('#navbarLogoutOk').addEventListener('click', () => done(true));
+            document.addEventListener('keydown', onKey);
+            document.body.appendChild(overlay);
+            overlay.querySelector('#navbarLogoutCancel').focus();
+        });
+    }
+    window.navbarConfirmLogout = confirmLogout;
+
+    /**
+     * Logout function: asks first (owner, 2026-12-05: a mis-tap on a phone
+     * must not throw a player out mid-event).
      */
     window.navbarLogout = async function() {
+        const sure = await confirmLogout();
+        if (!sure) return;
+        const navbar = document.getElementById('unifiedNavbar');
+        if (navbar) navbar.classList.remove('mobile-open');
         try {
             // Detach first — a live listener outlives sign-out and throws
             // permission-denied into the console on the way down.

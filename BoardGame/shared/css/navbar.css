@@ -9,7 +9,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Quantico:wght@400;700&display=swap');
 
 /* ==================== SCOPED VARIABLES ==================== */
-.unified-navbar {
+/* The log-out prompt is appended to <body>, outside the navbar, so it
+   shares the variables by selector. */
+.unified-navbar,
+.navbar-logout-confirm {
     /* Background */
     --nav-bg: rgba(5, 7, 16, 0.92);
     --nav-bg-hover: rgba(16, 20, 32, 0.8);
@@ -774,6 +777,103 @@
     color: white;
 }
 
+/* "Log out" row of the hamburger menu. Only the mobile layout shows it
+   (the bar's Exit button is hidden there instead); on desktop there is no
+   hamburger and the Exit button stays. */
+.navbar-logout-link {
+    display: none;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--nav-border-faint);
+    border-radius: 0;
+    margin-top: 6px;
+    padding-top: 14px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.navbar-logout-link:hover {
+    color: var(--nav-danger);
+    background: var(--nav-bg-hover);
+}
+
+/* ==================== LOG OUT CONFIRMATION ==================== */
+.navbar-logout-confirm {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(2px);
+}
+
+.navbar-logout-confirm-card {
+    width: min(100%, 360px);
+    background: var(--nav-bg);
+    border: 1px solid var(--nav-border);
+    border-radius: 12px;
+    padding: 20px;
+    color: var(--nav-text);
+    font-family: 'Quantico', sans-serif;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.navbar-logout-confirm-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--nav-text-bright);
+    margin-bottom: 8px;
+}
+
+.navbar-logout-confirm-text {
+    font-size: 0.9rem;
+    color: var(--nav-text);
+    margin-bottom: 18px;
+    line-height: 1.4;
+}
+
+.navbar-logout-confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.navbar-logout-confirm-actions button {
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-family: 'Quantico', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+}
+
+.navbar-logout-confirm-cancel {
+    background: transparent;
+    border: 1px solid var(--nav-border);
+    color: var(--nav-text);
+}
+
+.navbar-logout-confirm-cancel:hover {
+    background: var(--nav-bg-hover);
+    color: var(--nav-text-bright);
+}
+
+.navbar-logout-confirm-ok {
+    background: var(--nav-danger);
+    border: 1px solid var(--nav-danger);
+    color: white;
+}
+
+.navbar-logout-confirm-ok:hover {
+    filter: brightness(1.15);
+}
+
 /* ==================== FOCUS STATES ==================== */
 /*
  * Keyboard-only focus ring. Uses :focus-visible so mouse clicks don't leave a
@@ -843,6 +943,17 @@
         display: flex;
     }
 
+    /* Logging out lives in the hamburger menu on phones (owner, 2026-12-05);
+       the Exit button is one tap too easy to hit next to the toggle. */
+    .navbar-logout-btn {
+        display: none;
+    }
+
+    .navbar-logout-link {
+        display: flex;
+        min-height: 44px;
+    }
+
     .navbar-mobile-toggle {
         display: flex;
     }
@@ -894,7 +1005,6 @@
     /* Touch: every header control gets a 44px hit area (they measured
        ~28-36px). The 60px bar has room for it. */
     .navbar-status-btn,
-    .navbar-logout-btn,
     .navbar-mobile-toggle,
     .navbar-tournament-clear {
         min-height: 44px;
@@ -941,7 +1051,7 @@
     }
 
     /* Even with the username/status-label already hidden at 900px, the
-       status button + connection dot + avatar + role badge + Exit button
+       status button + connection dot + avatar + role badge
        + mobile-toggle together still don't fit a 375px (or narrower)
        screen -- the toggle button itself measured off-screen. Drop the
        two least essential pieces (the connection dot and role badge --
@@ -963,10 +1073,6 @@
 
     .navbar-status-btn {
         padding: 5px 6px;
-    }
-
-    .navbar-logout-btn {
-        padding: 5px 7px;
     }
 
     .navbar-mobile-toggle {
