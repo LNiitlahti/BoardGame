@@ -1678,6 +1678,29 @@ body.effect-hex-images .hex-label { z-index: 1; }
   border-top: 1px solid var(--border-soft);
 }
 
+/* Touch: the broadcast line and display picker are thumb-sized. */
+@media (max-width: 900px) {
+  .broadcast-bar input,
+  .broadcast-bar select,
+  .broadcast-bar .btn-small {
+    min-height: 44px;
+  }
+}
+
+/* Phones: the message line was squeezed to 32px wide between the label and
+   the two buttons. It takes its own full-width row. */
+@media (max-width: 600px) {
+  .broadcast-bar {
+    flex-wrap: wrap;
+  }
+  .broadcast-bar input,
+  .broadcast-bar select {
+    /* !important: the field carries an inline flex: 1 in god.html */
+    flex: 1 1 100% !important;
+    min-width: 0;
+  }
+}
+
 .ceremony-admin-panel {
   display: flex;
   align-items: center;

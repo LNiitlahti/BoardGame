@@ -335,6 +335,11 @@
         }
 
         /* Print-friendly */
+        /* Touch: the Export button is thumb-sized on tablets and phones. */
+        @media (max-width: 900px) {
+            .export-pdf-btn { min-height: 44px; }
+        }
+
         /* Phones: number + game on one line, the matchup on its own
            full-width line beneath (one row pushed the page to ~460px). */
         @media (max-width: 600px) {

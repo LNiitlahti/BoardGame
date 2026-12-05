@@ -831,9 +831,18 @@
             }
             .toc-mobile-backdrop.mobile-open { display: block; }
 
+            /* Thumb-sized TOC rows and toggle (they measured 32px and 36px). */
+            .toc-list a {
+                display: flex;
+                align-items: center;
+                min-height: 44px;
+                box-sizing: border-box;
+            }
+
             .toc-mobile-toggle {
                 display: inline-flex;
                 align-items: center;
+                min-height: 44px;
                 gap: 6px;
                 margin-top: 12px;
                 padding: 8px 14px;

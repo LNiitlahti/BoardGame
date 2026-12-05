@@ -16,6 +16,7 @@ Repository
 
 - [ ] On the laptop, in the repository folder, run `git status` and `git log --oneline -5`. Nothing uncommitted that matters.
 - [ ] Decide the cinematic: the branch `feat/film-cinematic` is not in `main` today. Either merge it into `main` now, or leave it out on purpose and write that down. The video file `video/cinematic.mp4` is uploaded by hand either way.
+- [ ] The Round 2 event-safety work (branch `fix/round2-2026-12`: versioned saves, result toast with Undo, points ledger, spell log bar with hex picked on the board, connectivity probe, your-turn popup, phone sweep) is merged into the branch you deploy from.
 - [ ] The branch you deploy from is `main` (or the branch you decided on). Write its short commit id here: ______________
 - [ ] Unit tests green. From the `BoardGame` folder:
 
@@ -64,6 +65,8 @@ Full rehearsal against production (use the E2E-TEST tournament, never the event 
 - [ ] Laptop: admin.html and god.html tabs. Phone: team.html. TV: view.html full screen with `?tournamentId=E2E-TEST-<date>`.
 - [ ] Walk one full turn: Begin Tournament, VP Scoring, Hex Scoring, Hex 1, Spells 1/4 with the Spell Log (log two cards, remove one), Hex 2, Challenges (skip once, create one once), Board Check, Spells 4/4, Matches with Auto-Generate, Open Lobby, Force Ready, Start, Confirm Game Result, Mark Match Done, End Round.
 - [ ] Try "Undo" on a result, "Correct points", "Set Phase" (needs god), "+ Match", "Games..." add and remove.
+- [ ] Round 2 live gate (the first live run of the new saves; keep it to one pass): one result confirm (the 8 s toast shows "Undo" and "Place hex"), one phase advance, one spell log entry with a hex picked on the board and a points change. Then in god.html Logs, once: the action log has `points_changed` lines with a reason, `spell_used_manual` with the hex label, and the tournament document has a `stateVersion` number (an older tournament starts at 0 and the first save writes 1).
+- [ ] Two-device check, once: with admin.html open on the laptop, change anything in god.html on a second device, then click the primary on the laptop. Expected: the yellow "NOT saved" toast, the phase unchanged, the page showing the latest state. Then the click works the second time.
 - [ ] Check a 3v3+2v2 game (AoE4 or SC2): "Start both", and what Match 2 does (open point in the runbook).
 - [ ] Discord, the one thing the emulator cannot test: in god.html Discord tab open "Save setup" once more (the form must have saved the four Challenge channel pairs, not only Match 1/2), then create one challenge on the E2E tournament and open its lobby; the bot must pull the players. If it does not: the challenge channel pairs are not mapped. Then press each of the four "Move now — challenge 1" to "… 4" buttons once with a player in the waiting room: each must move the player to that challenge channel (KI-17 fixed in code, untested live).
 - [ ] Rematch card: confirm a result, then press "Undo" at once, then confirm the result again. This is the event procedure for the Uusinta card (KI-18). Do not try undoing an older result: it wipes newer ones (KI-19).
@@ -156,7 +159,7 @@ No code changes, no deploys, no new tournament.
 - [ ] 2. Tile actions: every owed tile placed on the board and checked on the TV (pills gone).
 - [ ] 3. Spell windows: every cast logged by team and card name. Count the physical cards. Then "Continue".
 - [ ] 4. Challenges: at most 2. Skip with "Continue - No Challenges" when nobody asks.
-- [ ] 5. Results: say the winner out loud, press "Confirm Game Result", check the points on the TV, "Mark Match N Done".
+- [ ] 5. Results: say the winner out loud, press "Confirm Game Result". The toast that follows has "Undo" (that result only, 8 s) and "Place hex". Check the points on the TV, "Mark Match N Done".
 - [ ] 5b. Rematch (Uusinta) card played on a result: press "Undo" immediately, before any other confirm or point change. Undo only reverts the newest action; if something was already done after it, use "Correct points" and remove the hex by hand (KI-18, KI-19). One person confirms results (KI-20).
 - [ ] 6. Before "End Round": check the TV shows the same phase as admin.html. After a Wi-Fi drop a click is refused with an offline message; wait for "Firebase: connected" and click once more (KI-02 fixed). Reload the TV only if it is stuck.
 

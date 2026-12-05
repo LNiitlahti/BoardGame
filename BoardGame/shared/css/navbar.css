@@ -1001,6 +1001,9 @@
     .navbar-tournament-name {
         max-width: 120px;
     }
+    .navbar-tournament-name.clickable {
+        min-height: 44px;
+    }
 
     /* Touch: every header control gets a 44px hit area (they measured
        ~28-36px). The 60px bar has room for it. */

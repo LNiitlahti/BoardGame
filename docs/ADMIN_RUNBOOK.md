@@ -154,6 +154,8 @@ The register form asks: first name, last name, e-mail, confirm e-mail, password,
 
 Hand players the direct team.html link as well (QR). On a phone the "Team Details" button on home.html also opens it.
 
+On team.html the player gets a popup that stays until dismissed whenever it is their turn: a spell turn, a lobby to join, a live match, a challenge, a recorded result. The tab title starts with "YOUR TURN" meanwhile. "Turn on alerts for your turn" lets the phone show a silent browser notification when the tab is hidden; it is optional and nothing makes a sound. Challenges are explained on the page itself and the challenger picks the game. "Log out" is in the phone menu and asks for confirmation, so a stray tap does not sign anyone out.
+
 ### 3.4 Error messages and what to do
 
 | Message the player sees | Meaning | What you do |
@@ -177,7 +179,9 @@ You use one big button in the command bar (the primary button). Its text changes
 
 Some buttons open a confirm window ("Begin Tournament?", "Skip Challenges?", "End Round N?", "Force Ready"). Read it and press the confirm button. The confirm windows have no Esc and no click-outside. Use "Cancel" or the x.
 
-If the laptop lost Wi-Fi, a click is refused with "You are offline: nothing was changed". Nothing moved, on the server or on your screen. Wait for "Firebase: connected" and click once more (section 8).
+If the laptop lost Wi-Fi, a click is refused with "You are offline: nothing was changed". Nothing moved, on the server or on your screen. Wait for "Firebase: connected" and click once more (section 8). The page checks the server itself every 20 s, so the red "Connection lost" banner means a real outage, not a browser guess.
+
+If another device saved the tournament between your click and your save (god.html on another laptop, a second admin tab), the click is refused with a yellow toast: "Another admin changed the tournament a moment ago. Your last change was NOT saved; this page now shows the latest state." Nothing of yours was written. Read the phase the page shows now, then click once more if it is still needed. While a result save is in flight its confirm button is locked; if the save fails or takes over 10 s the page rolls back to what the server holds.
 
 ### Round 1 start
 
@@ -210,10 +214,13 @@ The Rooms: placing a tile on a room hex draws a spell card for the team in the a
 
 ### Spell windows (physical cards)
 
-1. When a window opens, the "Spell Log" bar opens by itself. The text says teams cast at the table.
-2. For each cast: click the team chip, type the card name in the box ("Spell name..."), press "+ Add" (Enter works too).
-3. A wrong entry: press the x on its row.
-4. When the table is done, press "Continue". The bar closes by itself and the entries are copied to the action log.
+1. When a window opens, the "Spell Log" bar opens by itself. It has two rows: who cast it (one chip per team), then the fields, each with a caption.
+2. For each cast: click the team chip, type the card name as printed on the card in "Spell - type the name on the card", then press "+ Log spell" (Enter in the name box works too). The other fields are optional:
+   - "Target team" when the card hits another team.
+   - "Pick hex on board" when the card touches a hex: click the hex on the board (it gets a gold ring), then answer "Yes, this hex" or "Pick again". Nobody types hex coordinates, ever.
+   - "Points" with "to the caster" or "to the target" when the card moves points. The points are applied at once and written to the ledger with the spell as the reason.
+3. Each logged spell goes to the action log at once (the TV shows it during the window). A wrong entry: press the x on its row; that reverses its points too.
+4. When the table is done, press "Continue". The bar closes by itself.
 5. If the bar is closed, the "Spell Log" button next to the primary button opens it. "Log spell cast" in the "More" menu is another way.
 6. The app does not stop a third spell for a team (KI-09). You count the physical cards. The physical cards are the truth.
 
@@ -267,6 +274,10 @@ Press "Break" in the command bar to pause. The primary button becomes "End Break
 
 ### 5.1 A wrong match result
 
+Right after "Confirm Game Result" a toast stays for 8 seconds: "Result confirmed: Match #N: <players> win. +1 to <team>." with two buttons. "Undo" takes back exactly that result (not whatever is newest). "Place hex" jumps to the board for the tile the winner is owed. The fastest correction is "Undo" in that toast.
+
+After the toast is gone:
+
 1. Press "Undo" in the command bar.
 2. A window shows which action it will undo. Read it. It looks back up to 15 actions and takes the newest one that can be undone. It can skip newer actions that cannot be undone.
 3. If it is the result, confirm. Points, games won and the pending tile credit go back. The match is live again.
@@ -282,6 +293,8 @@ Undo only the newest action. Never try to take back an older result while newer 
 2. Open "Correct points...".
 3. Use - and + (each change is logged and can be undone), or type a number in the box.
 4. Prefer - and +. The typed number overwrites the whole tournament document and can clash with another device.
+
+Every change to a team's points (match, income, spell, correction, undo) is one `points_changed` line in the action log with before, after and the reason, so a dispute at the table can be settled from the log (god.html, Logs). The replay page uses the same lines.
 
 ### 5.3 The flow skipped or landed in the wrong phase
 
@@ -344,7 +357,9 @@ Reload is safe on admin.html, view.html, team.html and god.html. The state lives
 | TV reloads by itself | Fixed before the event (KI-01): a quiet match no longer reloads the TV. The TV reloads only after 3 minutes of failed contact with the server; then the laptop or the TV has lost the network. Check the Wi-Fi. |
 | TV shows an old phase | Reload the TV page. If it is still wrong, check your admin screen with a reload, see the next row. |
 | Admin screen and TV disagree | Reload admin.html. Look at the phase it shows. That is what the server holds (the TV follows the server). Redo the last click if it is gone. |
-| Admin laptop lost Wi-Fi | Clicks are refused while offline ("You are offline: nothing was changed", KI-02 fixed). Reconnect, wait for "Firebase: connected", check the phase on the TV, then click once more. |
+| Admin laptop lost Wi-Fi | Clicks are refused while offline ("You are offline: nothing was changed", KI-02 fixed). Reconnect, wait for "Firebase: connected", check the phase on the TV, then click once more. The red "Connection lost" banner comes from a server probe every 20 s, so it means a real outage. |
+| Yellow toast "Another admin changed the tournament a moment ago. Your last change was NOT saved" | Two devices saved at the same moment and yours lost. Nothing of yours was written. Look at the phase and points the page shows now (it reloaded the latest state), then redo the click if it is still needed. Only one person clicks on admin.html. |
+| A confirm button stays locked, then the page snaps back | The save did not get an answer within 10 s and was rolled back. Check the Wi-Fi, wait for "Firebase: connected", click once more. |
 | A player cannot see the match | They must be on team.html, logged in, and linked to a slot (god.html Teams). Ask them to reload. Check the match really contains them (edit match with the gear). Give them the direct team.html link. |
 | A player cannot register | Section 3.4. If the link is full or expired, make a new link. As a last resort create the account in god.html, tab "Users". |
 | Chat shows an odd sender name | Fixed (KI-12): the label is the roster name. If a name still looks wrong, the player is not linked to a team slot (god.html Teams). |
