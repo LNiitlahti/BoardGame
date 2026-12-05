@@ -186,6 +186,7 @@ async function loadTournamentData() {
                 checkForVoting();
                 renderPhaseOverlays();
                 renderChallengePanel();
+                renderChallengeNotices();
             }
         }, (error) => {
             console.error('[Team Controls] Error loading tournament:', error);
@@ -2799,11 +2800,22 @@ function renderChallengePanel() {
     section.style.display = '';
 
     const eligible = _getEligibleChallengeHexes();
+    // Rulebook section 7 in one breath (rulebook.html#challenge): what a
+    // challenge is, who runs it, what it costs and what it wins.
+    const explainer = `<p class="challenge-explainer">A challenge is a separate game against the team holding the heart. ` +
+        `You pick the game; the tournament director runs it in the Challenge Game phase. ` +
+        `It scores no point and no tile: the winner holds the heart. While it is open the heart pays nobody.</p>`;
+    const mine = _myChallengeNotices().filter(n => n.kind === 'challenger');
+    const queuedLine = mine.length === 0 ? '' : mine.map(n =>
+        `<p class="empty-state-inline">Your challenge #${_escapeHtmlSafe(String(n.matchNumber ?? '?'))} against ` +
+        `<strong>${_escapeHtmlSafe(n.otherTeamName)}</strong> for the ${_escapeHtmlSafe(n.hexLabel)}` +
+        `${n.hexCoord ? ` (${_escapeHtmlSafe(n.hexCoord)})` : ''} is queued.</p>`).join('');
+    const buttonLabel = mine.length > 0 ? 'CHALLENGE ANOTHER HEART' : 'CHALLENGE';
 
     if (eligible.length === 0) {
-        body.innerHTML = `
+        body.innerHTML = explainer + queuedLine + `
             <p class="empty-state-inline">No contested hexes to challenge right now -- every heart hex is either unclaimed or already yours.</p>
-            <button class="btn primary" disabled title="No eligible hex to dispute">&#x2694; CHALLENGE</button>
+            <button class="btn primary" disabled title="No eligible hex to dispute">${buttonLabel}</button>
         `;
         return;
     }
@@ -2812,10 +2824,55 @@ function renderChallengePanel() {
         ? `1 contested hex available to challenge (held by ${_escapeHtmlSafe(eligible[0].teamName)}).`
         : `${eligible.length} contested hexes available to challenge.`;
 
-    body.innerHTML = `
+    body.innerHTML = explainer + queuedLine + `
         <p class="empty-state-inline">${summary}</p>
-        <button class="btn primary" onclick="openChallengeModal()">&#x2694; CHALLENGE</button>
+        <button class="btn primary" onclick="openChallengeModal()">${buttonLabel}</button>
     `;
+}
+
+/** Challenge notices for the viewing team (challenge-notices.js), with the board's hex types. */
+function _myChallengeNotices() {
+    if (!window.ChallengeNotices || !gameData) return [];
+    return window.ChallengeNotices.compute(gameData, currentTeamId, {
+        getHexType: boardModule?.getHexType ? (q, r) => boardModule.getHexType(q, r) : null,
+        getGameDisplayName
+    });
+}
+
+/**
+ * Cards under the phase banner while a challenge involving this team is
+ * pending or ongoing: the challenger sees "queued", the defender learns
+ * that the heart is under challenge and stops paying (rulebook.html
+ * #challenge). Hidden once the challenge game is confirmed.
+ */
+function renderChallengeNotices() {
+    const el = document.getElementById('challengeNotices');
+    if (!el) return;
+    const notices = _myChallengeNotices();
+    if (notices.length === 0) {
+        el.hidden = true;
+        el.innerHTML = '';
+        return;
+    }
+    const HEX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+    el.innerHTML = notices.map(n => {
+        const color = n.otherTeamColor && HEX_COLOR.test(n.otherTeamColor) ? n.otherTeamColor : '#c8b37e';
+        const where = `${_escapeHtmlSafe(n.hexLabel)}${n.hexCoord ? ` (${_escapeHtmlSafe(n.hexCoord)})` : ''}`;
+        const num = n.matchNumber != null ? `#${_escapeHtmlSafe(String(n.matchNumber))} ` : '';
+        const game = `Game: ${_escapeHtmlSafe(n.game)}.`;
+        const text = n.kind === 'defender'
+            ? `<span class="challenge-notice-kicker">You have been challenged</span>` +
+              `<strong>${_escapeHtmlSafe(n.otherTeamName)}</strong> has challenged your ${where}. ` +
+              `Until the challenge game is settled this heart pays nobody. Win the challenge game to keep it. ${game}`
+            : `<span class="challenge-notice-kicker">Challenge queued</span>` +
+              `Your challenge ${num}against <strong>${_escapeHtmlSafe(n.otherTeamName)}</strong> for the ${where} is queued. ` +
+              `The director runs it in the Challenge Game phase. ${game}`;
+        return `<div class="challenge-notice ${n.kind}" style="--notice-color: ${color}">` +
+            `<div class="challenge-notice-text">${text}</div>` +
+            `<a class="phase-banner-help" href="../rulebook.html#challenge" target="_blank" rel="noopener" ` +
+            `aria-label="Challenge rules" title="Challenge rules">?</a></div>`;
+    }).join('');
+    el.hidden = false;
 }
 
 /**
@@ -2839,6 +2896,16 @@ function openChallengeModal() {
     // (see submitChallenge()'s comment) until the modal is opened again.
     const submitBtn = document.getElementById('submitChallengeBtn');
     if (submitBtn) submitBtn.disabled = false;
+
+    // The challenger picks the game (rulebook.html#challenge): the
+    // tournament's own game list, first one preselected.
+    const gamePicker = document.getElementById('challengeGamePicker');
+    if (gamePicker) {
+        const ids = _challengeGameChoices();
+        gamePicker.innerHTML = ids.map(id =>
+            `<option value="${_escapeHtmlSafe(id)}">${_escapeHtmlSafe(getGameDisplayName(id))}</option>`).join('');
+        gamePicker.onchange = () => _updateChallengePreview();
+    }
 
     if (eligible.length === 1) {
         pickerWrap.style.display = 'none';
@@ -2868,9 +2935,26 @@ function _updateChallengePreview() {
         preview.textContent = '';
         return;
     }
-    preview.innerHTML = `You are challenging <strong>${_escapeHtmlSafe(hex.teamName)}</strong>'s control of the ` +
-        `<strong>${hex.typeLabel}</strong> hex (${hex.coord}). This queues a dispute match between your full roster ` +
-        `and theirs for the tournament director to run.`;
+    const gameId = document.getElementById('challengeGamePicker')?.value || _challengeGameChoices()[0];
+    const team = _escapeHtmlSafe(hex.teamName);
+    preview.innerHTML = `You challenge <strong>${team}</strong> for the <strong>${_escapeHtmlSafe(hex.typeLabel)}</strong> ` +
+        `at ${_escapeHtmlSafe(hex.coord)}. Game: <strong>${_escapeHtmlSafe(getGameDisplayName(gameId))}</strong>. ` +
+        `The director runs it later this round, your full roster against theirs. ` +
+        `Until it is settled the heart pays nobody, including ${team}.`;
+}
+
+/**
+ * Game ids the challenger may pick: the tournament's selected games when
+ * set, else every active game in games-config.js. Never empty: falls back
+ * to the first active game, like the old hard-coded default.
+ */
+function _challengeGameChoices() {
+    const active = (window.GAMES_CONFIG?.getActiveGames?.() || []).map(g => g.id);
+    const selected = Array.isArray(gameData?.selectedGames)
+        ? gameData.selectedGames.filter(id => typeof id === 'string')
+        : [];
+    const ids = selected.length ? selected : active;
+    return ids.length ? ids : ['predecessor'];
 }
 
 function closeChallengeModal() {
@@ -2957,6 +3041,9 @@ async function submitChallenge() {
 
     const myTeamId = currentTeamId;
     const controllingTeamId = hex.ownerId;
+    // Read the picker before the modal closes; the transaction below may
+    // retry, and the value must not change between attempts.
+    const pickedGame = document.getElementById('challengeGamePicker')?.value || _challengeGameChoices()[0];
 
     try {
         const db = firebase.firestore();
@@ -2989,13 +3076,9 @@ async function submitChallenge() {
                 { id: 'TEAM_B', playerIds: otherPlayerIds }
             ];
             const playType = teams.map(t => t.playerIds.length).join('v');
-            // No natural "any"/"unspecified" game convention exists in
-            // GAMES_CONFIG (see games-config.js) -- default to the first
-            // active game, same as the TD flow effectively requires one of
-            // the configured game types. TD can change it later via Edit
-            // Match on admin.html if the dispute is actually for a
-            // different game.
-            const defaultGame = (window.GAMES_CONFIG?.getActiveGames?.()[0]?.id) || 'predecessor';
+            // The challenger picks the game (rulebook.html#challenge); the
+            // TD can still change it via Edit Match on admin.html.
+            const defaultGame = pickedGame;
 
             const queue = (data.gameQueue || []).map(m => ({ ...m }));
             const matchNumber = queue.length === 0
@@ -3047,7 +3130,7 @@ async function submitChallenge() {
             showStatus('Challenges can only be submitted during the Challenges phase.', 'warning');
             if (submitBtn) submitBtn.disabled = false;
         } else {
-            showStatus(`⚔️ Challenge #${result.matchNumber} submitted against ${result.otherTeamName}!`, 'success');
+            showStatus(`Challenge #${result.matchNumber} against ${result.otherTeamName} is queued. The director runs it in the Challenge Game phase.`, 'success');
             // Left disabled -- the modal is about to close; re-enabled the
             // next time openChallengeModal() runs.
         }

@@ -50,6 +50,11 @@
 
         <div class="team-status-message" id="statusMessage" style="display: none;"></div>
 
+        <!-- Challenge notices: "your challenge is queued" / "you have been
+             challenged", while such a challenge is pending or ongoing.
+             See renderChallengeNotices() and scripts/challenge-notices.js -->
+        <div id="challengeNotices" class="challenge-notices" role="status" hidden></div>
+
         <!-- Spell Phase Overlay -->
         <div class="lobby-overlay" id="spellPhaseOverlay" style="display: none;">
             <div class="lobby-overlay-content">
@@ -166,7 +171,7 @@
                 <!-- Challenge Panel: self-service heart-hex dispute, shown only
                      during the "challenges" phase. See renderChallengePanel(). -->
                 <div class="team-section" id="challengeSection" style="display: none;">
-                    <div class="team-section-header">&#x2694; Challenge</div>
+                    <div class="team-section-header">Challenge</div>
                     <div id="challengePanelBody">
                         <p class="empty-state-inline">Loading...</p>
                     </div>
@@ -238,13 +243,17 @@
     <div id="challengeModal" class="modal" style="display: none;">
         <div class="modal-content" style="max-width: 500px;">
             <div class="modal-header">
-                <h2>&#x2694; Confirm Challenge</h2>
+                <h2>Confirm Challenge</h2>
                 <button onclick="closeChallengeModal()" class="modal-close-btn">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="form-group" id="challengeHexPickerWrap" style="display: none;">
                     <label class="form-label">Which hex do you want to dispute?</label>
                     <select id="challengeHexPicker" class="form-input"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="challengeGamePicker">Which game? (the challenger picks)</label>
+                    <select id="challengeGamePicker" class="form-input"></select>
                 </div>
                 <p id="challengeConfirmText"></p>
                 <div class="modal-actions">
@@ -283,6 +292,7 @@
     <script defer src="../shared/scripts/drink-counter.js"></script>
 
     <!-- Team Controls Script -->
+    <script defer src="scripts/challenge-notices.js"></script>
     <script defer src="scripts/team-controls.js"></script>
 
     <!-- Navigation -->
