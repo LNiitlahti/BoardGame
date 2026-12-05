@@ -10,6 +10,17 @@ Hard rules for all days:
 - Spells stay physical. The Spells badge stays Off.
 - Win At is 200.
 
+## Sat 6.12 to Mon 7.12: first upload (owner decision 2026-12-05)
+
+The server runs code from before the November changes, so the first upload is a full synchronize. Doing it before Tuesday means the Tue rehearsal runs on the real server with time left to fix, and Tuesday's upload is only the few files changed since.
+
+- [ ] Rollback bundle exists: `C:/domainkeskus/boardgame-backups/2026-12-05/rollback-main-d150692.zip` (the site tree as main stood on 2026-12-04, the last code that passed emulator rounds 02-07) with `README-ROLLBACK.txt` next to it. Rolling back = unzip, WinSCP synchronize local to remote with delete OFF, keep `shared/scripts/firebase.js`, `full/video/cinematic.mp4` and the `avatars/` pictures on the server.
+- [ ] The merged code is on `main` (the test director fast-forwards main to `fix/round2-2026-12` after a clean emulator round; the short commit id is written in the Tue section).
+- [ ] WinSCP: synchronize local `BoardGame/` to the site root, direction local to remote, delete OFF. Skip `dev/`, `node_modules/`, `.env.e2e`, `firestore.rules`, `firestore.rules.temp`, `package.json`, `package-lock.json`. Do not touch `shared/scripts/firebase.js`, `full/video/cinematic.mp4`, `avatars/*` pictures.
+- [ ] Check the new files arrived: `C:/domainkeskus/boardgame-backups/2026-12-05/upload-set-vs-main.txt` lists every file the merged code adds (A) or changes (M); every "A" line must exist on the server (shared/scripts/versioned-save.js, points-ledger.js, connectivity.js, team-name-colors.js, full/scripts/team-attention.js, spell-log.js, challenge-notices.js, the referral PDF files and vendor fonts).
+- [ ] Open https://boardgame.niitlahti.fi/login.html in a private window (no errors), then `full/admin.html?tournamentId=<E2E tournament>` and `full/team.html` on the phone. One result confirm on the E2E tournament shows the toast with Undo and Place hex.
+- [ ] Phone test from anywhere: the player pages (login, home, team, profile, rulebook) on your own phone over mobile data. Every screenshot of something wrong goes to the test director before Tuesday.
+
 ## Tue 8.12 (freeze day, evening)
 
 Repository
@@ -34,7 +45,7 @@ node dev/tests/emulator/run-emulator-suite.js
 
 Deploy with WinSCP (FTP)
 
-- [ ] Upload the contents of the `BoardGame/` folder to the site root on the server.
+- [ ] Upload the contents of the `BoardGame/` folder to the site root on the server (after the weekend upload only the files changed since; `git diff --name-only <weekend commit> main -- BoardGame` lists them).
 - [ ] Do NOT upload: `dev/`, `node_modules/`, `.env.e2e`, `firestore.rules`, `firestore.rules.temp`, `package.json`, `package-lock.json`.
 - [ ] Keep on the server and do not overwrite or delete: `shared/scripts/firebase.js` (it is not in git) and `full/video/cinematic.mp4` (243 MB, uploaded by hand).
 - [ ] Do not delete the uploaded avatar images on the server (the `avatars/` folder holds `upload.php` and the pictures). Upload only changed files.
