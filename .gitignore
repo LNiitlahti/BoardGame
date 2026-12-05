@@ -82,3 +82,6 @@ reports/logs/
 reports/latest*.json
 reports/dev/
 firebase.emulator.slot*.json
+
+# Research notes and scratch scripts (local only, never committed)
+research/
