@@ -297,9 +297,12 @@ Rules that follow from the table:
 - **Order**: a match's ledger entries are awaited before
   `match_result_confirmed` is logged, so the undo handle has the higher
   sequence number.
-- **Manual Spell Log** (admin.html, spell windows): the bar has a card picker
-  (every card in `data/spells.json` by series, plus Other), a target team, a
-  hex and a points change. The hex is never typed: "Pick hex on board" enters
+- **Manual Spell Log** (admin.html, spell windows): the bar has a typed spell
+  name, a target team, a hex and a points change. The card list
+  (`spell-log.js` cardOptions, every card in `data/spells.json` by series)
+  is filled but hidden, with Other selected, until a search bar and the
+  per-team spell inventory exist (owner's call, 2026-12-05); a typed name is
+  logged with spellId `__other__`. The hex is never typed: "Pick hex on board" enters
   the board pick mode, the admin clicks the hex and confirms "Is this the
   right hex?"; the entry carries the coordinate as id and the label the admin
   confirmed (`hexLabel`, e.g. "Side Heart hex held by Azure Hawks"), and the

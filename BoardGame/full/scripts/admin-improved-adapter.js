@@ -2059,6 +2059,9 @@
         live.innerHTML = SpellLog.cardOptionsHtml(defs, _esc);
         live.dataset.filled = '1';
         delete live.dataset.filling;
+        // Typed name is the default (the list is hidden until the search bar
+        // and the per-team spell inventory exist); keep Other selected.
+        live.value = SpellLog.OTHER;
         window.spellLogCardChanged();
     }
 
@@ -2067,9 +2070,8 @@
         const sel = document.getElementById('spellLogCardSelect');
         const other = document.getElementById('spellLogSpellInput');
         if (!sel || !other) return;
-        const isOther = sel.value === SpellLog.OTHER;
+        const isOther = sel.value === SpellLog.OTHER || sel.hidden;
         other.hidden = !isOther;
-        if (isOther) other.focus();
     };
 
     /** Escape a value for embedding inside a single-quoted JS string literal. */

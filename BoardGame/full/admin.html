@@ -159,11 +159,12 @@
         <div class="broadcast-bar spell-log-bar" id="spellLogBar" style="display: none;">
             <span class="spell-log-title">Spell Log</span>
             <div class="spell-log-teams" id="spellLogTeams"></div>
-            <select id="spellLogCardSelect" class="spell-log-select" aria-label="Spell card" onchange="spellLogCardChanged()">
+            <!-- The card list stays hidden (owner, 2026-12-05): the admin types the spell name until a search bar and the per-team spell inventory land. The select keeps the Other value so the add path is unchanged. -->
+            <select id="spellLogCardSelect" class="spell-log-select" aria-label="Spell card" onchange="spellLogCardChanged()" hidden>
                 <option value="">Loading cards...</option>
             </select>
-            <input type="text" id="spellLogSpellInput" class="spell-log-input" placeholder="Spell name..."
-                   maxlength="60" hidden aria-label="Other spell name"
+            <input type="text" id="spellLogSpellInput" class="spell-log-input" placeholder="Spell name (as on the card)"
+                   maxlength="60" aria-label="Spell name"
                    onkeydown="if (event.key === 'Enter') addSpellLogEntry()">
             <select id="spellLogTargetSelect" class="spell-log-select spell-log-target" aria-label="Target team">
                 <option value="">No target</option>
