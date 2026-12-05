@@ -21,6 +21,9 @@ function fakeElement(tag) {
         // Like the DOM: assigning textContent drops every child node.
         get textContent() { return text; },
         set textContent(v) { text = String(v); el.children.length = 0; },
+        // innerHTML likewise; the status line now sets HTML so team names can be coloured.
+        get innerHTML() { return text; },
+        set innerHTML(v) { text = String(v).replace(/<[^>]*>/g, ''); el.children.length = 0; },
         get className() { return [...classes].join(' '); },
         set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
         classList: {

@@ -4916,11 +4916,16 @@ function queueTeamsSummary(game) {
         return counts;
     });
     if (sides.length < 2) return '';
-    const name = id => escapeHtml(gameState?.teams?.find(t => String(t.id) === id)?.name || `Team ${id}`);
-    const splitIds = [...sides[0].keys()].filter(id => sides[1].has(id));
-    const full = counts => [...counts.keys()].filter(id => !splitIds.includes(id)).map(name).join(' + ');
-    const split = splitIds.length ? ` <span class="queue-split">(split: ${splitIds.map(name).join(', ')})</span>` : '';
-    return `${full(sides[0]) || '&mdash;'} <span class="queue-vs">vs</span> ${full(sides[1]) || '&mdash;'}${split}`;
+    // Owner's rule (2026-12-05): a full team against a full team is rare, so
+    // who plays whom is told with the player names, each in its team colour.
+    const rawSides = (game.teams || game.sides || []);
+    const side = (team) => {
+        const players = getMatchTeamPlayers(team).filter(p => p && p.name);
+        if (players.length === 0) return '&mdash;';
+        if (typeof TeamNameColors !== 'undefined') return TeamNameColors.playersHtml(players, gameState?.teams);
+        return players.map(p => escapeHtml(p.name)).join(', ');
+    };
+    return `${side(rawSides[0])} <span class="queue-vs">vs</span> ${side(rawSides[1])}`;
 }
 
 const _expandedQueueRows = new Set();
@@ -6166,7 +6171,15 @@ async function confirmResult(winnerIndex) {
     if (!logIsChallenge) {
         toastActions.push({ label: 'Place hex', className: 'primary', onAction: () => focusPendingHexPlacement() });
     }
-    showActionsStatus(`Result confirmed: ${displayTeamName} win${matchNumMsg}.`, toastActions);
+    if (typeof TeamNameColors !== 'undefined') {
+        const winners = TeamNameColors.playersHtml(winningPlayers.filter(p => p && p.name), gameState.teams) || TeamNameColors.html(displayTeamName, gameState.teams);
+        const credit = creditedTeamNames.length
+            ? ` +1 to ${creditedTeamNames.map(n => TeamNameColors.html(n, gameState.teams)).join(' and ')}.`
+            : ' Mixed side: no team point.';
+        showActionsStatus(`Result confirmed${matchNumMsg ? ':' + matchNumMsg : ''}: ${winners} win.${credit}`, toastActions, 8000, { html: true });
+    } else {
+        showActionsStatus(`Result confirmed: ${displayTeamName} win${matchNumMsg}.`, toastActions);
+    }
 
     // Track pending hex win - remind admin to place hex
     // Challenge matches don't grant hex placement
@@ -6884,10 +6897,20 @@ async function clearPendingHexWin(teamId) {
 // showActionStatus, so an older message's timer can't hide a newer one.
 let _statusHideTimer = null;
 
-function showStatus(message, type = 'info') {
+/**
+ * Status line. Team names inside the message are shown in their team colour
+ * (shared/scripts/team-name-colors.js, owner's rule 2026-12-05). Pass
+ * { html: true } when the message is already safe HTML built from escaped parts.
+ */
+function _statusHtml(message, opts) {
+    if (opts && opts.html) return message;
+    if (typeof TeamNameColors !== 'undefined') return TeamNameColors.html(message, gameState?.teams);
+    return typeof escapeHtml === 'function' ? escapeHtml(message) : String(message);
+}
+function showStatus(message, type = 'info', opts) {
     const statusEl = document.getElementById('statusMessage');
     if (!statusEl) return;
-    statusEl.textContent = message;
+    statusEl.innerHTML = _statusHtml(message, opts);
     statusEl.className = `status-message ${type} visible`;
 
     clearTimeout(_statusHideTimer);
@@ -6908,10 +6931,10 @@ function showStatus(message, type = 'info') {
  *   the recommended next step); the default look is 'secondary'.
  * @param {number} [ms=8000]
  */
-function showActionsStatus(message, actions, ms = 8000) {
+function showActionsStatus(message, actions, ms = 8000, opts) {
     const statusEl = document.getElementById('statusMessage');
     if (!statusEl) return;
-    statusEl.textContent = message + ' ';
+    statusEl.innerHTML = _statusHtml(message, opts) + ' ';
     (actions || []).forEach(action => {
         const btn = document.createElement('button');
         btn.className = `btn-small ${action.className || 'secondary'} status-action`;

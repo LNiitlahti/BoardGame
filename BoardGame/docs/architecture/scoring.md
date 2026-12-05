@@ -306,7 +306,9 @@ Rules that follow from the table:
   the board pick mode, the admin clicks the hex and confirms "Is this the
   right hex?"; the entry carries the coordinate as id and the label the admin
   confirmed (`hexLabel`, e.g. "Side Heart hex held by Azure Hawks"), and the
-  bar and the event log show the label. Adding a line writes
+  bar and the event log show the label. The points change goes to the caster
+  unless the admin picks "to the target" (`pointsTeamId`/`pointsTeamName` on
+  the entry and in the payload; Remove reverses the same team). Adding a line writes
   `spell_used_manual` at once (card id, target, hex, points, phase, round) and, when points moved, a
   `points_changed` entry with source `spell` through `changeTeamPointsTx`.
   Removing the line reverses the points (a second `points_changed`, source

@@ -764,7 +764,8 @@ class UndoManager {
 
         if (descEl) {
             const desc = ActionLogger.describeAction(entry, this._gameState);
-            descEl.textContent = desc;
+            if (typeof TeamNameColors !== 'undefined') descEl.innerHTML = TeamNameColors.html(desc, this._gameState?.teams);
+            else descEl.textContent = desc;
         }
 
         if (changesEl) {

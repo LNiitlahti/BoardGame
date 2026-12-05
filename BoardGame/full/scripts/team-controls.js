@@ -1376,6 +1376,11 @@ function _pickTargetPlayer(spell) {
 }
 
 /** Safe HTML escape helper */
+/** A team name in its team colour, escaped (owner's rule 2026-12-05). */
+function _teamNameHtml(name) {
+    return window.TeamNameColors ? TeamNameColors.html(name, gameData?.teams) : _escapeHtmlSafe(name);
+}
+
 function _escapeHtmlSafe(str) {
     if (!str) return '';
     const div = document.createElement('div');
@@ -2814,7 +2819,7 @@ function renderChallengePanel() {
     const mine = _myChallengeNotices().filter(n => n.kind === 'challenger');
     const queuedLine = mine.length === 0 ? '' : mine.map(n =>
         `<p class="empty-state-inline">Your challenge #${_escapeHtmlSafe(String(n.matchNumber ?? '?'))} against ` +
-        `<strong>${_escapeHtmlSafe(n.otherTeamName)}</strong> for the ${_escapeHtmlSafe(n.hexLabel)}` +
+        `<strong>${_teamNameHtml(n.otherTeamName)}</strong> for the ${_escapeHtmlSafe(n.hexLabel)}` +
         `${n.hexCoord ? ` (${_escapeHtmlSafe(n.hexCoord)})` : ''} is queued.</p>`).join('');
     const buttonLabel = mine.length > 0 ? 'CHALLENGE ANOTHER HEART' : 'CHALLENGE';
 
@@ -2868,10 +2873,10 @@ function renderChallengeNotices() {
         const game = `Game: ${_escapeHtmlSafe(n.game)}.`;
         const text = n.kind === 'defender'
             ? `<span class="challenge-notice-kicker">You have been challenged</span>` +
-              `<strong>${_escapeHtmlSafe(n.otherTeamName)}</strong> has challenged your ${where}. ` +
+              `<strong>${_teamNameHtml(n.otherTeamName)}</strong> has challenged your ${where}. ` +
               `Until the challenge game is settled this heart pays nobody. Win the challenge game to keep it. ${game}`
             : `<span class="challenge-notice-kicker">Challenge queued</span>` +
-              `Your challenge ${num}against <strong>${_escapeHtmlSafe(n.otherTeamName)}</strong> for the ${where} is queued. ` +
+              `Your challenge ${num}against <strong>${_teamNameHtml(n.otherTeamName)}</strong> for the ${where} is queued. ` +
               `The director runs it in the Challenge Game phase. ${game}`;
         return `<div class="challenge-notice ${n.kind}" style="--notice-color: ${color}">` +
             `<div class="challenge-notice-text">${text}</div>` +
@@ -3203,7 +3208,9 @@ function _showTurnPopup(event) {
     const popup = document.getElementById('turnPopup');
     if (!popup) return;
     document.getElementById('turnPopupTitle').textContent = event.title;
-    document.getElementById('turnPopupBody').textContent = event.body;
+    const popupBody = document.getElementById('turnPopupBody');
+    if (window.TeamNameColors) popupBody.innerHTML = TeamNameColors.html(event.body, gameData?.teams);
+    else popupBody.textContent = event.body;
     popup.hidden = false;
     _popupEvent = event;
 }
@@ -3275,7 +3282,9 @@ function _refuseWhileOffline() {
 function showStatus(message, type = 'info') {
     const statusEl = document.getElementById('statusMessage');
 
-    statusEl.textContent = message;
+    // Team names in their team colour (shared/scripts/team-name-colors.js)
+    if (window.TeamNameColors) statusEl.innerHTML = TeamNameColors.html(message, gameData?.teams);
+    else statusEl.textContent = message;
     statusEl.style.display = 'block';
 
     // Remove previous type classes

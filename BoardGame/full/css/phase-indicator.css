@@ -404,8 +404,32 @@
 
 .spell-log-entry .remove-btn:hover { color: var(--danger, #e05252); }
 
-/* Spell Log bar: card picker, target, hex and points. Wraps on phones. */
-.spell-log-bar { flex-wrap: wrap; row-gap: 8px; }
+/* Spell Log bar: two rows (who cast; the fields, each captioned). Stacks on phones. */
+.spell-log-bar { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 20px 12px; }
+.spell-log-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.spell-log-fields { align-items: flex-end; gap: 14px; }
+.spell-log-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.spell-log-field-name { flex: 2 1 320px; }
+.spell-log-field-hex { flex: 1 1 260px; }
+.spell-log-field-points { flex: 0 1 auto; }
+.spell-log-field-add { flex: 0 0 auto; margin-left: auto; }
+.spell-log-caption {
+  font-size: 0.7rem; font-weight: 600; color: var(--text-tertiary);
+  text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap;
+}
+.spell-log-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.spell-log-select.spell-log-who { flex: 0 0 auto; min-width: 140px; }
+.spell-log-add { min-height: 40px; padding: 0 18px; white-space: nowrap; }
+/* inside a column, the inputs must not take their row flex-basis as a height */
+.spell-log-fields .spell-log-field > .spell-log-input, .spell-log-fields .spell-log-field > .spell-log-select,
+.spell-log-fields .spell-log-field .spell-log-inline > .spell-log-input, .spell-log-fields .spell-log-field .spell-log-inline > .spell-log-select { flex: 0 0 auto; height: 40px; width: 100%; max-width: none; min-width: 0; }
+.spell-log-fields .spell-log-field .spell-log-inline > .spell-log-input { width: 92px; }
+.spell-log-fields .spell-log-field .spell-log-inline > .spell-log-select { width: auto; }
+@media (max-width: 600px) {
+  .spell-log-field { flex: 1 1 100%; }
+  .spell-log-field-add { margin-left: 0; }
+  .spell-log-add { width: 100%; }
+}
 .spell-log-title {
   font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary);
   text-transform: uppercase; letter-spacing: 0.05em;

@@ -64,7 +64,9 @@
 
         var content = document.createElement('span');
         content.className = 'toast-content';
-        content.textContent = message;
+        // Team names in their team colour inside any toast (owner's rule).
+        if (typeof window !== 'undefined' && window.TeamNameColors) content.innerHTML = window.TeamNameColors.html(message);
+        else content.textContent = message;
 
         var closeBtn = document.createElement('button');
         closeBtn.className = 'toast-close';

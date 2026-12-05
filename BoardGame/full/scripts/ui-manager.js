@@ -31,7 +31,8 @@ class UIManager {
         }
         const statusEl = document.getElementById('statusMessage');
         if (!statusEl) return;
-        statusEl.textContent = message;
+        if (window.TeamNameColors) statusEl.innerHTML = TeamNameColors.html(message);
+        else statusEl.textContent = message;
         statusEl.className = `status-message ${type} visible`;
         setTimeout(() => { statusEl.classList.remove('visible'); }, 3000);
     }

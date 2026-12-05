@@ -433,6 +433,11 @@
 
     // ── Escape HTML ──
 
+    /** Escaped text with every team name in its team colour (owner's rule 2026-12-05). */
+    function _tn(str) {
+        return (typeof TeamNameColors !== 'undefined') ? TeamNameColors.html(str, gameState?.teams) : _esc(str);
+    }
+
     function _esc(str) {
         const d = document.createElement('div');
         d.textContent = str;
@@ -1028,8 +1033,8 @@
             return `
                 <button class="btn-small live-vote-btn${isLeading ? ' leading-vote' : ''}"
                         onclick="event.stopPropagation(); quickConfirmResult(${game.id}, ${idx})"
-                        title="Record ${_esc(names)} as the winner">
-                    ${isLeading ? ICON_SVGS.check + ' ' : ''}${_esc(label)}: ${_esc(names)}
+                        title="Record ${_tn(names)} as the winner">
+                    ${isLeading ? ICON_SVGS.check + ' ' : ''}${_esc(label)}: ${_tn(names)}
                     <span class="live-vote-count">${count}/${total}${count > 0 ? ` &middot; ${pct}%` : ''}</span>
                 </button>`;
         }).join('');
@@ -1100,7 +1105,7 @@
                         <div class="live-match-card">
                             <div class="live-match-info">
                                 <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
-                                ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
+                                ${teamsLine ? `<span class="live-match-teams">${_tn(teamsLine)}</span>` : ''}
                                 <div class="live-match-players">${matchup}</div>
                             </div>
                             <div class="live-match-actions">
@@ -1274,7 +1279,7 @@
                         <div class="live-match-card">
                             <div class="live-match-info">
                                 <span class="live-match-game">${_esc(game.matchNumber ? '#' + game.matchNumber + ' ' : '')}${_esc(gameName)}${format ? ` <span class="live-match-format">${format}</span>` : ''}</span>
-                                ${teamsLine ? `<span class="live-match-teams">${_esc(teamsLine)}</span>` : ''}
+                                ${teamsLine ? `<span class="live-match-teams">${_tn(teamsLine)}</span>` : ''}
                                 <div class="live-match-players">${matchup}</div>
                             </div>
                             <div class="live-match-actions">
@@ -1483,7 +1488,7 @@
                 if (hexCount > 0) {
                     const names = relevant.flatMap(w => w.teamNames || []).join(', ');
                     return {
-                        text: `<strong>${hexCount}</strong> team${hexCount !== 1 ? 's' : ''} (${slotLabel}: <strong>${_esc(names)}</strong>) must place hex plates — click hexes on the board to assign them.`,
+                        text: `<strong>${hexCount}</strong> team${hexCount !== 1 ? 's' : ''} (${slotLabel}: <strong>${_tn(names)}</strong>) must place hex plates — click hexes on the board to assign them.`,
                         primary: { label: 'Waiting for placements…', action: null, disabled: true },
                         primaryIsAdvance: true
                     };
@@ -1700,7 +1705,7 @@
                 const color = team?.color || 'var(--accent-warning)';
                 html += `<span class="flow-action-item action-pending" title="Match ${matchLabel}: ${teamName} needs to place a hex plate">` +
                         `<span class="flow-action-icon">${ICON_SVGS.hexagon}</span> ` +
-                        `<span class="flow-action-team" style="color: ${color}">${_esc(teamName)}</span> hex` +
+                        `<span class="flow-action-team" style="color: ${color}">${_tn(teamName)}</span> hex` +
                         `<button class="flow-waive-btn" onclick="confirmWaiveHex(${win.matchNumber || 0}, '${String(teamId)}')" title="Waive this placement (team absent/declined)">&times;</button></span>`;
             });
         });
@@ -1939,7 +1944,7 @@
         const btn = document.getElementById('spellLogHexBtn');
         if (!chip || !text || !btn) return;
         if (_spellLogHex) {
-            text.textContent = _spellLogHex.label;
+            text.innerHTML = _tn(_spellLogHex.label);
             chip.hidden = false;
             btn.textContent = 'Change hex';
         } else {
@@ -1955,6 +1960,16 @@
     }
 
     window.spellLogClearHex = () => _setSpellLogHex(null);
+
+    /** "to the target" is offered only while a target team is chosen. */
+    window.spellLogTargetChanged = () => {
+        const target = document.getElementById('spellLogTargetSelect')?.value || '';
+        const who = document.getElementById('spellLogPointsWho');
+        if (!who) return;
+        const opt = [...who.options].find(o => o.value === 'target');
+        if (opt) opt.disabled = !target;
+        if (!target && who.value === 'target') who.value = 'caster';
+    };
 
     /** Enter pick-on-board mode for the spell log; any hex on the board is a candidate. */
     window.spellLogPickHex = () => {
@@ -1972,7 +1987,7 @@
             const label = _describeHexForAdmin(coord);
             _openFlowConfirm({
                 title: 'Is this the right hex?',
-                bodyHtml: `<p>You picked the <strong>${_esc(label)}</strong>. It is outlined in gold on the board.</p><p>Is this the hex the spell acted on?</p>`,
+                bodyHtml: `<p>You picked the <strong>${_tn(label)}</strong>. It is outlined in gold on the board.</p><p>Is this the hex the spell acted on?</p>`,
                 confirmLabel: 'Yes, this hex',
                 onConfirm: () => {
                     _setSpellLogHex(coord);
@@ -2029,6 +2044,8 @@
             targetEl.innerHTML = '<option value="">No target</option>' + teams.map(t =>
                 `<option value="${_esc(_jsStr(t.id))}">${_esc(t.name || 'Team ' + t.id)}</option>`).join('');
             if ([...targetEl.options].some(o => o.value === keep)) targetEl.value = keep;
+            targetEl.onchange = () => window.spellLogTargetChanged();
+            window.spellLogTargetChanged();
         }
 
         const log = gameState.spellWindowLog || [];
@@ -2039,7 +2056,7 @@
                 const team = teams.find(t => String(t.id) === String(entry.teamId));
                 const color = _spellLogTeamColor(team);
                 return `<div class="spell-log-entry" style="border-left: 3px solid ${color};">` +
-                    `<span>${_esc(SpellLog.describeEntry(entry))}</span>` +
+                    `<span>${_tn(SpellLog.describeEntry(entry))}</span>` +
                     `<button class="remove-btn" onclick="removeSpellLogEntry('${_esc(entry.id)}')" title="Remove (reverses its points)">✕</button>` +
                 `</div>`;
             }).join('');
@@ -2488,6 +2505,7 @@
         const hexCoord = _spellLogHex ? _spellLogHex.coord : '';
         const hexLabel = _spellLogHex ? _spellLogHex.label : '';
         const pointsDelta = parseInt(document.getElementById('spellLogPointsInput')?.value, 10) || 0;
+        const pointsWho = document.getElementById('spellLogPointsWho')?.value || 'caster';
 
         const team = teams.find(t => String(t.id) === String(teamId));
         if (!team) { showStatus('Pick the casting team.', 'warning'); return; }
@@ -2505,12 +2523,20 @@
             return;
         }
         const { entry, payload } = built;
+        // Who the points go to: the caster unless the admin chose the target.
+        const pointsTeam = (pointsWho === 'target' && targetTeam) ? targetTeam : team;
+        if (entry.pointsDelta) {
+            entry.pointsTeamId = String(pointsTeam.id);
+            entry.pointsTeamName = pointsTeam.name || `Team ${pointsTeam.id}`;
+            payload.pointsTeamId = entry.pointsTeamId;
+            payload.pointsTeamName = entry.pointsTeamName;
+        }
 
         if (triggerBtn) triggerBtn.disabled = true;
         try {
             entry.actionLogId = (await _actionLogger?.logAction('spell_used_manual', 'spell', payload, null)) || null;
             if (entry.pointsDelta && typeof window.changeTeamPointsTx === 'function') {
-                const r = await window.changeTeamPointsTx(team.id, {
+                const r = await window.changeTeamPointsTx(pointsTeam.id, {
                     delta: entry.pointsDelta, source: 'spell',
                     reason: `Spell: ${entry.spellName}`,
                     ref: { spellLogId: entry.id, spellId: entry.spellId, actionLogId: entry.actionLogId }
@@ -2527,6 +2553,7 @@
 
         if (otherInput) otherInput.value = '';
         const pointsEl = document.getElementById('spellLogPointsInput'); if (pointsEl) pointsEl.value = '';
+        const whoEl = document.getElementById('spellLogPointsWho'); if (whoEl) whoEl.value = 'caster';
         _setSpellLogHex(null);
         _renderSpellLogBar();
         showStatus(`Logged: ${entry.teamName} used "${entry.spellName}".`, 'success');
@@ -2537,7 +2564,7 @@
         const entry = (gameState.spellWindowLog || []).find(e => e.id === id);
         if (!entry) return;
         if (entry.pointsDelta && typeof window.changeTeamPointsTx === 'function') {
-            await window.changeTeamPointsTx(entry.teamId, {
+            await window.changeTeamPointsTx(entry.pointsTeamId || entry.teamId, {
                 delta: -entry.pointsDelta, source: 'spell',
                 reason: `Spell log line removed: ${entry.spellName}`,
                 ref: { spellLogId: entry.id, reverses: entry.pointsLogId || null }
@@ -3392,7 +3419,7 @@
             const rows = pending.map(win => {
                 const label = win.matchNumber ? `Match #${win.matchNumber}` : 'A match';
                 const names = (win.teamNames || []).join(', ') || 'a team';
-                return `<div class="hex-pending-row">${_esc(label)}: <strong>${_esc(names)}</strong> still needs to place a hex</div>`;
+                return `<div class="hex-pending-row">${_esc(label)}: <strong>${_tn(names)}</strong> still needs to place a hex</div>`;
             }).join('');
             const info = document.createElement('div');
             info.className = 'hex-pending-info';
@@ -3434,7 +3461,7 @@
                     const teamName = team?.name || `Team ${teamIdStr}`;
                     _openFlowConfirm({
                         title: 'Earned Placement, or Spell Claim?',
-                        bodyHtml: `<p><strong>${_esc(teamName)}</strong> has an unplaced match-win hex credit.</p>` +
+                        bodyHtml: `<p><strong>${_tn(teamName)}</strong> has an unplaced match-win hex credit.</p>` +
                                   `<p>Is <strong>this</strong> hex their <strong>earned placement</strong>? Assigning it below will also mark their credit as fulfilled.</p>` +
                                   `<p>Is this hex from a <strong>spell or an admin ruling</strong> instead? Use the button below — it assigns the hex but leaves their earned credit untouched, so they can still place it separately later.</p>`,
                         confirmLabel: 'This Is Their Earned Placement — Assign',
@@ -3457,9 +3484,9 @@
                 const owedNames = pending.flatMap(w => w.teamNames || []).join(', ') || 'another team';
                 _openFlowConfirm({
                     title: 'Wrong Team?',
-                    bodyHtml: `<p><strong>${_esc(owedNames)}</strong> still owe${
+                    bodyHtml: `<p><strong>${_tn(owedNames)}</strong> still owe${
                         pending.length === 1 && (pending[0].teamNames || []).length === 1 ? 's' : ''
-                    } a hex placement from a recent match win. Assign this hex to <strong>${_esc(teamName)}</strong> instead?</p>`,
+                    } a hex placement from a recent match win. Assign this hex to <strong>${_tn(teamName)}</strong> instead?</p>`,
                     confirmLabel: 'Assign Anyway',
                     danger: true,
                     onConfirm: () => window.assignTeamToHex(btnCoord, parseInt(teamIdStr, 10))

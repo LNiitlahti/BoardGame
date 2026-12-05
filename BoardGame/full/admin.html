@@ -157,22 +157,50 @@
 
         <!-- Manual Spell-Use Log (collapsed behind the Spell Log toggle) -->
         <div class="broadcast-bar spell-log-bar" id="spellLogBar" style="display: none;">
-            <span class="spell-log-title">Spell Log</span>
-            <div class="spell-log-teams" id="spellLogTeams"></div>
-            <!-- The card list stays hidden (owner, 2026-12-05): the admin types the spell name until a search bar and the per-team spell inventory land. The select keeps the Other value so the add path is unchanged. -->
-            <select id="spellLogCardSelect" class="spell-log-select" aria-label="Spell card" onchange="spellLogCardChanged()" hidden>
-                <option value="">Loading cards...</option>
-            </select>
-            <input type="text" id="spellLogSpellInput" class="spell-log-input" placeholder="Spell name (as on the card)"
-                   maxlength="60" aria-label="Spell name"
-                   onkeydown="if (event.key === 'Enter') addSpellLogEntry()">
-            <select id="spellLogTargetSelect" class="spell-log-select spell-log-target" aria-label="Target team">
-                <option value="">No target</option>
-            </select>
-            <button type="button" class="btn-small secondary spell-log-hex-btn" id="spellLogHexBtn" onclick="spellLogPickHex()" title="Click the hex on the board, then confirm it">Pick hex on board</button>
-            <span class="spell-log-hex-chip" id="spellLogHexChip" hidden><span id="spellLogHexChipText"></span><button type="button" class="spell-log-hex-clear" onclick="spellLogClearHex()" aria-label="Clear the picked hex">&times;</button></span>
-            <input type="number" id="spellLogPointsInput" class="spell-log-input spell-log-short" placeholder="Points" step="1" aria-label="Points change">
-            <button class="btn-small primary" onclick="addSpellLogEntry(this)">+ Add</button>
+            <!-- Row 1: who cast. Row 2: the fields, each with a caption. Owner (2026-12-05): clear at 1920 wide. -->
+            <div class="spell-log-row">
+                <span class="spell-log-title">Spell log &middot; who cast it</span>
+                <div class="spell-log-teams" id="spellLogTeams"></div>
+            </div>
+            <div class="spell-log-row spell-log-fields">
+                <!-- The card list stays hidden (owner, 2026-12-05): the admin types the spell name until a search bar and the per-team spell inventory land. The select keeps the Other value so the add path is unchanged. -->
+                <select id="spellLogCardSelect" class="spell-log-select" aria-label="Spell card" onchange="spellLogCardChanged()" hidden>
+                    <option value="">Loading cards...</option>
+                </select>
+                <label class="spell-log-field spell-log-field-name">
+                    <span class="spell-log-caption">Spell &middot; type the name on the card</span>
+                    <input type="text" id="spellLogSpellInput" class="spell-log-input" placeholder="e.g. Irti minusta"
+                           maxlength="60" aria-label="Spell name"
+                           onkeydown="if (event.key === 'Enter') addSpellLogEntry()">
+                </label>
+                <label class="spell-log-field">
+                    <span class="spell-log-caption">Target team &middot; optional</span>
+                    <select id="spellLogTargetSelect" class="spell-log-select spell-log-target" aria-label="Target team">
+                        <option value="">No target</option>
+                    </select>
+                </label>
+                <div class="spell-log-field spell-log-field-hex">
+                    <span class="spell-log-caption">Hex &middot; optional, picked on the board</span>
+                    <div class="spell-log-inline">
+                        <button type="button" class="btn-small secondary spell-log-hex-btn" id="spellLogHexBtn" onclick="spellLogPickHex()" title="Click the hex on the board, then confirm it">Pick hex on board</button>
+                        <span class="spell-log-hex-chip" id="spellLogHexChip" hidden><span id="spellLogHexChipText"></span><button type="button" class="spell-log-hex-clear" onclick="spellLogClearHex()" aria-label="Clear the picked hex">&times;</button></span>
+                    </div>
+                </div>
+                <div class="spell-log-field spell-log-field-points">
+                    <span class="spell-log-caption">Points &middot; optional, + or &minus;</span>
+                    <div class="spell-log-inline">
+                        <input type="number" id="spellLogPointsInput" class="spell-log-input spell-log-short" placeholder="0" step="1" aria-label="Points change">
+                        <select id="spellLogPointsWho" class="spell-log-select spell-log-who" aria-label="Who gets the points">
+                            <option value="caster">to the caster</option>
+                            <option value="target" disabled>to the target</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="spell-log-field spell-log-field-add">
+                    <span class="spell-log-caption">&nbsp;</span>
+                    <button class="btn-small primary spell-log-add" onclick="addSpellLogEntry(this)">+ Log spell</button>
+                </div>
+            </div>
         </div>
         <div class="spell-log-entries" id="spellLogEntries" style="display: none;"></div>
     </template>
@@ -1015,6 +1043,7 @@
     <script defer src="../shared/scripts/smart-match-generator.js"></script>
     <script defer src="../shared/scripts/match-slot-tags.js"></script>
     <script defer src="../shared/scripts/player-utils.js"></script>
+    <script defer src="../shared/scripts/team-name-colors.js"></script>
     <script defer src="../shared/scripts/toast.js"></script>
     <script defer src="../shared/scripts/connectivity.js"></script>
     <script defer src="../shared/scripts/chat-module.js"></script>

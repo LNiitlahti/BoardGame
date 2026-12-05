@@ -130,7 +130,10 @@
         if (entry.targetTeamName) extras.push(`on ${entry.targetTeamName}`);
         if (entry.hexCoord) extras.push(`at ${entry.hexLabel || entry.hexCoord}`);
         const d = Number(entry.pointsDelta) || 0;
-        if (d) extras.push(`${d > 0 ? '+' : ''}${d} points`);
+        if (d) {
+            const to = entry.pointsTeamName && entry.pointsTeamName !== entry.teamName ? ` to ${entry.pointsTeamName}` : '';
+            extras.push(`${d > 0 ? '+' : ''}${d} points${to}`);
+        }
         return `${entry.teamName} — ${entry.spellName}${extras.length ? ' · ' + extras.join(', ') : ''}`;
     }
 
