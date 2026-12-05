@@ -26,7 +26,7 @@ The server runs code from before the November changes, so the first upload is a 
 Repository
 
 - [ ] On the laptop, in the repository folder, run `git status` and `git log --oneline -5`. Nothing uncommitted that matters.
-- [ ] The cinematic video: the owner uploads the chosen `full/video/cinematic.mp4` and its `cinematic-meta.json` by hand (decision 2026-12-05). Any size works now: the TV caches the file on the morning open (Thu list). Without a file the TV plays the live WebGL cinematic.
+- [x] The cinematic video is on the server since 2026-12-05 evening: `full/video/cinematic.mp4` is a 1080p30 re-encode (76 MB, CRF 23, about 2.1 Mbps) of the 2026-12-04 15:05 film render, with `cinematic-meta.json` (fps 30, renderedAt 2026-12-05T21:26:40Z). The full 315 MB 1080p60 render did not fit: the account disk quota stopped the upload at 188 MB, so about 110 MB is free now; the venue TV is 30 fps anyway (owner 2026-12-05). Verified: both files answer 200 with byte ranges, and a headless open of view.html on the live site cached the video in 3 s. Re-encode and meta kept in `C:/domainkeskus/boardgame-backups/2026-12-05/`. Any later replacement needs a new renderedAt in the meta so cached TVs refresh. Without a file the TV plays the live WebGL cinematic.
 - [ ] The Round 2 event-safety work (branch `fix/round2-2026-12`: versioned saves, result toast with Undo, points ledger, spell log bar with hex picked on the board, connectivity probe, your-turn popup, phone sweep) is merged into the branch you deploy from.
 - [x] The branch you deploy from is `main`. Weekend upload commit: `7df0b46` (2026-12-05). Tuesday: `git diff --name-only 7df0b46 main -- BoardGame` lists what to upload.
 - [ ] Unit tests green. From the `BoardGame` folder:
