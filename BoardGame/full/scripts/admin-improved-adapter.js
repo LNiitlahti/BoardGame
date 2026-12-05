@@ -160,6 +160,29 @@
     }
     window.undoLastAction = undoLastAction;
 
+    /**
+     * Undo one specific confirmed result: the entry whose payload carries
+     * this gameHistory id. Called from the result toast's Undo button, so
+     * no second confirm modal (the toast IS the confirmation). Falls back
+     * to the generic last-action path when the log write has not landed
+     * yet.
+     */
+    async function undoResultByHistoryId(historyEntryId) {
+        if (!_actionLogger || !_undoManager) {
+            if (typeof showStatus === 'function') showStatus('Nothing to undo yet', 'info');
+            return;
+        }
+        const { entries } = await _actionLogger.getActions({ actionType: 'match_result_confirmed', limit: 10 });
+        const entry = (entries || []).find(e => e.payload?.historyEntryId === historyEntryId && !e.undone);
+        if (!entry) {
+            await undoLastAction();
+            return;
+        }
+        const ok = await _undoManager.executeUndo(entry);
+        if (ok !== false && typeof showStatus === 'function') showStatus('Result undone', 'success');
+    }
+    window.undoResultByHistoryId = undoResultByHistoryId;
+
     // ── Lazy initialization ──
 
     function _initPhaseAdapter() {

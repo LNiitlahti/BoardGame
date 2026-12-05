@@ -144,6 +144,7 @@ let currentUser = null;
 let currentTournamentId = null;
 let currentUserRole = null; // 'god' or 'admin'
 let _prevRenderSignature = null;
+let _tournamentLoadedShown = false;
 let _prevBoardSignature = null;
 let discordChannelConfig = null; // tournaments/{id}/discordConfig/state
 let discordChannelCache = [];    // tournaments/{id}/discordConfig/channelCache .channels: [{channelId, name}]
@@ -559,6 +560,7 @@ async function loadTournament(tournamentId) {
     }
 
     showStatus('Loading tournament...', 'info');
+    _tournamentLoadedShown = false;
 
     try {
         const tournamentRef = window.firebaseDB.collection('tournaments').doc(tournamentId);
@@ -607,9 +609,14 @@ async function loadTournament(tournamentId) {
                     applyTeamColors();
                 }
 
+                // "Tournament loaded" once per load, not on every snapshot:
+                // a snapshot lands right after each save and used to wipe
+                // whatever the save had just put in the status line (the
+                // result toast with its Undo button, for one).
                 if (gameState.status === 'archived') {
                     showStatus('This tournament is archived. Changes are blocked by the server.', 'warning');
-                } else {
+                } else if (!_tournamentLoadedShown) {
+                    _tournamentLoadedShown = true;
                     showStatus('Tournament loaded', 'success');
                 }
             } else {
@@ -6041,8 +6048,19 @@ async function confirmResult(winnerIndex) {
         gameHistoryLength: _prevHistoryLength
     });
 
-    const matchNumMsg = confirmedMatchNumber ? ` (Match #${confirmedMatchNumber})` : '';
-    showStatus(`Result confirmed! Team ${SIDE_LABELS[winnerIndex] || winnerIndex} wins${matchNumMsg}!`, 'success');
+    // Result toast (TOP3/A5): stays 8 s with Undo for THIS result and, for a
+    // normal match, Place hex. Undo resolves the match_result_confirmed log
+    // entry by historyEntryId (admin-improved-adapter.js undoResultByHistoryId)
+    // so it never undoes some other later action by accident.
+    const matchNumMsg = confirmedMatchNumber ? ` Match #${confirmedMatchNumber}` : '';
+    const toastActions = [{
+        label: 'Undo', className: 'danger',
+        onAction: () => window.undoResultByHistoryId?.(historyEntry.id)
+    }];
+    if (!logIsChallenge) {
+        toastActions.push({ label: 'Place hex', className: 'primary', onAction: () => focusPendingHexPlacement() });
+    }
+    showActionsStatus(`Result confirmed: ${displayTeamName} win${matchNumMsg}.`, toastActions);
 
     // Track pending hex win - remind admin to place hex
     // Challenge matches don't grant hex placement
@@ -6636,6 +6654,27 @@ function updateCurrentTaskCard() {
 }
 
 /**
+ * "Place hex" from the result toast: bring the board on screen (phones:
+ * switch the shell to board mode first, admin-layout.js) and pulse the
+ * pending-hex banner so the admin sees which team is owed a placement.
+ * The hex itself is still chosen by clicking the board.
+ */
+function focusPendingHexPlacement() {
+    const layout = window.AdminLayout;
+    if (layout && typeof layout.getMode === 'function' && typeof layout.toggle === 'function' &&
+        window.innerWidth < 901 && layout.getMode() !== 'board') {
+        layout.toggle();
+    }
+    document.getElementById('hexBoard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const banner = document.getElementById('pendingHexBanner');
+    if (banner) {
+        banner.classList.add('pulse');
+        setTimeout(() => banner.classList.remove('pulse'), 2000);
+    }
+}
+window.focusPendingHexPlacement = focusPendingHexPlacement;
+
+/**
  * Explicitly consume a team's pending hex-win credit — called ONLY when
  * the admin confirms a hex assignment IS that team's earned placement
  * (admin-improved-adapter.js's "This Is Their Earned Placement — Assign"),
@@ -6719,24 +6758,43 @@ function showStatus(message, type = 'info') {
 }
 
 /**
- * Like showStatus, plus one action button (e.g. Undo). Stays 8 s.
+ * Like showStatus, plus one or more action buttons. Stays `ms` (8 s by
+ * default) so the admin has time to read and react; the first tap on any
+ * button hides the line and disables that button, so a double tap cannot
+ * fire the action twice.
+ *
+ * @param {string} message
+ * @param {Array<{label: string, onAction: Function, className?: string}>} actions
+ *   className is appended to the button ('danger' for Undo, 'primary' for
+ *   the recommended next step); the default look is 'secondary'.
+ * @param {number} [ms=8000]
  */
-function showActionStatus(message, actionLabel, onAction) {
+function showActionsStatus(message, actions, ms = 8000) {
     const statusEl = document.getElementById('statusMessage');
     if (!statusEl) return;
     statusEl.textContent = message + ' ';
-    const btn = document.createElement('button');
-    btn.className = 'btn-small secondary status-action';
-    btn.textContent = actionLabel;
-    btn.onclick = async () => {
-        btn.disabled = true;
-        statusEl.classList.remove('visible');
-        await onAction();
-    };
-    statusEl.appendChild(btn);
-    statusEl.className = 'status-message success visible';
+    (actions || []).forEach(action => {
+        const btn = document.createElement('button');
+        btn.className = `btn-small ${action.className || 'secondary'} status-action`;
+        btn.textContent = action.label;
+        btn.onclick = async () => {
+            btn.disabled = true;
+            statusEl.classList.remove('visible');
+            await action.onAction?.();
+        };
+        statusEl.appendChild(btn);
+    });
+    statusEl.className = 'status-message success visible has-actions';
     clearTimeout(_statusHideTimer);
-    _statusHideTimer = setTimeout(() => statusEl.classList.remove('visible'), 8000);
+    _statusHideTimer = setTimeout(() => statusEl.classList.remove('visible'), ms);
+}
+
+/**
+ * One-button form of showActionsStatus (the queue-next toast in
+ * match-dialog.js uses it). Stays 8 s.
+ */
+function showActionStatus(message, actionLabel, onAction) {
+    showActionsStatus(message, [{ label: actionLabel, onAction }]);
 }
 
 /**
@@ -6893,6 +6951,9 @@ if (typeof window !== 'undefined') {
     window.toggleRoomHex = toggleRoomHex;
     window.addCatalogGameToTournament = addCatalogGameToTournament;
     window.removeGameFromTournament = removeGameFromTournament;
+    window.showStatus = showStatus;
+    window.showActionsStatus = showActionsStatus;
+    window.showActionStatus = showActionStatus;
     window.__setAdminTestState = function (overrides) {
         if ('gameState' in overrides) gameState = overrides.gameState;
         if ('currentTournamentId' in overrides) currentTournamentId = overrides.currentTournamentId;
