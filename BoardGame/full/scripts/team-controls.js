@@ -188,6 +188,7 @@ async function loadTournamentData() {
                 renderPhaseOverlays();
                 renderChallengePanel();
                 renderChallengeNotices();
+                renderAttention();
             }
         }, (error) => {
             console.error('[Team Controls] Error loading tournament:', error);
@@ -3149,6 +3150,102 @@ async function submitChallenge() {
 }
 
 // ==================== STATUS ====================
+
+// ── Your-turn attention: popup that stays, tab title, opt-in notification ──
+// scripts/team-attention.js decides WHAT needs the player; this decides
+// how to show it. The first snapshot only seeds the seen-set: opening the
+// page in the middle of your turn shows the banner state, not a popup.
+const _baseTitle = document.title;
+let _attentionSeen = null;
+let _popupEvent = null;
+
+function _attentionCtx() {
+    const ids = new Set();
+    (teamData?.players || []).forEach(p => { if (p.id) ids.add(p.id); if (p.uid) ids.add(p.uid); });
+    if (currentUser?.uid) ids.add(currentUser.uid);
+    return {
+        teamId: currentTeamId,
+        uid: currentUser?.uid,
+        myPlayerIds: ids,
+        matchInvolvesUs: _matchInvolvesUs,
+        historyInvolvesUs: _historyInvolvesUs,
+        belongsToCurrentRound: _belongsToCurrentRound,
+        lobbyConfirmRequired: _lobbyConfirmRequired(),
+        challengeNotices: _myChallengeNotices(),
+        getGameDisplayName
+    };
+}
+
+function renderAttention() {
+    if (!window.TeamAttention || !gameData) return;
+    const events = TeamAttention.compute(gameData, _attentionCtx());
+    document.title = TeamAttention.tabTitle(_baseTitle, events);
+    renderAttentionBar();
+
+    const keys = new Set(events.map(e => e.key));
+    if (_attentionSeen === null) { _attentionSeen = keys; return; }
+
+    const fresh = events.find(e => !_attentionSeen.has(e.key)) || null;
+    events.forEach(e => _attentionSeen.add(e.key));
+    // A condition that cleared may come back later (next round's spell
+    // turn, another live match): forget its key so it fires again.
+    [..._attentionSeen].forEach(k => { if (!keys.has(k)) _attentionSeen.delete(k); });
+
+    if (fresh) {
+        _showTurnPopup(fresh);
+        _notifyTurn(fresh);
+    } else if (_popupEvent && !keys.has(_popupEvent.key)) {
+        turnPopupClose();
+    }
+}
+
+function _showTurnPopup(event) {
+    const popup = document.getElementById('turnPopup');
+    if (!popup) return;
+    document.getElementById('turnPopupTitle').textContent = event.title;
+    document.getElementById('turnPopupBody').textContent = event.body;
+    popup.hidden = false;
+    _popupEvent = event;
+}
+
+function turnPopupShowMe() {
+    const target = _popupEvent && document.getElementById(_popupEvent.target);
+    turnPopupClose();
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function turnPopupClose() {
+    const popup = document.getElementById('turnPopup');
+    if (popup) popup.hidden = true;
+    _popupEvent = null;
+}
+
+/** Silent browser notification, only when opted in and the tab is not in view. */
+function _notifyTurn(event) {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (document.visibilityState === 'visible') return;
+    try {
+        const n = new Notification(event.title, { body: event.body, tag: event.key, silent: true });
+        n.onclick = () => { window.focus(); if (typeof n.close === 'function') n.close(); };
+    } catch (e) {
+        console.warn('[Team Controls] notification failed:', e);
+    }
+}
+
+/** The opt-in button shows only while the browser has not been asked. */
+function renderAttentionBar() {
+    const bar = document.getElementById('attentionBar');
+    if (!bar) return;
+    bar.hidden = !(typeof Notification !== 'undefined' && Notification.permission === 'default');
+}
+
+/** The one place Notification.requestPermission() is called: a tap. */
+function requestTurnAlerts() {
+    if (typeof Notification === 'undefined') return;
+    let r;
+    try { r = Notification.requestPermission(() => renderAttentionBar()); } catch (e) { renderAttentionBar(); return; }
+    if (r && typeof r.then === 'function') r.then(() => renderAttentionBar(), () => renderAttentionBar());
+}
 
 // ── Connectivity ──
 // navigator.onLine cannot tell "Wi-Fi, no internet" from online, so the

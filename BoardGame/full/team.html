@@ -39,6 +39,16 @@
     <!-- Navbar container - populated by navbar.js -->
     <div id="navbar-container"></div>
 
+    <div class="turn-popup" id="turnPopup" role="alertdialog" aria-live="assertive" aria-labelledby="turnPopupTitle" hidden>
+        <div class="turn-popup-kicker">Your turn</div>
+        <h2 class="turn-popup-title" id="turnPopupTitle"></h2>
+        <p class="turn-popup-body" id="turnPopupBody"></p>
+        <div class="turn-popup-actions">
+            <button type="button" class="btn primary" id="turnPopupShow" onclick="turnPopupShowMe()">Show me</button>
+            <button type="button" class="btn secondary" id="turnPopupClose" onclick="turnPopupClose()">Got it</button>
+        </div>
+    </div>
+
     <div class="team-container">
         <!-- Score Strip — All teams, matching view.html style -->
         <div class="score-strip" id="scoreStrip">
@@ -50,6 +60,13 @@
 
         <div class="team-status-message" id="statusMessage" style="display: none;"></div>
         <div id="connectivityBanner" class="connectivity-banner" role="status" hidden>Reconnecting. This page may be behind; wait before acting.</div>
+
+        <!-- Your-turn alerts: one opt-in tap for browser notifications (never
+             asked automatically); the popup below stays until acted on.
+             See renderAttention() and scripts/team-attention.js -->
+        <div id="attentionBar" class="attention-bar" hidden>
+            <button type="button" class="attention-optin" id="alertsOptIn" onclick="requestTurnAlerts()">Turn on alerts for your turn</button>
+        </div>
 
         <!-- Challenge notices: "your challenge is queued" / "you have been
              challenged", while such a challenge is pending or ongoing.
@@ -295,6 +312,7 @@
     <!-- Team Controls Script -->
     <script defer src="../shared/scripts/connectivity.js"></script>
     <script defer src="scripts/challenge-notices.js"></script>
+    <script defer src="scripts/team-attention.js"></script>
     <script defer src="scripts/team-controls.js"></script>
 
     <!-- Navigation -->
