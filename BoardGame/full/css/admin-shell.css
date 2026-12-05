@@ -137,7 +137,8 @@
 .queue-row-main { min-width: 0; }
 .queue-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; color: var(--text-bright); }
 .queue-row-game { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.queue-row-teams { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Player names wrap (a 5v5 is ten names); never cut them off with an ellipsis. */
+.queue-row-teams { font-size: 12px; color: var(--text-secondary); white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .queue-row .queue-row-teams .queue-vs { display: inline; margin: 0 4px; padding: 0; color: var(--text-tertiary); font-size: 11px; }
 .queue-row .queue-split { color: var(--text-tertiary); }
 .queue-row .matchup-players { margin-top: 6px; }

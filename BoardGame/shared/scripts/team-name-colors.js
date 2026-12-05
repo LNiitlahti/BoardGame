@@ -18,6 +18,10 @@
 
     function teamsOf(teams) {
         if (Array.isArray(teams)) return teams;
+        // Page globals declared with let/const (admin.js gameState, team-controls.js
+        // gameData) are visible here lexically but not on window.
+        try { if (typeof gameState !== 'undefined' && gameState && Array.isArray(gameState.teams)) return gameState.teams; } catch (e) { /* not on this page */ }
+        try { if (typeof gameData !== 'undefined' && gameData && Array.isArray(gameData.teams)) return gameData.teams; } catch (e) { /* not on this page */ }
         const g = typeof window !== 'undefined' ? (window.gameState || window.gameData) : null;
         return (g && Array.isArray(g.teams)) ? g.teams : [];
     }
@@ -42,14 +46,29 @@
         if (!team) return esc(teamOrId == null ? '' : `Team ${teamOrId}`);
         return span(team.name || `Team ${team.id}`, colorOf(team));
     }
-    /** Escape plain text and wrap every known team name (longest first, one pass). */
+    /**
+     * Escape plain text and wrap every known team name in its colour, and
+     * every known player name (teams[].players[].name) in their team's
+     * colour. Longest name first, whole words only, one pass.
+     */
     function html(text, teams) {
         const list = teamsOf(teams).filter(t => t && typeof t.name === 'string' && t.name.trim());
         const safe = esc(text);
         if (list.length === 0) return safe;
-        const byName = new Map(list.map(t => [esc(t.name), t]));
+        const byName = new Map();
+        list.forEach(t => {
+            byName.set(esc(t.name), { name: t.name, color: colorOf(t), cls: 'team-name' });
+            (t.players || []).forEach(p => {
+                const n = p && typeof p.name === 'string' ? p.name.trim() : '';
+                if (n && !byName.has(esc(n))) byName.set(esc(n), { name: n, color: colorOf(t), cls: 'player-name' });
+            });
+        });
         const pattern = [...byName.keys()].sort((a, b) => b.length - a.length).map(reEsc).join('|');
-        return safe.replace(new RegExp(pattern, 'g'), m => span(byName.get(m).name, colorOf(byName.get(m))));
+        const re = new RegExp('(?<![\\w])(?:' + pattern + ')(?![\\w])', 'g');
+        return safe.replace(re, m => {
+            const hit = byName.get(m);
+            return `<span class="${hit.cls}"${hit.color ? ` style="color:${hit.color}"` : ''}>${esc(hit.name)}</span>`;
+        });
     }
     function playerSpan(p, teams) {
         if (!p) return '';

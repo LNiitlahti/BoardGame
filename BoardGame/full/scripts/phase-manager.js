@@ -2338,15 +2338,19 @@ class PhaseManager {
         };
 
         const matchesHtml = this.getSlotMatchDetails(slot).map(m => {
+            // Team and player names in their team colours (owner's rule 2026-12-05).
+            const nameHtml = (text) => (typeof TeamNameColors !== 'undefined')
+                ? TeamNameColors.html(text, (typeof gameState !== 'undefined' && gameState) ? gameState.teams : undefined)
+                : this._escHtml(text);
             const sides = m.sides.map(s =>
-                `<span class="slot-detail-team">${this._escHtml(s.teamName)}` +
+                `<span class="slot-detail-team">${nameHtml(s.teamName)}` +
                 (s.discordChannel
                     ? ` <span class="slot-detail-channel">${ICON_SVGS.headphones} ${this._escHtml(String(s.discordChannel))}</span>`
                     : '') +
                 `</span>`
             ).join('<span class="slot-detail-vs">vs</span>');
             const split = m.splitTeamNames?.length
-                ? `<span class="slot-detail-split">(split: ${this._escHtml(m.splitTeamNames.join(', '))})</span>` : '';
+                ? `<span class="slot-detail-split">(split: ${nameHtml(m.splitTeamNames.join(', '))})</span>` : '';
             const format = m.format && /^[1-9]\d*(v[1-9]\d*)+$/.test(m.format)
                 ? `<span class="slot-detail-format">${m.format}</span>` : '';
             // Lobby: the ready chips sit under the side each player plays on.

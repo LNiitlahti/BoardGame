@@ -33,3 +33,10 @@ test('playerSpan uses the embedded team colour, else the team by id; playersHtml
     assert.strictEqual(TeamNameColors.playersHtml([{ name: 'A', teamId: 1 }, null, { name: 'B<' }], teams),
         '<span class="player-name" style="color:#ff0000">A</span>, <span class="player-name">B&lt;</span>');
 });
+
+test('html colours player names by their team and only matches whole words', () => {
+    const t = [{ id: 1, name: 'Wolves', color: '#ff0000', players: [{ name: 'Dusk' }, { name: 'Al' }] }];
+    assert.strictEqual(TeamNameColors.html('Dusk at dusk; Alpha and Al', t),
+        '<span class="player-name" style="color:#ff0000">Dusk</span> at dusk; Alpha and <span class="player-name" style="color:#ff0000">Al</span>');
+    assert.strictEqual(TeamNameColors.html('Wolvesx', t), 'Wolvesx');
+});
