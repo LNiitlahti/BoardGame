@@ -26,7 +26,7 @@ The server runs code from before the November changes, so the first upload is a 
 Repository
 
 - [ ] On the laptop, in the repository folder, run `git status` and `git log --oneline -5`. Nothing uncommitted that matters.
-- [ ] Decide the cinematic: the branch `feat/film-cinematic` is not in `main` today. Either merge it into `main` now, or leave it out on purpose and write that down. The video file `video/cinematic.mp4` is uploaded by hand either way.
+- [ ] The cinematic video: the owner uploads the chosen `full/video/cinematic.mp4` and its `cinematic-meta.json` by hand (decision 2026-12-05). Any size works now: the TV caches the file on the morning open (Thu list). Without a file the TV plays the live WebGL cinematic.
 - [ ] The Round 2 event-safety work (branch `fix/round2-2026-12`: versioned saves, result toast with Undo, points ledger, spell log bar with hex picked on the board, connectivity probe, your-turn popup, phone sweep) is merged into the branch you deploy from.
 - [ ] The branch you deploy from is `main` (or the branch you decided on). Write its short commit id here: ______________
 - [ ] Unit tests green. From the `BoardGame` folder:
@@ -47,7 +47,7 @@ Deploy with WinSCP (FTP)
 
 - [ ] Upload the contents of the `BoardGame/` folder to the site root on the server (after the weekend upload only the files changed since; `git diff --name-only <weekend commit> main -- BoardGame` lists them).
 - [ ] Do NOT upload: `dev/`, `node_modules/`, `.env.e2e`, `firestore.rules`, `firestore.rules.temp`, `package.json`, `package-lock.json`.
-- [ ] Keep on the server and do not overwrite or delete: `shared/scripts/firebase.js` (it is not in git) and `full/video/cinematic.mp4` (243 MB, uploaded by hand).
+- [ ] Keep on the server and do not overwrite or delete: `shared/scripts/firebase.js` (it is not in git) and `full/video/cinematic.mp4` plus `cinematic-meta.json` (uploaded by hand).
 - [ ] Do not delete the uploaded avatar images on the server (the `avatars/` folder holds `upload.php` and the pictures). Upload only changed files.
 - [ ] Prefer WinSCP "compare / synchronize" in one direction (local to remote) with delete turned OFF. (verify on Tue rehearsal what your WinSCP session does)
 - [ ] Do not deploy cloud functions. They are already deployed.
@@ -152,7 +152,7 @@ No code changes, no deploys, no new tournament.
 
 - [ ] admin.html opens with the event link. The phase reads Pre-Game Setup (short name Setup), or the phase you planned. "Initialize Flow" has been pressed once. "Begin Tournament" is NOT pressed yet.
 - [ ] god.html opens. Tab "Teams": all 10 accounts linked (Full Roster shows no placeholder). If someone is missing, link them when they register.
-- [ ] view.html with the full id link is on the TV, full screen (F11). Five teams, zero points.
+- [ ] view.html with the full id link is on the TV, full screen (F11). Five teams, zero points. Leave it open: the cinematic video downloads into the TV browser's cache in the background (bottom-right line "Cinematic: downloading to this screen..." disappears when done; it takes as long as the connection needs). Done before the players arrive, the cinematic start no longer depends on the venue connection.
 - [ ] team.html opens on your phone, logged in as your player account, in your own team.
 - [ ] Phase on the TV equals phase on admin.html.
 - [ ] Win At badge on admin.html reads 200.

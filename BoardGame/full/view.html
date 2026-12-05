@@ -81,6 +81,21 @@
         document.documentElement.dataset.layout =
             new URLSearchParams(location.search).get('layout') === 'classic' ? 'classic' : 'frame';
     </script>
+    <!-- Cinematic file cache: on a normal TV open (the morning check) the
+         pre-rendered cinematic.mp4 is downloaded into the browser cache with
+         no time limit, so the start of the cinematic does not depend on the
+         venue connection. ?cineCache=0 turns it off, ?cineCacheDelay=ms tunes
+         the wait after load (default 8000). Loaded synchronously so the
+         cinematic scripts below always find window.CineVideoCache. -->
+    <script src="scripts/cinematic/cine-video-cache.js"></script>
+    <script>
+        window.addEventListener('load', () => {
+            const q = new URLSearchParams(location.search);
+            if (window.CINE_MODE || !window.CineVideoCache || q.get('cineCache') === '0') return;
+            const delay = Math.max(0, Number(q.get('cineCacheDelay')) || 8000);
+            setTimeout(() => window.CineVideoCache.warmUp(), delay);
+        });
+    </script>
     <script>
         // Cinematic mode: blacken the page BEFORE first paint so the navigation
         // from view-onboarding-layout.html is a black-to-black invisible cut.

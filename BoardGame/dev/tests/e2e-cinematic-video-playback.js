@@ -1,6 +1,10 @@
 // view.html plays a pre-rendered cinematic when one matches, else falls back.
+// Also: the browser cache of the file (cine-video-cache.js) is filled by a
+// normal view.html open, serves the cinematic on a throttled connection where
+// the 30 s download would fail, and is replaced when the render changes.
 //   node dev/tests/e2e-cinematic-video-playback.js [--headed]
-// Needs ffmpeg. Temporarily replaces full/video/ (restored afterwards).
+// Needs ffmpeg. The fake video lives in a temp folder that the test server
+// overlays on /full/video/, so the real renders under full/video/ are never touched.
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
@@ -9,8 +13,7 @@ const puppeteer = require('puppeteer');
 const { startServer } = require('./e2e-server.js');
 
 const ROOT = path.resolve(__dirname, '../..');
-const VIDEO_DIR = path.join(ROOT, 'full/video');
-const BACKUP = path.join(ROOT, 'full/video.__e2e_backup');
+const VIDEO_DIR = path.join(require('os').tmpdir(), 'boardgame-e2e-cinematic-video');
 const PORT = 5551;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -23,14 +26,36 @@ function snapshot(boardVersion) {
     };
 }
 
+// Busy test pattern at a low crf so the file is a few MB: large enough that a
+// throttled download misses the 30 s limit, small enough to make in seconds.
 function writeFakeVideo(meta) {
     fs.mkdirSync(VIDEO_DIR, { recursive: true });
-    const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=navy:s=320x180:r=30:d=4',
-        '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '4', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+    const r = spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=1280x720:r=30:d=4',
+        '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '4', '-c:v', 'libx264', '-crf', '8', '-pix_fmt', 'yuv420p',
         '-c:a', 'aac', '-shortest', path.join(VIDEO_DIR, 'cinematic.mp4')]);
     assert.strictEqual(r.status, 0, 'ffmpeg made the fake video');
     fs.writeFileSync(path.join(VIDEO_DIR, 'cinematic-meta.json'), JSON.stringify(meta));
+    return fs.statSync(path.join(VIDEO_DIR, 'cinematic.mp4')).size;
 }
+
+async function openNormal(browser, extra = '') {
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 720 });
+    await page.goto(`http://localhost:${PORT}/full/view.html?tournamentId=__dev_preview__${extra}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.CineVideoCache, { timeout: 20000 });
+    return page;
+}
+const cacheState = page => page.evaluate(async () => {
+    const c = await caches.open(window.CineVideoCache.CACHE);
+    const mp4 = await c.match(window.CineVideoCache.MP4_URL);
+    const meta = await c.match(window.CineVideoCache.META_URL);
+    return { mp4: !!mp4, bytes: mp4 ? (await mp4.blob()).size : 0, renderedAt: meta ? (await meta.json()).renderedAt : null, status: document.documentElement.dataset.cineCache || null };
+});
+const clearCache = page => page.evaluate(() => caches.delete(window.CineVideoCache.CACHE));
+// Only the video file is slowed (40 KB/s: the few-MB fake takes minutes, far
+// past the 30 s rule); the page, config and music load at full speed.
+const THROTTLE = {};
+const slowVideo = on => { if (on) THROTTLE['/full/video/cinematic.mp4'] = 40 * 1024; else delete THROTTLE['/full/video/cinematic.mp4']; };
 
 async function openCinematic(browser, snap) {
     const page = await browser.newPage();
@@ -44,8 +69,8 @@ async function openCinematic(browser, snap) {
 }
 
 (async () => {
-    if (fs.existsSync(VIDEO_DIR)) fs.renameSync(VIDEO_DIR, BACKUP);
-    const server = await startServer(ROOT, PORT);
+    fs.rmSync(VIDEO_DIR, { recursive: true, force: true });
+    const server = await startServer(ROOT, PORT, { overlay: { '/full/video/': VIDEO_DIR }, throttle: THROTTLE });
     const browser = await puppeteer.launch({
         headless: !process.argv.includes('--headed'),
         channel: 'chrome',
@@ -53,8 +78,10 @@ async function openCinematic(browser, snap) {
     });
     try {
         // 1) Matching video: it plays, names are drawn, then it hands off to the dashboard.
-        writeFakeVideo({ version: 1, boardVersion: '2', durationMs: 4000, fps: 30, width: 320, height: 180,
-            nameWindows: [{ startMs: 500, endMs: 3500 }] });
+        const META1 = { version: 1, boardVersion: '2', durationMs: 4000, fps: 30, width: 1280, height: 720,
+            nameWindows: [{ startMs: 500, endMs: 3500 }], renderedAt: '2026-01-01T00:00:00.000Z', sourceHash: 'one' };
+        const videoBytes = writeFakeVideo(META1);
+        assert.ok(videoBytes > 1.5 * 1024 * 1024, `fake video is a few MB (${videoBytes} bytes)`);
         let page = await openCinematic(browser, snapshot(2));
         await page.waitForSelector('#cineVideo', { timeout: 15000 });
         await page.waitForFunction(() => {
@@ -73,6 +100,51 @@ async function openCinematic(browser, snap) {
         await page.waitForFunction(() => !location.search.includes('cinematic=1'), { timeout: 10000 });
         await page.close();
         console.log('  ok  matching video plays with names and hands off to the dashboard');
+
+        // 1b) The timed download of case 1 left a copy in the browser cache.
+        page = await openNormal(browser, '&cineCache=0');
+        let cs = await cacheState(page);
+        assert.ok(cs.mp4 && cs.bytes === videoBytes && cs.renderedAt === META1.renderedAt, `cache holds the file after a timed download: ${JSON.stringify(cs)}`);
+        await page.close();
+        console.log('  ok  a successful timed download is kept in the browser cache');
+
+        // 1c) Slow video link, cache warm: the cinematic still starts (no 30 s download).
+        slowVideo(true);
+        page = await openCinematic(browser, snapshot(2));
+        const t0 = Date.now();
+        await page.waitForSelector('#cineVideo', { timeout: 20000 });
+        console.log(`  ok  video file at 40 KB/s with a warm cache: the video started after ${Date.now() - t0} ms`);
+        await page.close();
+
+        // 1d) Same slow link, cache cleared: the 30 s rule gives up and the live cinematic arms.
+        page = await openNormal(browser, '&cineCache=0');
+        await clearCache(page);
+        await page.close();
+        page = await openCinematic(browser, snapshot(2));
+        await page.waitForFunction(() => document.body.classList.contains('cine-active'), { timeout: 60000 });
+        assert.strictEqual(await page.$('#cineVideo'), null, 'no video element on a cold cache over a slow link');
+        await page.close();
+        slowVideo(false);
+        console.log('  ok  cold cache over a slow link falls back to the live cinematic as before');
+
+        // 1e) A normal open (the morning check) fills the cache in the background.
+        page = await openNormal(browser, '&cineCacheDelay=0');
+        await page.waitForFunction(() => document.documentElement.dataset.cineCache === 'cached', { timeout: 30000 });
+        cs = await cacheState(page);
+        assert.ok(cs.mp4 && cs.bytes === videoBytes, `normal open cached the file: ${JSON.stringify(cs)}`);
+        assert.strictEqual(await page.$('#cineCacheBadge'), null, 'the corner badge is gone once cached');
+        await page.close();
+        console.log('  ok  a normal view.html open downloads the cinematic into the cache');
+
+        // 1f) A new render on the server replaces the cached copy on the next warm-up.
+        const META2 = { ...META1, renderedAt: '2026-02-02T00:00:00.000Z', sourceHash: 'two' };
+        const bytes2 = writeFakeVideo(META2);
+        page = await openNormal(browser, '&cineCacheDelay=0');
+        await page.waitForFunction(() => document.documentElement.dataset.cineCache === 'cached', { timeout: 30000 });
+        cs = await cacheState(page);
+        assert.ok(cs.renderedAt === META2.renderedAt && cs.bytes === bytes2, `cache follows the new render: ${JSON.stringify(cs)}`);
+        await page.close();
+        console.log('  ok  a changed cinematic-meta.json replaces the cached file');
 
         // 2) Board mismatch (Legacy tournament, Version 2 video): live cinematic.
         page = await openCinematic(browser, snapshot(1));
@@ -94,6 +166,5 @@ async function openCinematic(browser, snap) {
         await browser.close();
         server.close();
         fs.rmSync(VIDEO_DIR, { recursive: true, force: true });
-        if (fs.existsSync(BACKUP)) fs.renameSync(BACKUP, VIDEO_DIR);
     }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -17,13 +17,28 @@
     }
 
     // Whole file into memory first: playback must never stream over venue Wi-Fi.
-    async function fetchBlobUrl(url, timeoutMs) {
+    // A copy that reached the browser cache earlier (cine-video-cache.js, filled
+    // when view.html was open before the start) is used without any time limit;
+    // otherwise the timed download runs as before and, when it succeeds, its
+    // bytes are kept in the cache for the next start.
+    async function fetchBlobUrl(url, timeoutMs, meta) {
+        const cache = window.CineVideoCache || null;
+        if (cache) {
+            const hit = await cache.match(meta);
+            if (hit) {
+                console.info('[CineVideo] playing cinematic.mp4 from the browser cache');
+                return URL.createObjectURL(await hit.blob());
+            }
+        }
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
         try {
             const res = await fetch(url, { signal: ctrl.signal });
             if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-            return URL.createObjectURL(await res.blob());
+            const forCache = cache ? res.clone() : null;
+            const blob = await res.blob();
+            if (forCache) cache.store(meta, forCache).catch(() => {});
+            return URL.createObjectURL(blob);
         } finally {
             clearTimeout(timer);
         }
@@ -56,8 +71,13 @@
         }
 
         let blobUrl;
-        try { blobUrl = await fetchBlobUrl(VIDEO_DIR + 'cinematic.mp4', LOAD_TIMEOUT_MS); }
-        catch (e) { console.warn('[CineVideo] video load failed, using live cinematic:', e); return false; }
+        try { blobUrl = await fetchBlobUrl(VIDEO_DIR + 'cinematic.mp4', LOAD_TIMEOUT_MS, meta); }
+        catch (e) {
+            console.warn('[CineVideo] video load failed, using live cinematic:', e);
+            // Fill the cache in the background so a later start on this screen has it.
+            if (window.CineVideoCache) window.CineVideoCache.warmUp().catch(() => {});
+            return false;
+        }
 
         const video = document.createElement('video');
         video.id = 'cineVideo';

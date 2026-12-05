@@ -125,6 +125,8 @@ The Discord settings belong to the tournament, so do this again for the new tour
 
 On the TV browser open the full view.html link with the id. Press F11. The score strip should show 5 teams with 0 points. Check that the phase title on the TV matches the phase on your screen.
 
+Leave that page open for a few minutes: it downloads the cinematic video into the TV browser's own cache in the background (a small line "Cinematic: downloading to this screen..." shows bottom right while it runs and disappears when done). From then on the cinematic starts from the cache, whatever the venue connection does. The cache belongs to that browser on that machine: if you swap the TV laptop or clear the browser, open view.html again a few minutes before the start. A new video uploaded to the server replaces the cached one on the next open.
+
 ## 3. Registration
 
 ### 3.1 Create the shared invite link
@@ -371,7 +373,7 @@ Reload is safe on admin.html, view.html, team.html and god.html. The state lives
 | Spell log entry missing in the action log | Fixed before the event (KI-03). If it still happens: ignore, physical cards are the truth. |
 | Wrong tournament id | Open admin.html, view.html with the right id from your notes. Never create the tournament again. |
 | Everything on admin.html is odd after many clicks | Reload. If still odd, use "Set Phase" to the phase it should be in. |
-| Cinematic video does not play | The app falls back to a live animation after 30 seconds. Wait. |
+| Cinematic video does not play | The app falls back to a live animation after 30 seconds. Wait. Next time: open view.html on that TV a few minutes earlier so the video is in the browser cache (section 2.5). |
 
 ### Do NOT
 
