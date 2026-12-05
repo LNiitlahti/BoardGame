@@ -681,7 +681,7 @@
       <h2><span>Account Settings</span></h2>
 
       <div class="form-group">
-        <label>Change Display Name</label>
+        <label>Display Name <span style="color:#c8b37e;font-size:0.85em;">(required: this is how teammates see you)</span></label>
         <div style="display: flex; gap: 10px;">
           <input type="text" id="newDisplayName" placeholder="Enter new display name">
           <button class="btn-small btn-primary" onclick="updateDisplayName()" style="white-space: nowrap;">Update Name</button>
@@ -1359,7 +1359,7 @@
       document.getElementById('onboardingFields').innerHTML = activePlatforms.map(p => `
         <div class="platform-field">
           ${p.icon || ''}
-          <label>${p.name}</label>
+          <label>${p.name}${p.id === 'discord' ? ' <span style="color:#c8b37e;font-size:0.85em;">(required)</span>' : ''}</label>
           <input type="text"
                  id="platform_${p.id}"
                  value="${escapeAttr(platformIds[p.id] || '')}"

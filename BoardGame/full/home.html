@@ -779,6 +779,13 @@
       </div>
     </div>
 
+    <div id="profileGate" class="home-notice" style="display: none; background: rgba(200,179,126,0.1); border-color: rgba(200,179,126,0.4); color: #e8dcb6;">
+      <span id="profileGateText"></span>
+      <div style="display: flex; gap: 10px; align-items: center; flex-shrink: 0;">
+        <button class="btn-small btn-primary" onclick="goToPage('profile.html')">Open profile</button>
+      </div>
+    </div>
+
 
     <!-- Header -->
     <div class="header">
@@ -868,10 +875,9 @@
         </div>
 
         <div class="dashboard-card">
-          <h3><span class="card-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span> Dev Tools & Sitemap</h3>
+          <h3><span class="card-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></span> Dev Tools</h3>
           <div class="stat-label">Every page, incl. dev-only tools (spell generator, board test, match scheduler)</div>
           <div class="action-buttons">
-            <button class="btn-small btn-secondary" onclick="goToPage('../development-landing-page.html')">Open Sitemap</button>
           </div>
         </div>
       </div>
@@ -921,7 +927,7 @@
           <div class="stat-value" id="playerTeamName">Loading...</div>
           <div class="stat-label" id="playerTeamPoints">0 points</div>
           <div class="action-buttons">
-            <button class="btn-small btn-primary" onclick="viewTeamDetails()">Team Details</button>
+            <button class="btn-small btn-primary" id="goToMyTeamBtn" onclick="goToMyTeam()">Go to my team</button>
           </div>
         </div>
 
@@ -957,12 +963,12 @@
       <div class="dashboard-card">
         <h3><span class="card-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span> Welcome</h3>
         <p style="color: #9aa1ad;">
-          You're logged in but don't have an assigned role yet.
-          Contact an administrator to be assigned to a team.
+          Your account is registered but not on a team yet. The admin adds players
+          to teams when the tournament is set up. This page updates by itself when
+          that happens, so you can leave it open.
         </p>
         <div class="action-buttons">
-          <button class="btn-small btn-primary" onclick="goToPage('profile.html')">View Profile</button>
-          <button class="btn-small btn-secondary" onclick="contactAdmin()">Contact Admin</button>
+          <button class="btn-small btn-primary" onclick="goToPage('profile.html')">Complete your profile</button>
         </div>
       </div>
     </div>
@@ -987,7 +993,6 @@
           <button class="btn-small btn-secondary" onclick="goToPage('../tools/hex-tile-slicer.html')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg> Hex Tile Slicer</button>
           <button class="btn-small btn-secondary" onclick="goToPage('../tools/spell-generator.html')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg> Spell Generator</button>
           <button class="btn-small btn-secondary" onclick="goToPage('../tools/upload-spells.html')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg> Upload Spells</button>
-          <button class="btn-small btn-secondary" onclick="goToPage('../development-landing-page.html')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg> Sitemap</button>
         </div>
       </div>
     </div>
@@ -1062,7 +1067,14 @@
           appState.set('userProfile', userData);
 
           // Resolve role from Firestore profile if not already set correctly
-          const firestoreRole = userData.role || (userData.isGod ? 'god' : userData.isAdmin ? 'admin' : null);
+          // Same precedence as navbar.js and index.html: flags first, then the
+          // legacy 'role' field. A player who lands here without going through
+          // index.html (bookmark, ?next= after login) used to be shown the
+          // "no role yet" dashboard because sessionStorage had no role.
+          const firestoreRole = (userData.isGod || userData.isSuperAdmin) ? 'god'
+            : userData.isAdmin ? 'admin'
+            : (userData.isPlayer === true || userData.assignedTeamId) ? 'player'
+            : (userData.role || null);
           if (firestoreRole && firestoreRole !== userRole) {
             console.log('[Home] Role updated from Firestore profile:', userRole, '→', firestoreRole);
             userRole = firestoreRole;
@@ -1072,11 +1084,51 @@
           }
 
           await checkNewAssignment(userData);
+          showProfileGate(userData);
+          if (userRole === 'user') watchForAssignment(uid);
         }
       } catch (error) {
         console.error('[Home] Error loading profile:', error);
         errorHandler.handleFirebaseError(error, 'loadUserProfile');
       }
+    }
+
+    // TOP1: a player must have chosen a display name and given their Discord
+    // username before the event. Everything else is asked in onboarding.
+    // This is a prompt, not a hard block: the team page still opens.
+    function showProfileGate(userData) {
+      const gate = document.getElementById('profileGate');
+      if (!gate) return;
+      const hasName = !!(userData.displayName && String(userData.displayName).trim());
+      const hasDiscord = !!(userData.platformIds && userData.platformIds.discord && String(userData.platformIds.discord).trim());
+      const missing = [];
+      if (!hasName) missing.push('a display name');
+      if (!hasDiscord) missing.push('your Discord username');
+      if (missing.length === 0) { gate.style.display = 'none'; return; }
+      document.getElementById('profileGateText').textContent =
+        'Before the tournament, add ' + missing.join(' and ') + ' to your profile. Teammates and admins find you by them.';
+      gate.style.display = 'flex';
+    }
+
+    // A2: a registered player waits on this page until the admin puts them on
+    // a team. One listener on their own user doc flips the page to the player
+    // dashboard the moment that happens, without a reload.
+    let unsubscribeAssignmentWatch = null;
+    function watchForAssignment(uid) {
+      if (unsubscribeAssignmentWatch) return;
+      unsubscribeAssignmentWatch = db.collection('users').doc(uid).onSnapshot(async (snap) => {
+        if (!snap.exists) return;
+        const data = snap.data();
+        const nowPlayer = data.isPlayer === true || !!data.assignedTeamId;
+        if (!nowPlayer || userRole === 'player') return;
+        userRole = 'player';
+        sessionStorage.setItem('userRole', 'player');
+        showRoleSection('player');
+        await loadPlayerData();
+        await checkNewAssignment(data);
+        unsubscribeAssignmentWatch();
+        unsubscribeAssignmentWatch = null;
+      }, (err) => console.warn('[Home] assignment watch failed:', err));
     }
 
     // Show a "you've been added to a team" banner while the assigned
@@ -1153,7 +1205,7 @@
         'god': 'You have complete control over the system',
         'admin': 'Manage games, matches, and players',
         'player': 'View your team stats and upcoming matches',
-        'user': 'Contact admin for role assignment'
+        'user': 'Waiting for the admin to add you to a team'
       };
       document.getElementById('roleDescription').textContent = descriptions[role] || '';
 
@@ -1235,6 +1287,7 @@
           const tournamentData = tournamentDoc.data();
           const teamData = tournamentData.teams?.find(t => String(t.id) === String(userProfile.assignedTeamId));
           if (teamData) {
+            myTeamTarget = { tournamentId: userProfile.assignedTournamentId, teamId: teamData.id };
             document.getElementById('playerTeamName').textContent = teamData.name || 'Unknown';
             document.getElementById('playerTeamPoints').textContent = `${teamData.points || 0} points`;
             document.getElementById('playerSpellCards').textContent = tournamentData.spellPiles?.[teamData.id]?.hand?.length || 0;
@@ -1654,7 +1707,7 @@
     };
 
     window.viewLogs = function() {
-      window.location.href = 'god.html?tab=history';
+      window.location.href = 'god.html?tab=activityLog';
     };
 
     window.manageTeams = async function() {
@@ -1721,12 +1774,18 @@
     };
 
     window.confirmResults = function() {
-      errorHandler.showInfo('Redirecting to result confirmation...');
-      setTimeout(() => window.location.href = 'god.html#confirm', 500);
+      window.location.href = 'admin.html';
     };
 
-    window.viewTeamDetails = function() {
-      window.location.href = 'team.html';
+    // Set by loadPlayerData() once the assignment is known; falls back to the
+    // team page's own "read it from my profile" path.
+    let myTeamTarget = null;
+    window.goToMyTeam = function() {
+      if (myTeamTarget) {
+        goToTeamControls(myTeamTarget.tournamentId, myTeamTarget.teamId);
+      } else {
+        window.location.href = 'team.html';
+      }
     };
 
     window.viewSpellCards = function() {
@@ -1741,9 +1800,6 @@
       }
     };
 
-    window.contactAdmin = function() {
-      errorHandler.showInfo('Please contact your tournament administrator');
-    };
 
     // Referral code management (God mode only)
 

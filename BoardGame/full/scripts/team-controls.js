@@ -39,10 +39,13 @@ document.addEventListener('firebase-ready', function() {
     attachHoldToReveal(document.getElementById('spellHandCards'));
 
     auth.onAuthStateChanged(async (user) => {
-        if (!user) {
+        // firebase-loader signs in anonymously when there is no session, so a
+        // logged-out person arrives here as an anonymous user, not as null.
+        if (!user || user.isAnonymous) {
             console.log('[Team Controls] Not authenticated, redirecting to login');
-            alert('You must be logged in to access team controls');
-            window.location.href = '../login.html';
+            // Come back to this exact team page after logging in.
+            const here = window.location.pathname.split('/').slice(-2).join('/') + window.location.search;
+            window.location.href = '../login.html?next=' + encodeURIComponent(here);
             return;
         }
 
@@ -107,8 +110,8 @@ async function loadTournamentData() {
         unsubscribeGameListener = tournamentRef.onSnapshot((doc) => {
             if (!doc.exists) {
                 console.error('[Team Controls] Tournament not found');
-                alert('Tournament not found');
-                window.location.href = '../index.html';
+                sessionStorage.setItem('homeNotice', 'That tournament no longer exists. Pick one below or ask the admin.');
+                window.location.href = 'home.html';
                 return;
             }
 
@@ -132,8 +135,8 @@ async function loadTournamentData() {
 
             if (!teamData) {
                 console.error('[Team Controls] Team not found in tournament');
-                alert('Team not found in tournament');
-                window.location.href = '../index.html';
+                sessionStorage.setItem('homeNotice', 'That team is not in this tournament any more. Ask the admin which team you are on.');
+                window.location.href = 'home.html';
                 return;
             }
 
@@ -142,8 +145,8 @@ async function loadTournamentData() {
 
             if (!isTeamMember) {
                 console.error('[Team Controls] User is not a member of this team');
-                alert('You are not a member of this team');
-                window.location.href = '../index.html';
+                sessionStorage.setItem('homeNotice', 'You are not on that team. Your own team is under "Go to my team".');
+                window.location.href = 'home.html';
                 return;
             }
 

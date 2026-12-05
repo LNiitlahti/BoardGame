@@ -261,6 +261,14 @@
     }, 10000);
 
     // Wait for Firebase to be ready
+    // index.html signs out an account that has no player profile and sends
+    // it here with ?notice=noprofile.
+    if (new URLSearchParams(window.location.search).get('notice') === 'noprofile') {
+      document.addEventListener('DOMContentLoaded', function() {
+        showStatus('This account has no player profile. Register with the invite link you were given, or ask the admin.', 'error');
+      });
+    }
+
     document.addEventListener('firebase-ready', function() {
       firebaseReadyFired = true;
       hideStatus();
@@ -287,7 +295,7 @@
           }).catch(err => console.warn('Could not update lastLogin:', err));
           showStatus('Login successful! Redirecting...', 'success');
           setTimeout(() => {
-            window.location.href = 'index.html';
+            window.location.href = safeNextTarget() || 'index.html';
           }, 1000);
         }
       });
@@ -577,6 +585,16 @@
       document.getElementById('registerSection').style.display = 'none';
       document.getElementById('resetSection').style.display = 'block';
       hideStatus();
+    }
+
+    // ?next=full/team.html?tournamentId=... sends the user back where they
+    // were. Only same-site relative paths are accepted; anything with a
+    // scheme, a leading slash or ".." falls back to the router.
+    function safeNextTarget() {
+      const next = new URLSearchParams(window.location.search).get('next') || '';
+      if (!/^[A-Za-z0-9_\-./]+(\?[A-Za-z0-9_\-=&%.]*)?$/.test(next)) return null;
+      if (next.startsWith('/') || next.includes('..') || next.includes('//')) return null;
+      return next;
     }
 
     function showStatus(message, type) {

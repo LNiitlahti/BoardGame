@@ -119,7 +119,7 @@
 
     document.addEventListener('firebase-ready', () => {
         if (!tournamentId || !playerId) {
-            showError('Link invalid or expired — reopen this from the onboarding page.');
+            showError('This link is invalid or has expired. Open the onboarding page from Home and use the status link there.');
             return;
         }
         const db = window.firebaseDB;

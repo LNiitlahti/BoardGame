@@ -79,12 +79,15 @@
           const userDoc = await db.collection('users').doc(user.uid).get();
 
           if (!userDoc.exists) {
-            // No profile yet → send to landing page (setup is for tournaments, not users)
-            console.log('[Router] No profile found, redirecting to landing page...');
-            updateStatus('Loading...');
-            setTimeout(() => {
-              window.location.href = 'development-landing-page.html';
-            }, 500);
+            // No profile: the account exists in Auth but registration never
+            // wrote users/{uid}. Sign out so login.html does not bounce back
+            // here, and tell the person what to do.
+            console.log('[Router] No profile found, signing out...');
+            updateStatus('This account has no player profile. Sending you to the login page...');
+            setTimeout(async () => {
+              try { await auth.signOut(); } catch (e) { /* ignore */ }
+              window.location.href = 'login.html?notice=noprofile';
+            }, 800);
             return;
           }
 
@@ -107,12 +110,7 @@
 
         } catch (error) {
           console.error('[Router] Error loading profile:', error);
-          updateStatus('Error loading profile...');
-
-          // On error, default to landing page (it will handle the error)
-          setTimeout(() => {
-            window.location.href = 'development-landing-page.html';
-          }, 1000);
+          updateStatus('Could not load your profile. Check your connection and reload this page.');
         }
       });
     });
@@ -173,7 +171,7 @@
     // Handle errors
     window.addEventListener('error', (event) => {
       console.error('[Router] Error:', event.error);
-      updateStatus('An error occurred. Redirecting to login...');
+      updateStatus('Something failed while loading. Sending you to the login page...');
       setTimeout(() => {
         window.location.href = 'login.html';
       }, 2000);
