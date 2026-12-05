@@ -108,6 +108,7 @@ async function loadTournamentData() {
 
         // Set up real-time listener
         unsubscribeGameListener = tournamentRef.onSnapshot((doc) => {
+            _connectivity?.noteSnapshot();
             if (!doc.exists) {
                 console.error('[Team Controls] Tournament not found');
                 sessionStorage.setItem('homeNotice', 'That tournament no longer exists. Pick one below or ask the admin.');
@@ -192,6 +193,8 @@ async function loadTournamentData() {
             console.error('[Team Controls] Error loading tournament:', error);
             showStatus('Error loading tournament data: ' + error.message, 'error');
         });
+
+        _startConnectivityProbe(tournamentRef);
 
         // Real Discord channel mapping (slot+side -> channel id -> name),
         // configured on god.html's Discord Setup tab. Separate docs from
@@ -2131,6 +2134,7 @@ function selectVote(voteValue, sideIndex) {
  * other players must not be lost.
  */
 async function submitVote() {
+    if (_refuseWhileOffline()) return;
     if (!selectedVote) {
         showStatus('Please select a vote option', 'error');
         return;
@@ -2618,6 +2622,7 @@ async function setReadyStatus(statusType, targetUid = null) {
         return;
     }
     if (!currentUser || !currentTournamentId) return;
+    if (_refuseWhileOffline()) return;
 
     const uid = targetUid || currentUser.uid;
     const isSelf = uid === currentUser.uid;
@@ -3029,6 +3034,7 @@ function _assignChallengeDiscordAndLobby(entry, queue, playerRegistry) {
  * resets it.
  */
 async function submitChallenge() {
+    if (_refuseWhileOffline()) return;
     const hex = _selectedChallengeHex;
     if (!hex) {
         showStatus('Select a hex to challenge', 'warning');
@@ -3143,6 +3149,31 @@ async function submitChallenge() {
 }
 
 // ==================== STATUS ====================
+
+// ── Connectivity ──
+// navigator.onLine cannot tell "Wi-Fi, no internet" from online, so the
+// page asks the server (shared/scripts/connectivity.js). Quiet by default:
+// no read while live snapshots arrive, at most one a minute otherwise.
+let _connectivity = null;
+
+function _startConnectivityProbe(tournamentRef) {
+    if (_connectivity || typeof ConnectivityProbe === 'undefined') return;
+    const banner = document.getElementById('connectivityBanner');
+    _connectivity = ConnectivityProbe.create({
+        getRef: () => tournamentRef.collection('meta').doc('actionLogCounter'),
+        intervalMs: window.__connectivityIntervalMs || 60000, // __connectivityIntervalMs: test-only override
+        staleMs: window.__connectivityIntervalMs || 60000,
+        onChange: (state) => { if (banner) banner.hidden = state !== 'offline'; }
+    });
+    _connectivity.start();
+}
+
+/** True (and a warning shown) when the server is known to be unreachable. */
+function _refuseWhileOffline() {
+    if (!_connectivity?.isOffline()) return false;
+    showStatus('You are offline. Try again when the connection is back.', 'warning');
+    return true;
+}
 
 function showStatus(message, type = 'info') {
     const statusEl = document.getElementById('statusMessage');

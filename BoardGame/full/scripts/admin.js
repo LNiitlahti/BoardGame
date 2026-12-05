@@ -567,6 +567,7 @@ async function loadTournament(tournamentId) {
 
         // Set up real-time listener
         activeListener = window.firebaseOnSnapshot(tournamentRef, async (docSnapshot) => {
+            _connectivityProbe?.noteSnapshot();
             if (docSnapshot.exists) {
                 const newData = docSnapshot.data();
                 // In-place update keeps the object reference stable for OOP modules
@@ -628,6 +629,8 @@ async function loadTournament(tournamentId) {
             updateConnectionStatus('disconnected');
             showStatus('Connection error', 'error');
         });
+
+        startConnectivityProbe(tournamentRef);
 
         // Real Discord channel mapping (slot+side -> channel id -> name),
         // configured on god.html's Discord Setup tab. Loaded eagerly here
@@ -873,13 +876,38 @@ function initConnectionMonitor() {
         updateConnectionStatus('disconnected');
     }
 
+    // The native events are only hints: 'online' means an interface came
+    // up, not that the server answers. The probe (startConnectivityProbe)
+    // has the last word; here only 'offline' is trusted at once.
     window.addEventListener('online', () => {
-        updateConnectionStatus('connected');
+        if (_connectivityProbe) _connectivityProbe.probe();
+        else updateConnectionStatus('connected');
     });
 
     window.addEventListener('offline', () => {
         updateConnectionStatus('disconnected');
     });
+}
+
+/**
+ * Server probe (shared/scripts/connectivity.js): a tiny server read every
+ * CONNECTIVITY_INTERVAL_MS. "Wi-Fi connected, no internet" shows the banner
+ * and sets window._isOffline, which saveGameState() and confirmResult()
+ * check. Started once the tournament listener exists; restarted on a
+ * tournament switch.
+ */
+const CONNECTIVITY_INTERVAL_MS = 20000;
+let _connectivityProbe = null;
+
+function startConnectivityProbe(tournamentRef) {
+    if (typeof ConnectivityProbe === 'undefined') return;
+    if (_connectivityProbe) _connectivityProbe.stop();
+    _connectivityProbe = ConnectivityProbe.create({
+        getRef: () => tournamentRef.collection('meta').doc('actionLogCounter'),
+        intervalMs: window.__connectivityIntervalMs || CONNECTIVITY_INTERVAL_MS, // __connectivityIntervalMs: test-only override
+        onChange: (state) => updateConnectionStatus(state === 'offline' ? 'disconnected' : 'connected')
+    });
+    _connectivityProbe.start();
 }
 
 // =============================================================================
@@ -5647,10 +5675,40 @@ async function quickConfirmResult(gameId, winnerIndex) {
 
         // Use existing confirmResult logic but with specific game
         selectedQueuedGame = game;
-        await confirmResult(winnerIndex);
+        // Locked while the save is in flight: a second tap must not start
+        // a second confirm, and a slow network must not look idle.
+        const winBtns = [...document.querySelectorAll('#resultConfirmModal .confirm-win-btn')];
+        winBtns.forEach(b => { b.disabled = true; });
+        try {
+            await confirmResult(winnerIndex);
+        } finally {
+            winBtns.forEach(b => { b.disabled = false; });
+        }
         closeResultConfirm();
     } finally { _asyncBusy = false; }
 }
+
+/**
+ * The save after a confirm did not land (offline, rejected, timed out):
+ * undo every local mutation confirmResult() made, so the screen shows what
+ * the server has. Also used by the stale-write path (stateVersion).
+ */
+function rollbackConfirmResult(ctx) {
+    if (!ctx || !gameState) return;
+    (gameState.teams || []).forEach(t => {
+        const prev = ctx.prevTeamStats[t.id];
+        if (prev) Object.assign(t, prev);
+    });
+    if (Array.isArray(gameState.gameHistory)) gameState.gameHistory.length = ctx.prevHistoryLength;
+    gameState.gamesPlayed = ctx.prevGamesPlayed;
+    gameState.board = ctx.prevBoard;
+    gameState.heartHexControl = ctx.prevHeartHexControl;
+    const idx = (gameState.gameQueue || []).findIndex(g => g.id === ctx.matchId);
+    if (idx !== -1 && ctx.prevQueueEntry) gameState.gameQueue[idx] = ctx.prevQueueEntry;
+    if (typeof updateDisplay === 'function') updateDisplay();
+    showStatus('Not saved. The result was rolled back on this screen; confirm it again when the connection is back.', 'error');
+}
+window.rollbackConfirmResult = rollbackConfirmResult;
 
 /**
  * Confirm match result
@@ -5668,6 +5726,13 @@ async function confirmResult(winnerIndex) {
         return;
     }
 
+    // Known offline (server probe or browser event): refuse before touching
+    // anything, so the screen never shows a result the server never got.
+    if (window._isOffline) {
+        showStatus('You are offline: the result was not saved. Wait for the connection and try again.', 'error');
+        return;
+    }
+
     // Snapshot team stats BEFORE any mutations (for undo — see UndoManager's
     // _undoMatchResult, which expects exactly this shape)
     const _prevTeamStats = {};
@@ -5680,6 +5745,20 @@ async function confirmResult(winnerIndex) {
     });
     const _prevGamesPlayed = gameState.gamesPlayed || 0;
     const _prevHistoryLength = gameState.gameHistory?.length || 0;
+    // Everything below mutates gameState before the save; if the save
+    // cannot land, rollbackConfirmResult() puts these back.
+    const _rollbackCtx = {
+        matchId: selectedQueuedGame.id,
+        prevTeamStats: _prevTeamStats,
+        prevGamesPlayed: _prevGamesPlayed,
+        prevHistoryLength: _prevHistoryLength,
+        prevBoard: { ...(gameState.board || {}) },
+        prevHeartHexControl: { ...(gameState.heartHexControl || {}) },
+        prevQueueEntry: (() => {
+            const q = (gameState.gameQueue || []).find(g => g.id === selectedQueuedGame.id);
+            return q ? { ...q } : null;
+        })()
+    };
 
     const winningTeam = teams[winnerIndex];
     const losingTeams = teams.filter((_, idx) => idx !== winnerIndex);
@@ -5955,7 +6034,11 @@ async function confirmResult(winnerIndex) {
 
     selectedQueuedGame = null;
 
-    await saveGameState();
+    const saved = await saveGameState();
+    if (!saved) {
+        rollbackConfirmResult(_rollbackCtx);
+        return;
+    }
 
     // Ledger first, so match_result_confirmed (the undo handle) gets the
     // higher sequence number.
@@ -6462,6 +6545,8 @@ async function confirmAdvanceRound(triggerBtn) {
 // FIREBASE OPERATIONS
 // =============================================================================
 
+const SAVE_TIMEOUT_MS = 10000;
+
 async function saveGameState(triggerBtn) {
     if (!gameState || !currentTournamentId) {
         showStatus('No game state to save', 'warning');
@@ -6487,7 +6572,15 @@ async function saveGameState(triggerBtn) {
         // Clean undefined values recursively (Firebase rejects them)
         const cleanData = removeUndefined(saveData);
 
-        await tournamentRef.set(cleanData, { merge: true });
+        // The SDK queues a write for as long as the server is unreachable
+        // and never rejects; without a deadline a confirm would hang with
+        // its buttons locked. After SAVE_TIMEOUT_MS the caller rolls back;
+        // if the queued write lands later, the snapshot listener brings the
+        // screen back in line with the server.
+        await Promise.race([
+            tournamentRef.set(cleanData, { merge: true }),
+            new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('save timed out'), { code: 'deadline-exceeded' })), SAVE_TIMEOUT_MS))
+        ]);
 
         updateConnectionStatus('connected');
         return true;
@@ -6980,6 +7073,7 @@ if (typeof window !== 'undefined') {
     window.showStatus = showStatus;
     window.showActionsStatus = showActionsStatus;
     window.showActionStatus = showActionStatus;
+    window.__getAdminGameState = () => gameState;
     window.__setAdminTestState = function (overrides) {
         if ('gameState' in overrides) gameState = overrides.gameState;
         if ('currentTournamentId' in overrides) currentTournamentId = overrides.currentTournamentId;

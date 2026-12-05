@@ -145,6 +145,21 @@
 
 /* ==================== PHASE BANNER (game flow state) ==================== */
 
+/* Server unreachable (ConnectivityProbe): full-width notice above the phase
+   banner. Hidden attribute wins over display. */
+.connectivity-banner {
+  background: linear-gradient(180deg, rgba(60, 40, 20, 0.92), rgba(30, 22, 14, 0.95));
+  border: 1px solid rgba(200, 179, 126, 0.45);
+  border-left: 4px solid #c8b37e;
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  color: #c8b37e;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.connectivity-banner[hidden] { display: none; }
+
 .phase-banner {
   display: flex;
   align-items: center;

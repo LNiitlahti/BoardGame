@@ -256,26 +256,39 @@ const FAKE_SDK = String.raw`
     docChanges() { return this.docs.map((doc, i) => ({ type: 'added', doc, oldIndex: -1, newIndex: i })); }
   }
 
+  // window.__mockServerDown = true: the server is unreachable. A get({source:
+  // 'server'}) and every write reject with code 'unavailable' (the real SDK
+  // would queue writes forever; rejecting lets the page's failure path run);
+  // plain get() and listeners keep serving the local store, like the cache.
+  const serverDown = () => window.__mockServerDown === true;
+  const unavailable = (what) => Promise.reject(Object.assign(new Error('unavailable: ' + what), { code: 'unavailable' }));
+
   class DocRef {
     constructor(path) { this.path = path; this.id = path.split('/').pop(); }
     get parent() { return new Query(this.path.split('/').slice(0, -1).join('/')); }
     collection(sub) { return new Query(this.path + '/' + sub); }
-    get() { log.push('get ' + this.path); return Promise.resolve(new DocSnap(this)); }
+    get(opts) {
+      log.push('get ' + this.path + (opts && opts.source ? ' [' + opts.source + ']' : ''));
+      if (opts && opts.source === 'server' && serverDown()) return unavailable('get ' + this.path);
+      return Promise.resolve(new DocSnap(this));
+    }
     set(data, opts) {
       log.push('set ' + this.path);
+      if (serverDown()) return unavailable('set ' + this.path);
       if (opts && (opts.merge || opts.mergeFields)) { store[this.path] = store[this.path] || {}; mergeDeep(store[this.path], data); }
       else store[this.path] = applyValue(undefined, data);
       notify(); return Promise.resolve();
     }
     update(a, ...rest) {
       log.push('update ' + this.path);
+      if (serverDown()) return unavailable('update ' + this.path);
       if (store[this.path] === undefined) return Promise.reject(Object.assign(new Error('No document to update: ' + this.path), { code: 'not-found' }));
       const fields = typeof a === 'string' ? { [a]: rest[0] } : a;
       for (let i = 1; typeof a === 'string' && i + 1 < rest.length; i += 2) fields[rest[i]] = rest[i + 1];
       Object.keys(fields).forEach(k => setPath(store[this.path], k, fields[k]));
       notify(); return Promise.resolve();
     }
-    delete() { log.push('delete ' + this.path); delete store[this.path]; notify(); return Promise.resolve(); }
+    delete() { log.push('delete ' + this.path); if (serverDown()) return unavailable('delete ' + this.path); delete store[this.path]; notify(); return Promise.resolve(); }
     onSnapshot(a, b, c) {
       const next = typeof a === 'function' ? a : (a && a.next) || b;
       log.push('listen ' + this.path);
@@ -348,7 +361,7 @@ const FAKE_SDK = String.raw`
     doc: (p) => new DocRef(p),
     collectionGroup: (id) => new Query(id),
     batch: () => new Batch(),
-    runTransaction: (fn) => fn({
+    runTransaction: (fn) => serverDown() ? unavailable('transaction') : fn({
       get: (ref) => ref.get(), set: (r, d, o) => { r.set(d, o); }, update: (r, ...a) => { r.update(...a); }, delete: (r) => { r.delete(); },
     }),
     settings() {}, enablePersistence: () => Promise.resolve(), enableNetwork: () => Promise.resolve(),
