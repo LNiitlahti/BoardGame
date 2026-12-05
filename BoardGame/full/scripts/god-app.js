@@ -1366,7 +1366,7 @@ class GodApp {
 
         // BoardManager
         window.renderBoard = () => app.board?.renderBoard();
-        window.assignTeamToHex = (c, t) => app.board.assignTeamToHex(c, t);
+        window.assignTeamToHex = (c, t, cause) => app.board.assignTeamToHex(c, t, cause);
         window.toggleRoomHex = (c) => app.board.toggleRoomHex(c);
         window.closeTeamPicker = () => app.board.closeTeamPicker();
         window.highlightValidPlacements = () => app.board.highlightValidPlacements();

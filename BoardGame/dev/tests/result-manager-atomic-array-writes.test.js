@@ -18,6 +18,7 @@ function fakeElement() {
 }
 
 global.window = global.window || {};
+require('../../shared/scripts/points-ledger.js'); // PointsLedger global for the scripts under test
 global.document = {
     getElementById: () => null,
     querySelector: () => null,

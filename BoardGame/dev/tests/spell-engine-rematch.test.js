@@ -16,6 +16,7 @@ const path = require('node:path');
 const { makeFakeFirebaseDB } = require('./_firestore-transaction-stub');
 
 global.window = global.window || {};
+require('../../shared/scripts/points-ledger.js'); // PointsLedger global for the scripts under test
 global.ICON_SVGS = global.ICON_SVGS || new Proxy({}, { get: () => '' });
 // renderSpellHistory() (invoked by processPendingSpellCast) hits document;
 // it early-returns when the container element isn't found.

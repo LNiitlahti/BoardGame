@@ -752,15 +752,12 @@ class SpellEngine {
         if (hearts > 0) {
             const team = gs.teams?.find(t => String(t.id) === String(castByTeamId));
             if (team) {
-                const prevPoints = team.points || 0;
-                team.points = prevPoints + hearts;
-
-                this._logAction('points_awarded', 'points', {
-                    teamId: castByTeamId,
-                    teamName: team.name,
-                    amount: hearts,
-                    reason: `Spell: ${def.name} (${hearts} hearts controlled)`
-                }, { points: prevPoints });
+                const entry = PointsLedger.change(team, {
+                    delta: hearts, source: 'spell',
+                    reason: `Spell: ${def.name} (${hearts} hearts controlled)`,
+                    ref: { spellId: def.id, castByTeamId }
+                });
+                PointsLedger.log(entry, (...a) => this._logAction(...a));
             }
         }
 
@@ -1215,13 +1212,13 @@ class SpellEngine {
         if (bonus.points) {
             const team = gs.teams?.find(t => String(t.id) === String(teamId));
             if (team) {
-                const prevPoints = team.points || 0;
-                team.points = prevPoints + bonus.points;
-                pointsAwarded = bonus.points;
-                this._logAction('points_awarded', 'points', {
-                    teamId, teamName: team.name, amount: bonus.points,
-                    reason: `Spell: ${def.name} (condition met)`
-                }, { points: prevPoints });
+                const entry = PointsLedger.change(team, {
+                    delta: bonus.points, source: 'spell',
+                    reason: `Spell: ${def.name} (condition met)`,
+                    ref: { spellId: def.id, castByTeamId: teamId }
+                });
+                pointsAwarded = entry.delta;
+                PointsLedger.log(entry, (...a) => this._logAction(...a));
             }
         }
 
@@ -1956,12 +1953,12 @@ class SpellEngine {
             if (pointsAwarded > 0) {
                 const team = gs.teams?.find(t => String(t.id) === String(teamId));
                 if (team) {
-                    const prevPoints = team.points || 0;
-                    team.points = prevPoints + pointsAwarded;
-                    this._logAction('points_awarded', 'points', {
-                        teamId, teamName: team.name, amount: pointsAwarded,
-                        reason: `Spell: ${def.name} (${correctCount}/${predictions} correct)`
-                    }, { points: prevPoints });
+                    const entry = PointsLedger.change(team, {
+                        delta: pointsAwarded, source: 'spell',
+                        reason: `Spell: ${def.name} (${correctCount}/${predictions} correct)`,
+                        ref: { spellId: def.id, castByTeamId: teamId }
+                    });
+                    PointsLedger.log(entry, (...a) => this._logAction(...a));
                 }
             }
 

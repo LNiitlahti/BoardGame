@@ -218,9 +218,16 @@ class StatsManager {
         gs.teams.forEach(team => {
             const roundPoints = byTeam[team.id]?.points || 0;
 
-            // ADD points to existing total (not replace)
+            // ADD points to existing total (not replace). One ledger entry
+            // per paid team; the caller's bulk points_awarded entry stays
+            // the undo handle, so these are mirrors (undoable: false).
             if (roundPoints > 0) {
-                team.points = (team.points || 0) + roundPoints;
+                const entry = PointsLedger.change(team, {
+                    delta: roundPoints, source: 'income',
+                    reason: `Round ${resolvingRound} heart income`,
+                    ref: { round: resolvingRound }
+                });
+                PointsLedger.log(entry, (...a) => this._logAction(...a), { undoable: false });
                 pointsAwarded[team.name || `Team ${team.id}`] = roundPoints;
             }
         });
@@ -419,15 +426,11 @@ class StatsManager {
         const team = this._gameState?.teams?.find(t => t.id === teamId);
         if (!team) return;
 
-        const oldPoints = team.points || 0;
-        team.points = Math.max(0, oldPoints + delta);
+        const entry = PointsLedger.change(team, {
+            delta, source: 'correction', reason: reason || 'Manual adjustment'
+        });
         await this._save();
-
-        this._logAction('points_corrected', 'points', {
-            teamId, teamName: team.name,
-            oldPoints, newPoints: team.points,
-            delta, reason: reason || 'admin_correction'
-        }, { points: oldPoints });
+        PointsLedger.log(entry, (...a) => this._logAction(...a));
 
         this._teams.renderTeamsList();
         this.renderPointsCorrectionPanel();
@@ -437,16 +440,11 @@ class StatsManager {
         const team = this._gameState?.teams?.find(t => t.id === teamId);
         if (!team) return;
 
-        const oldPoints = team.points || 0;
-        const newPoints = Math.max(0, parseInt(value) || 0);
-        team.points = newPoints;
+        const entry = PointsLedger.change(team, {
+            set: parseInt(value) || 0, source: 'correction', reason: reason || 'Points set by admin'
+        });
         await this._save();
-
-        this._logAction('points_corrected', 'points', {
-            teamId, teamName: team.name,
-            oldPoints, newPoints,
-            reason: reason || 'admin_correction'
-        }, { points: oldPoints });
+        PointsLedger.log(entry, (...a) => this._logAction(...a));
 
         this._teams.renderTeamsList();
         this.renderPointsCorrectionPanel();

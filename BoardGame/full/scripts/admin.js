@@ -1059,8 +1059,17 @@ function getTeamColor(teamId) {
 
 async function adjustTeamPoints(teamId, delta, e) {
     if (e) e.stopPropagation();
+    await changeTeamPointsTx(teamId, { delta, source: 'correction', reason: 'Manual adjustment' });
+}
 
-    if (!gameState?.teams || !currentTournamentId) return;
+/**
+ * Change one team's points inside a Firestore transaction and write the
+ * points_changed ledger entry. `change` is PointsLedger.change()'s second
+ * argument ({delta|set, source, reason, ref}). Resolves to {entry, logId}
+ * or null when nothing was written.
+ */
+async function changeTeamPointsTx(teamId, change, { undoable = true } = {}) {
+    if (!gameState?.teams || !currentTournamentId) return null;
 
     // Delta adjustments must go through a transaction: two admin devices
     // both reading their own stale local gameState, adding a delta, then
@@ -1071,45 +1080,41 @@ async function adjustTeamPoints(teamId, delta, e) {
     // correctly accumulate instead of racing.
     const tournamentRef = window.firebaseDB.collection('tournaments').doc(currentTournamentId);
     let updatedTeams = null;
-    let oldPoints = null;
+    let entry = null;
     try {
         await window.firebaseDB.runTransaction(async (transaction) => {
             const doc = await transaction.get(tournamentRef);
             const teams = (doc.data() || {}).teams || [];
-            const idx = teams.findIndex(t => t.id === teamId);
+            const idx = teams.findIndex(t => String(t.id) === String(teamId));
             if (idx === -1) return;
-            oldPoints = teams[idx].points || 0;
-            teams[idx] = { ...teams[idx], points: Math.max(0, oldPoints + delta) };
+            const fresh = { ...teams[idx] };
+            entry = PointsLedger.change(fresh, change);
+            teams[idx] = fresh;
             transaction.update(tournamentRef, { teams });
             updatedTeams = teams;
         });
     } catch (error) {
         console.error('Error adjusting team points:', error);
         showStatus('Error saving points to Firebase', 'error');
-        return;
+        return null;
     }
 
-    if (updatedTeams) {
-        gameState.teams = updatedTeams;
-        renderTeamsList();
-        const team = updatedTeams.find(t => t.id === teamId);
-        window.logAction?.('points_awarded', 'points', {
-            teamId, teamName: team?.name || `Team ${teamId}`, amount: delta, reason: 'manual adjustment'
-        }, oldPoints !== null ? { points: oldPoints } : null);
-    }
+    if (!updatedTeams || !entry) return null;
+    gameState.teams = updatedTeams;
+    renderTeamsList();
+    const logId = await PointsLedger.log(entry, window.logAction, { undoable });
+    return { entry, logId };
 }
+window.changeTeamPointsTx = changeTeamPointsTx;
 
 async function setTeamPoints(teamId, value) {
     if (!gameState?.teams) return;
 
     const team = gameState.teams.find(t => t.id === teamId);
     if (team) {
-        const oldPoints = team.points || 0;
-        team.points = Math.max(0, parseInt(value) || 0);
+        const entry = PointsLedger.change(team, { set: parseInt(value) || 0, source: 'correction', reason: 'Points set by admin' });
         await saveGameState();
-        window.logAction?.('points_corrected', 'points', {
-            teamId, teamName: team.name || `Team ${teamId}`, oldPoints, newPoints: team.points
-        }, { points: oldPoints });
+        PointsLedger.log(entry, window.logAction);
     }
 }
 
@@ -2133,11 +2138,14 @@ function handleHexClick(coord) {
     // Divider
     optionsHtml += '<div style="border-top: 1px solid var(--border-color); margin: 8px 0;"></div>';
 
-    // Clear option
+    // Clear options: the reason is recorded on the plate_removed entry
     optionsHtml += `
-        <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null)">
-            Clear Hex (No Owner)
-        </button>
+        <div class="team-picker-hint">Clear hex (no owner), because of a</div>
+        <div class="team-picker-clear-row">
+            <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null, 'correction')">Correction</button>
+            <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null, 'spell')">Spell</button>
+            <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null, 'challenge')">Challenge</button>
+        </div>
     `;
 
     // Team options
@@ -2160,7 +2168,7 @@ function handleHexClick(coord) {
     modal.classList.add('active');
 }
 
-async function assignTeamToHex(coord, teamId) {
+async function assignTeamToHex(coord, teamId, cause = 'correction') {
     gameState.board = gameState.board || {};
 
     if (teamId === null) {
@@ -2191,7 +2199,7 @@ async function assignTeamToHex(coord, teamId) {
             deleteLastTileCaptureEvent(coord);
 
             window.logAction?.('plate_removed', 'board', {
-                hexCoord: coord, teamId: oldTeamId
+                hexCoord: coord, teamId: oldTeamId, cause
             }, { board: { [coord]: oldTeamId } });
 
             showStatus(`Cleared hex ${coord}`, 'success');
@@ -5728,6 +5736,9 @@ async function confirmResult(winnerIndex) {
     // Update team win/loss counts - only for non-challenge matches with full representation
     // Challenge matches don't affect team win/loss records
     const isChallenge = selectedQueuedGame.isChallenge === true;
+    // Ledger entries for the win credit; logged after the save, before
+    // match_result_confirmed, as mirrors of that entry (undoable: false).
+    const ledgerEntries = [];
     if (!isChallenge) {
         teamsWithFullCredit.forEach(teamId => {
             const team = gameState.teams.find(t => String(t.id) === String(teamId));
@@ -5741,7 +5752,11 @@ async function confirmResult(winnerIndex) {
                 // which page confirmed it. `points` is now the single source
                 // of truth for standings everywhere; display code must NOT
                 // add gamesWon on top of it or the win counts twice.
-                team.points = (team.points || 0) + 1;
+                ledgerEntries.push(PointsLedger.change(team, {
+                    delta: 1, source: 'match',
+                    reason: `Match #${selectedQueuedGame.matchNumber || '?'} win`,
+                    ref: { matchId: selectedQueuedGame.id, matchNumber: selectedQueuedGame.matchNumber }
+                }));
             }
         });
 
@@ -5941,6 +5956,10 @@ async function confirmResult(winnerIndex) {
     selectedQueuedGame = null;
 
     await saveGameState();
+
+    // Ledger first, so match_result_confirmed (the undo handle) gets the
+    // higher sequence number.
+    await Promise.all(ledgerEntries.map(e => PointsLedger.log(e, window.logAction, { undoable: false })));
 
     // Log game win event
     // Get team names only for teams that got full credit (2+ players on winning side)
@@ -6277,9 +6296,16 @@ function awardRoundPoints() {
     gameState.teams.forEach(team => {
         const roundPoints = byTeam[team.id]?.points || 0;
 
-        // ADD points to existing total (not replace)
+        // ADD points to existing total (not replace). One ledger entry per
+        // paid team; the caller's bulk points_awarded entry stays the undo
+        // handle, so these are mirrors (undoable: false).
         if (roundPoints > 0) {
-            team.points = (team.points || 0) + roundPoints;
+            const entry = PointsLedger.change(team, {
+                delta: roundPoints, source: 'income',
+                reason: `Round ${resolvingRound} heart income`,
+                ref: { round: resolvingRound }
+            });
+            PointsLedger.log(entry, window.logAction, { undoable: false });
             pointsAwarded[team.name || `Team ${team.id}`] = roundPoints;
         }
     });

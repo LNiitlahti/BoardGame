@@ -156,14 +156,21 @@
         </div>
 
         <!-- Manual Spell-Use Log (collapsed behind the Spell Log toggle) -->
-        <div class="broadcast-bar" id="spellLogBar" style="display: none;">
-            <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em;">Spell Log</span>
+        <div class="broadcast-bar spell-log-bar" id="spellLogBar" style="display: none;">
+            <span class="spell-log-title">Spell Log</span>
             <div class="spell-log-teams" id="spellLogTeams"></div>
-            <input type="text" id="spellLogSpellInput" placeholder="Spell name..."
-                   maxlength="60"
-                   onkeydown="if (event.key === 'Enter') addSpellLogEntry()"
-                   style="flex: 1; min-width: 220px; padding: 8px 12px; background: rgba(11, 13, 16, 0.6); border: 1px solid var(--border-soft, rgba(255, 255, 255, 0.08)); border-radius: 6px; color: white; font-size: 0.95rem;">
-            <button class="btn-small primary" onclick="addSpellLogEntry()">+ Add</button>
+            <select id="spellLogCardSelect" class="spell-log-select" aria-label="Spell card" onchange="spellLogCardChanged()">
+                <option value="">Loading cards...</option>
+            </select>
+            <input type="text" id="spellLogSpellInput" class="spell-log-input" placeholder="Spell name..."
+                   maxlength="60" hidden aria-label="Other spell name"
+                   onkeydown="if (event.key === 'Enter') addSpellLogEntry()">
+            <select id="spellLogTargetSelect" class="spell-log-select spell-log-target" aria-label="Target team">
+                <option value="">No target</option>
+            </select>
+            <input type="text" id="spellLogHexInput" class="spell-log-input spell-log-short" placeholder="Hex" maxlength="12" aria-label="Hex">
+            <input type="number" id="spellLogPointsInput" class="spell-log-input spell-log-short" placeholder="Points" step="1" aria-label="Points change">
+            <button class="btn-small primary" onclick="addSpellLogEntry(this)">+ Add</button>
         </div>
         <div class="spell-log-entries" id="spellLogEntries" style="display: none;"></div>
     </template>
@@ -1018,6 +1025,7 @@
          ready', ...)` registration, which silently breaks the ENTIRE page
          (tournament never loads; commit e1d9aea introduced the eager
          ActionLogger instantiation without also moving this script tag). -->
+    <script defer src="../shared/scripts/points-ledger.js"></script>
     <script defer src="scripts/action-logger.js"></script>
     <script defer src="scripts/admin-layout.js"></script>
     <script defer src="scripts/admin-command-bar.js"></script>
@@ -1029,6 +1037,7 @@
     <script defer src="scripts/undo-manager.js"></script>
     <script defer src="scripts/backup-manager.js"></script>
     <script defer src="scripts/spell-engine.js"></script>
+    <script defer src="scripts/spell-log.js"></script>
     <script defer src="scripts/admin-improved-adapter.js"></script>
     <script defer src="scripts/admin-mobile-bar.js"></script>
     <script defer src="scripts/spell-process-fields.js"></script>

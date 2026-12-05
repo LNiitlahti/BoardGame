@@ -434,6 +434,9 @@ class ResultManager {
         // Update team win/loss counts - only for non-challenge matches with full representation
         // Challenge matches don't affect team win/loss records
         const isChallenge = this._selectedQueuedGame.isChallenge === true;
+        // Ledger entries for the win credit; logged after the save, before
+        // match_result_confirmed, as mirrors of that entry (undoable: false).
+        const ledgerEntries = [];
         if (!isChallenge) {
             teamsWithFullCredit.forEach(teamId => {
                 const team = this._gameState.teams.find(t => String(t.id) === String(teamId));
@@ -441,7 +444,11 @@ class ResultManager {
                     team.gamesWon = (team.gamesWon || 0) + 1;
                     team.gamesPlayed = (team.gamesPlayed || 0) + 1;
                     // Award victory point immediately on match win
-                    team.points = (team.points || 0) + 1;
+                    ledgerEntries.push(PointsLedger.change(team, {
+                        delta: 1, source: 'match',
+                        reason: `Match #${this._selectedQueuedGame.matchNumber || '?'} win`,
+                        ref: { matchId: this._selectedQueuedGame.id, matchNumber: this._selectedQueuedGame.matchNumber }
+                    }));
                 }
             });
 
@@ -624,6 +631,10 @@ class ResultManager {
         this._selectedQueuedGame = null;
 
         await this._save();
+
+        // Ledger first, so match_result_confirmed (the undo handle) gets the
+        // higher sequence number.
+        await Promise.all(ledgerEntries.map(e => PointsLedger.log(e, this._logAction, { undoable: false })));
 
         // Log game win event
         // Get team names only for teams that got full credit (2+ players on winning side)
@@ -1070,13 +1081,19 @@ class ResultManager {
             const oldFullLossTeams = Object.entries(oldLoseCounts)
                 .filter(([_, c]) => c >= 2).map(([tid]) => parseInt(tid) || tid);
 
-            // Reverse old wins (and VP)
+            const correctionLedger = [];
+            // Reverse old wins (and VP). Ledger entries are mirrors of the
+            // match_result_corrected entry logged below (undoable: false).
             oldFullCreditTeams.forEach(teamId => {
                 const team = gs.teams.find(t => String(t.id) === String(teamId));
                 if (team) {
                     team.gamesWon = Math.max(0, (team.gamesWon || 0) - 1);
                     team.gamesPlayed = Math.max(0, (team.gamesPlayed || 0) - 1);
-                    team.points = Math.max(0, (team.points || 0) - 1);
+                    correctionLedger.push(PointsLedger.change(team, {
+                        delta: -1, source: 'correction',
+                        reason: `Match #${queueEntry.matchNumber || '?'} result corrected`,
+                        ref: { matchId: queueEntry.id, matchNumber: queueEntry.matchNumber }
+                    }));
                 }
             });
 
@@ -1117,7 +1134,11 @@ class ResultManager {
                 if (team) {
                     team.gamesWon = (team.gamesWon || 0) + 1;
                     team.gamesPlayed = (team.gamesPlayed || 0) + 1;
-                    team.points = (team.points || 0) + 1;
+                    correctionLedger.push(PointsLedger.change(team, {
+                        delta: 1, source: 'correction',
+                        reason: `Match #${queueEntry.matchNumber || '?'} result corrected`,
+                        ref: { matchId: queueEntry.id, matchNumber: queueEntry.matchNumber }
+                    }));
                 }
             });
 
@@ -1162,6 +1183,8 @@ class ResultManager {
         }
 
         await this._save();
+
+        await Promise.all(correctionLedger.map(e => PointsLedger.log(e, this._logAction, { undoable: false })));
 
         this._logAction('match_result_corrected', 'match', {
             matchId, matchNumber: queueEntry.matchNumber,

@@ -8,7 +8,7 @@
 const UNDOABLE_TYPES = new Set([
     'plate_placed', 'plate_removed',
     'match_result_confirmed', 'match_started', 'match_removed',
-    'points_awarded', 'points_corrected',
+    'points_awarded', 'points_corrected', 'points_changed',
     'match_result_corrected', 'match_details_edited',
     'spell_board_effect', 'spell_tiles_placed', 'spell_tiles_repositioned',
     'spell_hearts_transferred', 'spell_effect_charges_added', 'spell_cards_taken',
@@ -52,6 +52,11 @@ class UndoManager {
         if (entry.undone) return { canUndo: false, reason: 'Already undone' };
         if (!UNDOABLE_TYPES.has(entry.actionType)) {
             return { canUndo: false, reason: 'Action type not undoable' };
+        }
+        // A points_changed mirror (match win, heart income, undo) only
+        // records what another entry did; undo that entry instead.
+        if (entry.payload?.undoable === false) {
+            return { canUndo: false, reason: 'Mirror entry: undo the original action instead' };
         }
         if (!entry.previousState || Object.keys(entry.previousState).length === 0) {
             return { canUndo: false, reason: 'No previous state captured' };
@@ -122,7 +127,8 @@ class UndoManager {
                 break;
             }
             case 'points_awarded':
-            case 'points_corrected': {
+            case 'points_corrected':
+            case 'points_changed': {
                 if (prev.points !== undefined) {
                     const team = this._gameState.teams?.find(t => String(t.id) === String(p.teamId));
                     changes.push({ field: `${team?.name || 'Team'} points`, from: team?.points, to: prev.points });
@@ -183,6 +189,7 @@ class UndoManager {
         // whole-object this._save() as everything else) still exposed.
         const tournamentRef = window.firebaseDB.collection('tournaments').doc(this._gameState.tournamentId);
         let freshState = null;
+        let teamsBefore = [];
         let pendingHexNotificationChanged = false;
         let unimplementedType = false;
 
@@ -191,6 +198,9 @@ class UndoManager {
                 const doc = await transaction.get(tournamentRef);
                 const gs = doc.data() || {};
                 const beforePendingHexCount = (gs.pendingHexWins || []).length;
+                // Points before the revert, so the ledger can record what
+                // this undo changed (PointsLedger.diff below).
+                teamsBefore = JSON.parse(JSON.stringify(gs.teams || []));
 
                 switch (entry.actionType) {
                     case 'match_result_confirmed':
@@ -207,6 +217,7 @@ class UndoManager {
                         break;
                     case 'points_awarded':
                     case 'points_corrected':
+                    case 'points_changed':
                         this._undoPointsChange(gs, prev, p);
                         break;
                     case 'match_started':
@@ -281,6 +292,15 @@ class UndoManager {
 
             // Mark the original entry as undone in Firestore
             await this._markAsUndone(entry);
+
+            // Ledger: one points_changed mirror per team whose points this
+            // undo moved (source 'undo'; action_undone is the undo handle).
+            if (typeof PointsLedger !== 'undefined') {
+                PointsLedger.diff(teamsBefore, freshState.teams || [], {
+                    reason: `Undo of ${entry.actionType}`, source: 'undo',
+                    ref: { undoneLogId: entry.id || entry.logId || null }
+                }).forEach(e => PointsLedger.log(e, this._logAction, { undoable: false }));
+            }
 
             this._logAction('action_undone', 'admin', {
                 originalActionType: entry.actionType,

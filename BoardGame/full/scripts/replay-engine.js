@@ -676,6 +676,9 @@ class ReplayEngine {
             case 'points_corrected':
                 this._applyPointsCorrected(state, p);
                 break;
+            case 'points_changed':
+                this._applyPointsChanged(state, p);
+                break;
 
             // Phase
             case 'phase_advanced':
@@ -986,6 +989,23 @@ class ReplayEngine {
         if (p.roundNumber) {
             state.currentRound = p.roundNumber;
         }
+    }
+
+    /**
+     * points_changed (PointsLedger): exact total after the change. Income
+     * mirrors are skipped because the bulk points_awarded entry already
+     * replays that payout; undo mirrors are skipped because the undone
+     * original is skipped by its `undone` flag. Match wins must apply here:
+     * _applyMatchResultConfirmed() touches win/loss counts, not points.
+     */
+    _applyPointsChanged(state, p) {
+        if (p.source === 'income' || p.source === 'undo') return;
+        const team = (state.teams || []).find(t =>
+            String(t.id) === String(p.teamId) || t.name === p.teamName
+        );
+        if (!team) return;
+        if (typeof p.after === 'number') team.points = p.after;
+        else if (typeof p.delta === 'number') team.points = Math.max(0, (team.points || 0) + p.delta);
     }
 
     _applyPointsCorrected(state, p) {

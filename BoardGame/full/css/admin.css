@@ -3079,3 +3079,14 @@ body.effect-hex-images .hex-label { z-index: 1; }
     font-size: 0.75rem; cursor: pointer; line-height: 1.3;
 }
 .flow-waive-btn:hover { background: rgba(239, 68, 68, 0.3); }
+
+/* Team picker: the three Clear buttons (the reason lands on plate_removed) */
+.team-picker-hint { padding: 4px 8px 0; color: var(--text-tertiary, #8a8f98); font-size: 0.8rem; }
+.team-picker-clear-row { display: flex; gap: 6px; }
+.team-picker-clear-row .team-picker-btn { flex: 1; width: auto; text-align: center; margin: 0; }
+
+/* Informational toasts never swallow a tap meant for what they cover (on
+   phones the toast sits over the bottom of the flow panel); only a toast
+   with its own buttons takes pointer events. */
+.status-message { pointer-events: none; }
+.status-message.has-actions { pointer-events: auto; }

@@ -12,8 +12,10 @@
 
 ## The formula
 
-A team's score is the single field **`team.points`**. It accumulates from
-exactly **two** sources:
+A team's score is the single field **`team.points`**. Every write to it goes
+through **`PointsLedger.change()`** (`shared/scripts/points-ledger.js`), which
+also produces the `points_changed` log entry described under "Ledger" below.
+It accumulates from exactly **two** sources:
 
 | Source | Amount | When |
 |---|---|---|
@@ -40,8 +42,12 @@ that displays a ranking may add anything on top of it.
 teamsWithFullCredit.forEach(teamId => {
     team.gamesWon    = (team.gamesWon || 0) + 1;
     team.gamesPlayed = (team.gamesPlayed || 0) + 1;
-    team.points      = (team.points || 0) + 1;   // the victory point
+    ledgerEntries.push(PointsLedger.change(team, {        // the victory point
+        delta: 1, source: 'match', reason: `Match #N win`, ref: { matchId, matchNumber }
+    }));
 });
+// after saveGameState(): PointsLedger.log(entry, logAction, { undoable: false })
+// for each entry, then the match_result_confirmed entry.
 ```
 
 Three conditions gate it:
@@ -194,8 +200,9 @@ way.** An earlier version of this file had to warn "four places must agree on
 this formula"; the point of the shared function is that no such warning is
 needed. If you find yourself writing `+= 2` in one of these files, stop.
 
-`replay-engine.js` needs no change: it replays the logged `points_awarded`
-payload rather than recomputing heart income.
+`replay-engine.js` replays the logged bulk `points_awarded` payload rather than
+recomputing heart income, and therefore **skips** the per-team `points_changed`
+income mirrors (see "Ledger").
 
 ### Pace projection
 
@@ -256,15 +263,69 @@ win, because the win's point is already inside `points`.
 
 ---
 
+## Ledger: every change is logged
+
+Since 2026-12-05 (research Round 2, item 3) no code assigns `team.points`
+directly. `PointsLedger.change(team, {delta | set, source, reason, ref})` in
+`shared/scripts/points-ledger.js` mutates the team, floors at 0, and returns
+an entry `{teamId, teamName, delta, before, after, reason, source, ref}`;
+`PointsLedger.log(entry, logAction, {undoable})` writes it as one
+`points_changed` action-log record (category `points`, `previousState:
+{points: before}`). `PointsLedger.diff(beforeTeams, afterTeams, ...)` makes
+entries for whatever an undo moved.
+
+| source | written by | undoable | why |
+|---|---|---|---|
+| `match` | `confirmResult()` in admin.js and result-manager.js | no (mirror) | `match_result_confirmed` is the undo handle; it restores the pre-match team snapshot |
+| `income` | `awardRoundPoints()` in admin.js and stats-manager.js | no (mirror) | the bulk `points_awarded` entry is the undo handle |
+| `spell` | spell-engine.js (three effects) and the admin Spell Log bar | yes | one card, one entry |
+| `correction` | `changeTeamPointsTx()` / `setTeamPoints()` in admin.js, stats-manager.js, team-manager.js, result-correction in result-manager.js | yes (result correction: mirror of `match_result_corrected`) | |
+| `undo` | `UndoManager.executeUndo()` via `PointsLedger.diff` | no (mirror) | `action_undone` is the record of the undo |
+
+Rules that follow from the table:
+
+- **Undo** (`undo-manager.js`): `points_changed` is undoable, but `canUndo()`
+  refuses an entry whose `payload.undoable === false` ("Mirror entry: undo the
+  original action instead"). "Undo Last Action" skips such entries.
+- **Replay** (`replay-engine.js` `_applyPointsChanged`): sets `team.points =
+  after` for match, spell and correction entries; skips `income` (the bulk
+  `points_awarded` entry pays it) and `undo` mirrors (the undone original is
+  skipped by its `undone` flag), and skips any other entry with `undoable:
+  false` (the reversal written when a Spell Log line is removed). Match wins
+  must be applied here: `_applyMatchResultConfirmed` touches win/loss counts
+  only.
+- **Order**: a match's ledger entries are awaited before
+  `match_result_confirmed` is logged, so the undo handle has the higher
+  sequence number.
+- **Manual Spell Log** (admin.html, spell windows): the bar has a card picker
+  (every card in `data/spells.json` by series, plus Other), a target team, a
+  hex and a points change. Adding a line writes `spell_used_manual` at once
+  (card id, target, hex, points, phase, round) and, when points moved, a
+  `points_changed` entry with source `spell` through `changeTeamPointsTx`.
+  Removing the line reverses the points (a second `points_changed`, source
+  `spell`, `undoable: false`) and marks both original entries `undone`.
+  `phase-manager.js` `_clearSpellPhaseState()` only clears the list.
+- **Board**: `plate_removed` carries `cause` (`correction` | `spell` |
+  `challenge`) from the three Clear buttons in the team picker on admin.html
+  and god.html. It changes no points; it is listed here because it is the
+  other place a ruling is recorded.
+
+Regression guards: `dev/tests/points-ledger.test.js`,
+`dev/tests/undo-manager-points-changed.test.js`,
+`dev/tests/replay-points-changed.test.js`, `dev/tests/spell-log-immediate.test.js`,
+`dev/tests/phase-manager-spell-log-finalize.test.js`, and
+`research/round2/check-admin.js --item=3` on the mock Firebase.
+
 ## Manual adjustment and undo
 
 - `adjustTeamPoints(teamId, delta)` — the ± buttons on admin.html's team cards.
-  Runs inside a Firestore **transaction** so two admins adjusting the same team
+  Calls `changeTeamPointsTx(teamId, {delta, source: 'correction', ...})`, which
+  runs inside a Firestore **transaction** so two admins adjusting the same team
   concurrently accumulate instead of clobbering each other. Clamped at 0.
 - `setTeamPoints(teamId, value)` — absolute set; inherently last-write-wins.
-- Both log to the action log, so **Undo Last Action** on admin.html can revert
-  them, as it can a confirmed match result (which restores the full pre-match
-  `teamStats` snapshot including `points`).
+- Both write a `points_changed` entry, so **Undo Last Action** on admin.html
+  can revert them, as it can a confirmed match result (which restores the full
+  pre-match `teamStats` snapshot including `points`).
 
 ## Recalculation — deliberately absent
 

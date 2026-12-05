@@ -24,6 +24,7 @@ const assert = require('node:assert');
 const { makeFakeFirebaseDB } = require('./_firestore-transaction-stub');
 
 global.window = global.window || {};
+require('../../shared/scripts/points-ledger.js'); // PointsLedger global for the scripts under test
 global.ICON_SVGS = global.ICON_SVGS || new Proxy({}, { get: () => '' });
 global.document = global.document || {
     addEventListener: () => {},

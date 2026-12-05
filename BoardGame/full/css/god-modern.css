@@ -3066,3 +3066,8 @@ body.effect-hex-images .hex-label { z-index: 1; }
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* Team picker: the three Clear buttons (the reason lands on plate_removed) */
+.team-picker-hint { padding: 4px 8px 0; color: var(--text-tertiary, #8a8f98); font-size: 0.8rem; }
+.team-picker-clear-row { display: flex; gap: 6px; }
+.team-picker-clear-row .team-picker-btn { flex: 1; width: auto; text-align: center; margin: 0; }

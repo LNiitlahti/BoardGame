@@ -113,8 +113,10 @@ class ActionLogger {
                 transaction.set(counterRef, { seq: firebase.firestore.FieldValue.increment(1) }, { merge: true });
                 transaction.set(actionLogRef, entry);
             });
+            return actionLogRef.id;
         } catch (error) {
             console.error('[ActionLogger] Error logging action:', error, { actionType, category });
+            return null;
         }
     }
 
@@ -358,8 +360,11 @@ class ActionLogger {
             // Board
             case 'plate_placed':
                 return `${teamName(p.teamId)} placed plate at ${p.hexCoord || p.coord}${p.isHeart ? ' (heart hex!)' : ''}`;
-            case 'plate_removed':
-                return `Plate removed at ${p.hexCoord || p.coord}`;
+            case 'plate_removed': {
+                const who = p.teamId != null ? `${teamName(p.teamId)}'s plate` : 'Plate';
+                const why = p.cause ? ` (${p.cause})` : '';
+                return `${who} removed at ${p.hexCoord || p.coord}${why}`;
+            }
             case 'heart_hex_captured':
                 return `${teamName(p.newOwnerTeamId)} captured heart hex ${p.hexCoord}`;
             case 'room_hex_assigned':
@@ -388,6 +393,11 @@ class ActionLogger {
             }
             case 'points_corrected':
                 return `${teamName(p.teamId)} points corrected: ${p.oldPoints} → ${p.newPoints}`;
+            case 'points_changed': {
+                const d = Number(p.delta) || 0;
+                const sign = d >= 0 ? '+' : '−';
+                return `${p.teamName || teamName(p.teamId)} ${sign}${Math.abs(d)} → ${p.after} (${p.reason || p.source || 'points'})`;
+            }
 
             // Phase
             case 'phase_advanced':
@@ -468,8 +478,14 @@ class ActionLogger {
                 return `Spell board effect: ${p.spellId || '?'} (${(p.destroyedTiles || []).length} tiles destroyed)`;
             case 'spell_pile_recycled':
                 return `Spell pile recycled for ${teamName(p.teamId)}`;
-            case 'spell_used_manual':
-                return `${teamName(p.teamId)} used "${p.spellName}"${p.roundNumber ? ` (Round ${p.roundNumber})` : ''}`;
+            case 'spell_used_manual': {
+                const extras = [];
+                if (p.targetTeamId != null && p.targetTeamId !== '') extras.push(`on ${p.targetTeamName || teamName(p.targetTeamId)}`);
+                if (p.hexCoord) extras.push(`at ${p.hexCoord}`);
+                if (Number(p.pointsDelta)) extras.push(`${p.pointsDelta > 0 ? '+' : ''}${p.pointsDelta} points`);
+                const tail = extras.length ? ' ' + extras.join(', ') : '';
+                return `${teamName(p.teamId)} used "${p.spellName}"${tail}${p.roundNumber ? ` (Round ${p.roundNumber})` : ''}`;
+            }
             case 'condition_expired':
                 return `Condition expired: ${p.spellName || '?'}`;
             case 'condition_removed':

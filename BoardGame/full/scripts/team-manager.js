@@ -279,12 +279,9 @@ class TeamManager {
 
         const team = this._gameState.teams.find(t => t.id === teamId);
         if (team) {
-            const oldPoints = team.points || 0;
-            team.points = Math.max(0, oldPoints + delta);
+            const entry = PointsLedger.change(team, { delta, source: 'correction', reason: 'Manual adjustment' });
             await this._save();
-            this._logAction('points_awarded', 'points', {
-                teamId, teamName: team.name, amount: delta, reason: 'manual_adjust'
-            }, { points: oldPoints });
+            PointsLedger.log(entry, (...a) => this._logAction(...a));
             this.renderTeamsList();
         }
     }
@@ -294,13 +291,9 @@ class TeamManager {
 
         const team = this._gameState.teams.find(t => t.id === teamId);
         if (team) {
-            const oldPoints = team.points || 0;
-            const newPoints = Math.max(0, parseInt(value) || 0);
-            team.points = newPoints;
+            const entry = PointsLedger.change(team, { set: parseInt(value) || 0, source: 'correction', reason: 'Points set by admin' });
             await this._save();
-            this._logAction('points_corrected', 'points', {
-                teamId, teamName: team.name, oldPoints, newPoints
-            }, { points: oldPoints });
+            PointsLedger.log(entry, (...a) => this._logAction(...a));
         }
     }
 

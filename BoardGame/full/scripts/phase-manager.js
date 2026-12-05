@@ -717,39 +717,16 @@ class PhaseManager {
      *   reassigning currentPhase; setPhaseDirect() clears afterwards and must
      *   pass its captured previousPhase.
      */
-    async _clearSpellPhaseState(phaseContext) {
+    async _clearSpellPhaseState(phaseContext) { // eslint-disable-line no-unused-vars
         const gs = this._gameState;
 
-        // Finalize any manual spell-use entries recorded during this window
-        // into the audit log before they're discarded. State is cleared
-        // synchronously; the log writes are awaited (KI-03) so a
-        // fire-and-forget write cannot be lost when the page moved on.
-        const entries = gs.spellWindowLog;
-        const ctx = phaseContext || gs.currentPhase;
+        // The manual spell log (admin-improved-adapter.js addSpellLogEntry)
+        // writes its spell_used_manual entry the moment the admin adds it,
+        // so nothing is flushed here: the window's list is only cleared.
         gs.spellWindowLog = null;
 
         if (gs.spellPhase?.isActive) {
             gs.spellPhase.isActive = false;
-        }
-
-        if (entries && entries.length > 0) {
-            const roundNumber = ctx?.roundNumber;
-            const phase = ctx?.name;
-            const writes = entries.map(entry => {
-                try {
-                    return Promise.resolve(this._logAction('spell_used_manual', 'spell', {
-                        teamId: entry.teamId,
-                        teamName: entry.teamName,
-                        spellName: entry.spellName,
-                        phase,
-                        roundNumber
-                    }, null)).catch(err => console.error('[PhaseManager] spell log write failed:', err));
-                } catch (err) {
-                    console.error('[PhaseManager] spell log write threw:', err);
-                    return Promise.resolve();
-                }
-            });
-            await Promise.all(writes);
         }
     }
 

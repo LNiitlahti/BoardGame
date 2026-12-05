@@ -1943,6 +1943,18 @@
             }).join('');
         }
 
+        // Card picker (data/spells.json, lazy) and target team select. Both
+        // keep their current choice across renders; the target list is
+        // rebuilt so renames show up.
+        _fillSpellLogCards();
+        const targetEl = document.getElementById('spellLogTargetSelect');
+        if (targetEl) {
+            const keep = targetEl.value;
+            targetEl.innerHTML = '<option value="">No target</option>' + teams.map(t =>
+                `<option value="${_esc(_jsStr(t.id))}">${_esc(t.name || 'Team ' + t.id)}</option>`).join('');
+            if ([...targetEl.options].some(o => o.value === keep)) targetEl.value = keep;
+        }
+
         const log = gameState.spellWindowLog || [];
         entriesEl.innerHTML = log.length === 0
             ? '<p style="font-size: 0.8rem; color: var(--text-tertiary); padding: 4px 0;">No spells logged yet.</p>'
@@ -1951,11 +1963,38 @@
                 const team = teams.find(t => String(t.id) === String(entry.teamId));
                 const color = _spellLogTeamColor(team);
                 return `<div class="spell-log-entry" style="border-left: 3px solid ${color};">` +
-                    `<span>${_esc(entry.teamName)} — ${_esc(entry.spellName)}</span>` +
-                    `<button class="remove-btn" onclick="removeSpellLogEntry('${_esc(entry.id)}')" title="Remove">✕</button>` +
+                    `<span>${_esc(SpellLog.describeEntry(entry))}</span>` +
+                    `<button class="remove-btn" onclick="removeSpellLogEntry('${_esc(entry.id)}')" title="Remove (reverses its points)">✕</button>` +
                 `</div>`;
             }).join('');
     }
+
+    /**
+     * Fill #spellLogCardSelect once per element (the flow panel template is
+     * re-stamped by _restoreFlowPanelDOM, which resets data-filled).
+     */
+    async function _fillSpellLogCards() {
+        const sel = document.getElementById('spellLogCardSelect');
+        if (!sel || sel.dataset.filled === '1' || sel.dataset.filling === '1') return;
+        sel.dataset.filling = '1';
+        const defs = await _loadSpellCastDefs();
+        const live = document.getElementById('spellLogCardSelect');
+        if (!live) return;
+        live.innerHTML = SpellLog.cardOptionsHtml(defs, _esc);
+        live.dataset.filled = '1';
+        delete live.dataset.filling;
+        window.spellLogCardChanged();
+    }
+
+    /** Show the free-text name only for "Other". */
+    window.spellLogCardChanged = () => {
+        const sel = document.getElementById('spellLogCardSelect');
+        const other = document.getElementById('spellLogSpellInput');
+        if (!sel || !other) return;
+        const isOther = sel.value === SpellLog.OTHER;
+        other.hidden = !isOther;
+        if (isOther) other.focus();
+    };
 
     /** Escape a value for embedding inside a single-quoted JS string literal. */
     function _jsStr(value) {
@@ -2344,7 +2383,7 @@
         _spellLogOpen = !_spellLogOpen;
         _renderSpellLogBar();
         if (_spellLogOpen) {
-            document.getElementById('spellLogSpellInput')?.focus();
+            document.getElementById('spellLogCardSelect')?.focus();
         }
     };
 
@@ -2354,32 +2393,95 @@
         _renderSpellLogBar();
     };
 
-    window.addSpellLogEntry = async () => {
-        const input = document.getElementById('spellLogSpellInput');
+    /**
+     * Log one physical spell card now: a spell_used_manual entry with the
+     * card, target, hex and points change, and, when points moved, a
+     * points_changed entry through the ledger (changeTeamPointsTx in
+     * admin.js). The line in the bar only remembers both log ids so Remove
+     * can mark them undone and reverse the points.
+     */
+    window.addSpellLogEntry = async (triggerBtn) => {
+        const teams = gameState.teams || [];
         const teamId = _spellLogTeamId == null ? '' : String(_spellLogTeamId);
-        const spellName = input?.value?.trim();
-        if (!teamId || !spellName) return;
+        const cardId = document.getElementById('spellLogCardSelect')?.value || '';
+        const otherInput = document.getElementById('spellLogSpellInput');
+        const otherName = otherInput?.value?.trim() || '';
+        const targetTeamId = document.getElementById('spellLogTargetSelect')?.value || '';
+        const hexCoord = (document.getElementById('spellLogHexInput')?.value || '').trim();
+        const pointsDelta = parseInt(document.getElementById('spellLogPointsInput')?.value, 10) || 0;
 
-        const team = (gameState.teams || []).find(t => String(t.id) === String(teamId));
-        gameState.spellWindowLog = gameState.spellWindowLog || [];
-        gameState.spellWindowLog.push({
-            id: `sl_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-            teamId,
-            teamName: team?.name || `Team ${teamId}`,
-            spellName,
-            addedAt: new Date().toISOString()
-        });
+        const team = teams.find(t => String(t.id) === String(teamId));
+        if (!team) { showStatus('Pick the casting team.', 'warning'); return; }
+        if (!cardId || (cardId === SpellLog.OTHER && !otherName)) {
+            showStatus('Pick the card, or choose Other and type its name.', 'warning');
+            return;
+        }
+        const targetTeam = targetTeamId ? teams.find(t => String(t.id) === String(targetTeamId)) : null;
+        const defs = await _loadSpellCastDefs();
+        let built;
+        try {
+            built = SpellLog.buildEntry({ team, cardId, defs, otherName, targetTeam, hexCoord, pointsDelta, phase: gameState.currentPhase });
+        } catch (err) {
+            showStatus(err.message, 'warning');
+            return;
+        }
+        const { entry, payload } = built;
 
-        if (input) input.value = '';
-        await saveGameState();
+        if (triggerBtn) triggerBtn.disabled = true;
+        try {
+            entry.actionLogId = (await _actionLogger?.logAction('spell_used_manual', 'spell', payload, null)) || null;
+            if (entry.pointsDelta && typeof window.changeTeamPointsTx === 'function') {
+                const r = await window.changeTeamPointsTx(team.id, {
+                    delta: entry.pointsDelta, source: 'spell',
+                    reason: `Spell: ${entry.spellName}`,
+                    ref: { spellLogId: entry.id, spellId: entry.spellId, actionLogId: entry.actionLogId }
+                });
+                entry.pointsLogId = r?.logId || null;
+                if (r?.entry) entry.pointsDelta = r.entry.delta;
+            }
+            gameState.spellWindowLog = gameState.spellWindowLog || [];
+            gameState.spellWindowLog.push(entry);
+            await saveGameState();
+        } finally {
+            if (triggerBtn) triggerBtn.disabled = false;
+        }
+
+        if (otherInput) otherInput.value = '';
+        ['spellLogHexInput', 'spellLogPointsInput'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         _renderSpellLogBar();
+        showStatus(`Logged: ${entry.teamName} used "${entry.spellName}".`, 'success');
     };
 
+    /** Remove a line: reverse its points, mark both log entries undone. */
     window.removeSpellLogEntry = async (id) => {
+        const entry = (gameState.spellWindowLog || []).find(e => e.id === id);
+        if (!entry) return;
+        if (entry.pointsDelta && typeof window.changeTeamPointsTx === 'function') {
+            await window.changeTeamPointsTx(entry.teamId, {
+                delta: -entry.pointsDelta, source: 'spell',
+                reason: `Spell log line removed: ${entry.spellName}`,
+                ref: { spellLogId: entry.id, reverses: entry.pointsLogId || null }
+            }, { undoable: false });
+        }
+        await _markLogEntriesUndone([entry.actionLogId, entry.pointsLogId]);
         gameState.spellWindowLog = (gameState.spellWindowLog || []).filter(e => e.id !== id);
         await saveGameState();
         _renderSpellLogBar();
+        showStatus(`Removed: ${entry.teamName} — ${entry.spellName}.`, 'info');
     };
+
+    async function _markLogEntriesUndone(ids) {
+        const db = window.firebaseDB;
+        if (!db || !currentTournamentId) return;
+        const col = db.collection('tournaments').doc(currentTournamentId).collection('actionLog');
+        for (const id of ids.filter(Boolean)) {
+            try {
+                await col.doc(id).update({ undone: true, undoneAt: new Date().toISOString() });
+            } catch (err) {
+                console.warn('[SpellLog] could not mark log entry undone:', id, err);
+            }
+        }
+    }
 
     window.initializePhaseSystem = async () => {
         _initPhaseAdapter();
@@ -3074,16 +3176,12 @@
     //  resolution engine — it does not apply any effect.
     //
     //  Distinct from the Spell Log bar above (_renderSpellLogBar,
-    //  addSpellLogEntry): that one batches free-text entries into
-    //  gameState.spellWindowLog and only flushes them as
-    //  'spell_used_manual' actionLog entries once the spell window
-    //  closes (phase-manager.js's _clearSpellPhaseState), so their
-    //  timestamp is the window's end, not the actual cast time, and
-    //  the control is only shown during spell_window_* phases. Several
-    //  spells in data/spells.json have "anytime"/"reactive"/"instant"
-    //  timing and can be cast outside a spell window entirely, so this
-    //  control is always available and logs immediately with a real
-    //  server timestamp.
+    //  addSpellLogEntry): that one is the per-window list for physical
+    //  cards (card picker, target, hex, points; each line is logged as
+    //  'spell_used_manual' the moment it is added) and is only shown
+    //  during spell_window_* phases. Several spells in data/spells.json
+    //  have "anytime"/"reactive"/"instant" timing and can be cast outside
+    //  a spell window entirely, so this control is always available.
     // ══════════════════════════════════════════════════════════════
 
     let _spellCastDefs = null; // cached data/spells.json spells[], lazy-loaded
@@ -3227,7 +3325,7 @@
 
         container.querySelectorAll('.team-picker-btn').forEach(btn => {
             const onclickAttr = btn.getAttribute('onclick') || '';
-            const m = onclickAttr.match(/assignTeamToHex\('([^']*)',\s*(-?\d+|null)\)/);
+            const m = onclickAttr.match(/assignTeamToHex\('([^']*)',\s*(-?\d+|null)[,)]/);
             if (!m) return; // room toggle button etc — leave untouched
             const btnCoord = m[1];
             const teamIdStr = m[2];

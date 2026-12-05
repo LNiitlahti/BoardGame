@@ -107,6 +107,7 @@ class SummaryGenerator {
             // showed 0 spells for every admin-run tournament.
             const spellsCast = this._actions.filter(a =>
                 (a.actionType === 'spell_cast' || a.actionType === 'spell_used_manual') &&
+                !a.undone &&
                 String(a.payload?.teamId) === String(team.id)
             ).length;
 
@@ -234,9 +235,11 @@ class SummaryGenerator {
             // the round the window actually belonged to. spell_cast is logged
             // in the moment, so the top-level stamp is fine there.
             const spellsCast = this._actions.filter(a =>
-                (a.actionType === 'spell_cast' && a.roundNumber === round) ||
-                (a.actionType === 'spell_used_manual' &&
-                 (a.payload?.roundNumber ?? a.roundNumber) === round)
+                !a.undone && (
+                    (a.actionType === 'spell_cast' && a.roundNumber === round) ||
+                    (a.actionType === 'spell_used_manual' &&
+                     (a.payload?.roundNumber ?? a.roundNumber) === round)
+                )
             ).length;
 
             // Points awarded this round

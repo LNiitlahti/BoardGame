@@ -158,11 +158,14 @@ class BoardManager {
 
         optionsHtml += '<div style="border-top: 1px solid var(--border-color); margin: 8px 0;"></div>';
 
-        // Clear option
+        // Clear options: the reason is recorded on the plate_removed entry
         optionsHtml += `
-            <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null)">
-                Clear Hex (No Owner)
-            </button>`;
+            <div class="team-picker-hint">Clear hex (no owner), because of a</div>
+            <div class="team-picker-clear-row">
+                <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null, 'correction')">Correction</button>
+                <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null, 'spell')">Spell</button>
+                <button class="team-picker-btn clear-btn" onclick="assignTeamToHex('${coord}', null, 'challenge')">Challenge</button>
+            </div>`;
 
         // Team options
         if (this._gameState?.teams) {
@@ -203,7 +206,7 @@ class BoardManager {
     // Assign team to hex (admin.js pattern)
     // ------------------------------------------------------------------
 
-    async assignTeamToHex(coord, teamId) {
+    async assignTeamToHex(coord, teamId, cause = 'correction') {
         this._gameState.board = this._gameState.board || {};
 
         if (teamId === null) {
@@ -226,7 +229,7 @@ class BoardManager {
                 await tournamentRef.update(deleteUpdate);
                 this._deleteLastTileEvent(coord);
                 this._logAction('plate_removed', 'board', {
-                    hexCoord: coord, teamId: oldTeamId
+                    hexCoord: coord, teamId: oldTeamId, cause
                 }, { board: { [coord]: oldTeamId } });
                 this._ui.showStatus(`Cleared hex ${coord}`, 'success');
             } catch (error) {
