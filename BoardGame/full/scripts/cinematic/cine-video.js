@@ -117,10 +117,37 @@
             rafId = requestAnimationFrame(loop);
         }
 
+        // Browsers refuse sound on a page nobody has touched yet (a refresh or a
+        // typed address counts as untouched), so startPlayback() may have fallen
+        // back to muted. The first click or key press turns the sound on.
+        let hint = null;
+        function unmuteOnInteraction() {
+            if (!video.muted) return;
+            const unmute = () => {
+                video.muted = false;
+                stopListening();
+                if (hint) { hint.remove(); hint = null; }
+                console.info('[CineVideo] sound on after the first interaction');
+            };
+            const stopListening = () => {
+                document.removeEventListener('pointerdown', unmute, true);
+                document.removeEventListener('keydown', unmute, true);
+            };
+            document.addEventListener('pointerdown', unmute, true);
+            document.addEventListener('keydown', unmute, true);
+            hint = document.createElement('div');
+            hint.id = 'cineSoundHint';
+            hint.textContent = 'Muted by the browser: click or press any key for sound';
+            hint.style.cssText = 'position:absolute;right:24px;bottom:20px;padding:8px 14px;border-radius:6px;' +
+                'background:rgba(0,0,0,.6);color:#fff;font:600 16px/1.3 system-ui,sans-serif;letter-spacing:.02em;';
+            host.appendChild(hint);
+            video.__stopUnmuteListening = stopListening;
+        }
         function cleanup() {
             document.documentElement.classList.remove('cine-video-playing');
             if (rafId !== null) cancelAnimationFrame(rafId);
             document.removeEventListener('keydown', onKey);
+            if (video.__stopUnmuteListening) video.__stopUnmuteListening();
             video.pause();
             video.remove();
             host.remove();
@@ -131,6 +158,7 @@
             finished = true;
             if (rafId !== null) cancelAnimationFrame(rafId);
             document.removeEventListener('keydown', onKey);
+            if (video.__stopUnmuteListening) video.__stopUnmuteListening();
             video.pause();
             o.onDone(); // fades to black over the frozen last frame, then navigates
         }
@@ -147,6 +175,7 @@
         // video stops painting (view.html: html.cine-video-playing). Removed in
         // cleanup() so the live cinematic can take over after a mid-play error.
         document.documentElement.classList.add('cine-video-playing');
+        unmuteOnInteraction();
 
         video.addEventListener('ended', finish);
         video.addEventListener('error', () => {
