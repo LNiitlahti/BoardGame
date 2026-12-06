@@ -10,8 +10,12 @@ class CineText {
         hostEl.appendChild(this.el);
     }
 
-    setText(str) {
+    setText(str, color = '') {
         this.el.textContent = str;
+        // A custom property, not `color`: the flicker keyframes in view.html
+        // read var(--cine-color) for the lit steps, and an inline `color`
+        // would be overridden by the animation.
+        this.el.style.setProperty('--cine-color', color || '#fff');
     }
 
     // Restarts the glitch-flicker CSS animation (remove-reflow-readd, same

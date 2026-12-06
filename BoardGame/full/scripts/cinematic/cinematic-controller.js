@@ -155,7 +155,7 @@
         fade.style.cssText =
             'position:fixed;inset:0;z-index:10002;background-color:#000;' +
             'opacity:0;transition:opacity 0.6s ease;pointer-events:none;';
-        document.body.appendChild(fade);
+        document.documentElement.appendChild(fade); // <body> is scaled to fit the screen; <html> is not
         requestAnimationFrame(() => { fade.style.opacity = '1'; });
 
         const url = new URL(location.href);

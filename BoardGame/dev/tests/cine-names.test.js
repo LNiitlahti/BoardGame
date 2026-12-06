@@ -9,11 +9,11 @@ test('single window reproduces the old live behaviour', () => {
         vocalBeats: [500, 1000, 7000, 10000, 12000]
     });
     assert.deepStrictEqual(ev, [
-        { at: 1000, type: 'text', text: 'Sota Jatkuu' },
+        { at: 1000, type: 'text', text: 'Sota Jatkuu', color: '' },
         { at: 1000, type: 'flicker' },
-        { at: 5000, type: 'text', text: 'A' },
+        { at: 5000, type: 'text', text: 'A', color: '' },
         { at: 7000, type: 'flicker' },
-        { at: 9000, type: 'text', text: 'B' },
+        { at: 9000, type: 'text', text: 'B', color: '' },
         { at: 10000, type: 'flicker' },
         { at: 10000, type: 'clear' }
     ]);
@@ -39,18 +39,30 @@ test('no names -> title only; empty windows -> no events', () => {
     assert.deepStrictEqual(CineNames.schedule({ windows: [], intervalMs: 4000, title: 'T', names: [], vocalBeats: [1] }), []);
 });
 
-test('namesFromGameState flattens team players and drops empties', () => {
+test('namesFromGameState flattens team players with their team colour and drops empties', () => {
     assert.deepStrictEqual(CineNames.namesFromGameState({
-        teams: [{ players: [{ name: 'Wustra' }, { name: '' }] }, { players: [{ name: 'Touch' }] }, {}]
-    }), ['Wustra', 'Touch']);
+        teams: [{ color: '#ff8800', players: [{ name: 'Wustra' }, { name: '' }] }, { color: 'red', players: [{ name: 'Touch' }] }, {}]
+    }), [{ text: 'Wustra', color: '#ff8800' }, { text: 'Touch', color: '' }]);
     assert.deepStrictEqual(CineNames.namesFromGameState(null), []);
+});
+
+test('a name event carries its colour into setText; the title stays white', () => {
+    const ev = CineNames.schedule({
+        windows: [{ startMs: 0, endMs: 8000 }], intervalMs: 4000, title: 'T',
+        names: [{ text: 'Wustra', color: '#ff8800' }], vocalBeats: []
+    });
+    assert.deepStrictEqual(ev.filter(e => e.type === 'text').map(e => [e.text, e.color]), [['T', ''], ['Wustra', '#ff8800']]);
+    const calls = [];
+    const text = { setText: (s, c) => calls.push(['set', s, c]), triggerFlicker: () => {} };
+    ev.filter(e => e.type === 'text').forEach(e => CineNames.apply(text, e, () => 1));
+    assert.deepStrictEqual(calls, [['set', 'T', ''], ['set', 'Wustra', '#ff8800']]);
 });
 
 test('apply dispatches to the text object', () => {
     const calls = [];
-    const text = { setText: s => calls.push(['set', s]), triggerFlicker: f => calls.push(['flicker', f]) };
+    const text = { setText: (s, c) => calls.push(['set', s, c]), triggerFlicker: f => calls.push(['flicker', f]) };
     CineNames.apply(text, { at: 0, type: 'text', text: 'X' }, () => 1.5);
     CineNames.apply(text, { at: 0, type: 'flicker' }, () => 1.5);
     CineNames.apply(text, { at: 0, type: 'clear' }, () => 1.5);
-    assert.deepStrictEqual(calls, [['set', 'X'], ['flicker', 1.5], ['set', '']]);
+    assert.deepStrictEqual(calls, [['set', 'X', ''], ['flicker', 1.5], ['set', '', '']]);
 });

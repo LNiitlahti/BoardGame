@@ -118,6 +118,7 @@
         }
 
         function cleanup() {
+            document.documentElement.classList.remove('cine-video-playing');
             if (rafId !== null) cancelAnimationFrame(rafId);
             document.removeEventListener('keydown', onKey);
             video.pause();
@@ -142,6 +143,10 @@
             cleanup();
             return false;
         }
+        // Nothing but the film and its text runs now: the dashboard under the
+        // video stops painting (view.html: html.cine-video-playing). Removed in
+        // cleanup() so the live cinematic can take over after a mid-play error.
+        document.documentElement.classList.add('cine-video-playing');
 
         video.addEventListener('ended', finish);
         video.addEventListener('error', () => {

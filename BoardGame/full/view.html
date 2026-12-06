@@ -87,6 +87,7 @@
          venue connection. ?cineCache=0 turns it off, ?cineCacheDelay=ms tunes
          the wait after load (default 8000). Loaded synchronously so the
          cinematic scripts below always find window.CineVideoCache. -->
+    <link rel="preload" href="../shared/vendor/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="scripts/cinematic/cine-video-cache.js"></script>
     <script>
         window.addEventListener('load', () => {
@@ -426,11 +427,28 @@
         /* --- Vocal-synced text overlay: black/white glitch-flicker, driven
            by vocal onsets. Sibling of #cineWash, same "positioned element
            outside the preserve-3d chain" rationale. */
+        /* Bebas Neue (SIL OFL 1.1, shared/vendor/OFL-BebasNeue.txt): the tall
+           condensed movie-title face for the cinematic's names. */
+        @font-face {
+            font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: block;
+            src: url('../shared/vendor/BebasNeue-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+        }
+        @font-face {
+            font-family: 'Bebas Neue'; font-style: normal; font-weight: 400; font-display: block;
+            src: url('../shared/vendor/BebasNeue-latin-ext.woff2') format('woff2');
+            unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+        }
+        /* While the pre-rendered film plays nothing under it needs painting. */
+        html.cine-video-playing { background: #000; }
+        html.cine-video-playing body { visibility: hidden; }
         #cineText {
             position: absolute; inset: 0;
             display: flex; align-items: center; justify-content: center;
-            font: 700 4vw system-ui, sans-serif;
-            color: #fff;
+            font: 400 7.5vw 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
+            letter-spacing: 0.08em; text-transform: uppercase;
+            --cine-color: #fff; /* a player's name sets its team colour here (cine-text.js) */
+            color: var(--cine-color);
             text-shadow: 0 2px 12px rgba(0,0,0,0.8);
             pointer-events: none;
             opacity: 0;
@@ -438,11 +456,11 @@
         #cineText.flicker { animation: cineTextFlicker 180ms steps(1); }
         @keyframes cineTextFlicker {
             0%   { opacity: 1; color: #000; text-shadow: none; }
-            16%  { opacity: 1; color: #fff; }
+            16%  { opacity: 1; color: var(--cine-color, #fff); }
             33%  { opacity: 1; color: #000; text-shadow: none; }
-            50%  { opacity: 1; color: #fff; }
+            50%  { opacity: 1; color: var(--cine-color, #fff); }
             66%  { opacity: 1; color: #000; text-shadow: none; }
-            100% { opacity: 1; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+            100% { opacity: 1; color: var(--cine-color, #fff); text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
         }
 
         /* --- "Expansion" cinematic effects (cine-expansion-fx.js). Board-plane
