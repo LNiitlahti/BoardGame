@@ -7,11 +7,16 @@ class CineText {
     constructor(hostEl) {
         this.el = document.createElement('div');
         this.el.id = 'cineText';
+        // The band: a dark frosted strip behind the letters (view.html
+        // #cineText .cine-band); :empty hides it when there is no text.
+        this.band = document.createElement('span');
+        this.band.className = 'cine-band';
+        this.el.appendChild(this.band);
         hostEl.appendChild(this.el);
     }
 
     setText(str, color = '') {
-        this.el.textContent = str;
+        this.band.textContent = str;
         // A custom property, not `color`: the flicker keyframes in view.html
         // read var(--cine-color) for the lit steps, and an inline `color`
         // would be overridden by the animation.

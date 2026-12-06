@@ -442,25 +442,40 @@
         /* While the pre-rendered film plays nothing under it needs painting. */
         html.cine-video-playing { background: #000; }
         html.cine-video-playing body { visibility: hidden; }
+        /* Owner's pick 2026-12-06: white letters with a team-colour glow on a
+           dark frosted band; the red/cyan split is only the hit of each beat
+           (first lit step wide, second narrow, last clean), never standing. */
         #cineText {
             position: absolute; inset: 0;
             display: flex; align-items: center; justify-content: center;
-            font: 400 7.5vw 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
+            font: 400 12vw 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
             letter-spacing: 0.08em; text-transform: uppercase;
             --cine-color: #fff; /* a player's name sets its team colour here (cine-text.js) */
-            color: var(--cine-color);
-            text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+            --cine-glow: 0 0 .12em var(--cine-color), 0 0 .35em var(--cine-color), 0 0 .7em var(--cine-color);
+            --cine-split-wide: .05em 0 rgba(255,40,90,.9), -.05em 0 rgba(40,220,255,.9);
+            --cine-split-narrow: .025em 0 rgba(255,40,90,.8), -.025em 0 rgba(40,220,255,.8);
+            color: #fff;
+            text-shadow: var(--cine-glow);
             pointer-events: none;
             opacity: 0;
         }
+        #cineText .cine-band {
+            background: rgba(0,0,0,.45);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            padding: .05em .35em; border-radius: .06em;
+        }
+        #cineText .cine-band:empty { display: none; }
         #cineText.flicker { animation: cineTextFlicker 180ms steps(1); }
         @keyframes cineTextFlicker {
-            0%   { opacity: 1; color: #000; text-shadow: none; }
-            16%  { opacity: 1; color: var(--cine-color, #fff); }
-            33%  { opacity: 1; color: #000; text-shadow: none; }
-            50%  { opacity: 1; color: var(--cine-color, #fff); }
-            66%  { opacity: 1; color: #000; text-shadow: none; }
-            100% { opacity: 1; color: var(--cine-color, #fff); text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+            /* dark steps: flat letters in the team colour, no glow; lit steps: white
+               with the glow, the split wide then narrow, then the clean glow holds
+               for the last third (steps(1) shows a keyframe's value until the next) */
+            0%   { opacity: 1; color: var(--cine-color, #fff); text-shadow: none; }
+            16%  { opacity: 1; color: #fff; text-shadow: var(--cine-split-wide), var(--cine-glow); }
+            33%  { opacity: 1; color: var(--cine-color, #fff); text-shadow: none; }
+            50%  { opacity: 1; color: #fff; text-shadow: var(--cine-split-narrow), var(--cine-glow); }
+            66%  { opacity: 1; color: #fff; text-shadow: var(--cine-glow); } /* held to the end: the standing look */
+            100% { opacity: 1; color: #fff; text-shadow: var(--cine-glow); }
         }
 
         /* --- "Expansion" cinematic effects (cine-expansion-fx.js). Board-plane
