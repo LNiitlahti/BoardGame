@@ -87,12 +87,16 @@
         video.style.cssText =
             'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;' +
             'background:#000;z-index:10001;';
-        document.body.appendChild(video);
+        // On <html>, not <body>: view.html scales <body> by min(w/1920, h/1080) to fit
+        // the screen, and a fixed 100vw x 100vh element inside it inherits that
+        // scale (80 % of the screen at a 1536 px wide viewport, 133 % on 2560 px).
+        // <html> is never transformed, so here the video covers the real screen.
+        document.documentElement.appendChild(video);
 
         const host = document.createElement('div');
         host.id = 'cineVideoTextHost';
         host.style.cssText = 'position:fixed;inset:0;z-index:10001;pointer-events:none;';
-        document.body.appendChild(host);
+        document.documentElement.appendChild(host); // same reason as the video
         const text = new window.CineText(host);
 
         const events = window.CineNames.schedule({
