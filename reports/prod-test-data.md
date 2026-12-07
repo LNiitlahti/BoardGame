@@ -161,3 +161,27 @@ Besides documents inside `tournaments/E2E-TEST-*`, the only other production wri
 - Player docs whose `assignedTournamentId` was changed by the god.html link (set to `E2E-TEST-2026-12-07-2`):
   - (resumed run: see the earlier section for this tournament)
 - Reminder: nothing here may be deleted without the owner's say-so.
+
+## 2026-12-07 - E2E-TEST-2026-12-07-3 - rehearsal PASSED
+
+- Run: 3 of 3 on 2026-12-07 (dev/tests/prod-rehearsal.js); finished 2026-12-07T19:51:41.785Z
+- Checks: 37 passed, 0 failed
+- Paths touched (all additions, nothing deleted):
+  - `tournaments/E2E-TEST-2026-12-07-3`
+  - `tournaments/E2E-TEST-2026-12-07-3/eventLog`
+  - `tournaments/E2E-TEST-2026-12-07-3/actionLog`
+  - `tournaments/E2E-TEST-2026-12-07-3/matches`
+  - `tournaments/E2E-TEST-2026-12-07-3/meta`
+  - `tournaments/E2E-TEST-2026-12-07-3/onboarding`
+- Player docs whose `assignedTournamentId` was changed by the god.html link (set to `E2E-TEST-2026-12-07-3`):
+  - `users/Yqq7Fa6oMPVm4bVwrUf12Oas9Py2` (PLAYER1)
+  - `users/wO4rAuInIQZGmbnC91FCx4t1ABy2` (PLAYER2)
+  - `users/wJmUz7iu9JYdZQeI8P3dEgY0Hj42` (PLAYER3)
+  - `users/uEgTRuGZ32MSzH4CPYpyrwc8ezc2` (PLAYER4)
+  - `users/28bOfUUzVSh8LKAlW9Vd3TQRh3g2` (PLAYER5)
+  - `users/9sbkJtRR5hQsogbhztu0OzvjURp1` (PLAYER6)
+  - `users/Dd1r0SshSROmWw4dEMOXriOJyuN2` (PLAYER7)
+  - `users/Dd9a3afxekfAbGCkYpPaU31mDxt1` (PLAYER8)
+  - `users/0HpctS1C37MGo3i19gAImUXqAM73` (PLAYER9)
+  - `users/bMqJpgBbHOc4LVkP5cvsgchjj292` (PLAYER10)
+- Reminder: nothing here may be deleted without the owner's say-so.
