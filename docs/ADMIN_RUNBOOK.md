@@ -235,7 +235,7 @@ Never press "Spells" badge to On. Never use "Start spells" (it is for digital sp
 Rule: at most 2 challenges per turn. The app allows more (up to 4 slots), so you stop it.
 
 1. Phase "Challenges". If nobody challenges: press "Continue - No Challenges" and confirm "Skip - No Challenges". The flow jumps to Board Check.
-2. If a team challenges: press the "Challenge" button (swords icon) on the phase screen. Step 1: pick the players of the two sides. Step 2: pick the team(s) and the heart hex ("Pick on Board"). Create it. The labels "Dispute 1" and "Side A/B" are confusing, they are just teams (FEATURES).
+2. If a team challenges: press the "Challenge" button (swords icon) on the phase screen, or the "⚔ Challenge" button in the queue panel (both open the same dialog). Step 1: pick the players of the two sides. Step 2: pick the team(s) and the heart hex ("Pick on Board"). Create it. The labels "Dispute 1" and "Side A/B" are confusing, they are just teams (FEATURES).
 3. Press "Continue". Phase "Challenge Game" shows up to 4 challenge cards. Each has its own button: Open Lobby, Force Ready, Start, Confirm Game Result.
 4. When all challenge cards are done press "Continue". Spells 3/4 follows, then Board Check.
 5. After the result of a challenge, check the scoreboard. A challenge gives no VP and no income. If the team got a point, press "Correct points" -1 (verify on Tue rehearsal). Move the heart on the board by hand if the app did not.

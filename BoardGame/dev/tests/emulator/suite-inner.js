@@ -26,6 +26,7 @@ const SCENARIOS = [
   { name: 'spell-log', file: 'emulator/e2e-em-spell-log.js', timeoutMin: 12 },
   { name: 'tablet-admin', file: 'emulator/e2e-em-tablet-admin.js', timeoutMin: 12 },
   { name: 'tv-watchdog', file: 'emulator/e2e-em-tv-watchdog.js', timeoutMin: 8 },
+  { name: 'rehearsal', file: 'prod-rehearsal.js', timeoutMin: 40 },
   { name: 'tv-soak', file: 'emulator/e2e-em-tv-soak.js', timeoutMin: 70, optional: true },
   { name: 'god-load-probe', file: 'emulator/e2e-em-god-load-probe.js', timeoutMin: 30, optional: true },
   { name: 'tv-sync-probe', file: 'emulator/e2e-em-tv-sync-probe.js', timeoutMin: 10, optional: true }

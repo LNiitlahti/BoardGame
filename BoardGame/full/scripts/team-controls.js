@@ -556,7 +556,6 @@ function renderTeammates() {
                     <div class="teammate-name">${playerName}</div>
                     ${readyHTML}
                 </div>
-                ${player.email && !isYou ? `<div class="teammate-id">${player.email}</div>` : ''}
             </div>
         `;
     }).join('');

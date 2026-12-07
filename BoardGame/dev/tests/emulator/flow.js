@@ -299,7 +299,7 @@ async function runMatchSlot(page, slot, winnerIndex = 0) {
 
 // In the Matches phase: generate + start + confirm every slot the flow offers.
 async function resolveAllMatchSlots(page, winnerIndex = 0) {
-  const slots = await page.evaluate(() => Object.keys((typeof gameState !== 'undefined' ? gameState : window.gameState)?.currentPhase?.slots || {}).map(Number).sort());
+  const slots = await page.evaluate(() => Object.keys((typeof gameState !== 'undefined' ? gameState : window.gameState)?.currentPhase?.slots || {}).filter(k => /^[0-9]+$/.test(k)).map(Number).sort()); // challenge1..4 pseudo-slots are driven elsewhere
   for (const slot of (slots.length ? slots : [1, 2])) await runMatchSlot(page, slot, winnerIndex);
 }
 

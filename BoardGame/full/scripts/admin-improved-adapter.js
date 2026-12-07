@@ -1791,7 +1791,7 @@
             if (phase === 'challenges') {
                 extraControls.style.display = '';
                 extraControls.innerHTML =
-                    '<button class="btn-small challenge" onclick="addChallengeToQueue()" title="Create a challenge match (heart-hex dispute)">' + ICON_SVGS.swords + ' Challenge</button>';
+                    '<button class="btn-small challenge" onclick="openMatchDialog(\'challenge\')" title="Create a challenge match (heart-hex dispute)">' + ICON_SVGS.swords + ' Challenge</button>';
             } else {
                 extraControls.style.display = 'none';
                 extraControls.innerHTML = '';

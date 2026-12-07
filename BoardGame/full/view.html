@@ -2339,11 +2339,20 @@
         html[data-layout="frame"] .dm-matches-dual .dm-dual-slot-panel:has(.dm-dual-live-match + .dm-dual-live-match) .dm-dual-ready-indicator svg { width: 20px; height: 20px; }
         html[data-layout="frame"] .dm-matches-dual .dm-dual-slot-panel:has(.dm-dual-live-match + .dm-dual-live-match) .dm-dual-vs { font-size: 20px; }
         html[data-layout="frame"] .dm-matches-dual .dm-dual-slot-panel:has(.dm-dual-live-match + .dm-dual-live-match) .dm-dual-ready-sides { gap: 4px; }
+        html[data-layout="frame"] .dm-matches-dual .dm-dual-slot-panel:has(.dm-dual-live-match + .dm-dual-live-match) .dm-dual-winner-label { font-size: 18px; margin-bottom: 2px; }
+        /* Sides stack vertically in the frame layout, so the losing side's invisible winner placeholder only costs height; a done 3v3+2v2 pair overflowed its panel with it (found by prod-rehearsal.js 2026-12-07) */
+        html[data-layout="frame"] .dm-matches-dual .dm-dual-winner-label[style*="hidden"] { display: none; }
         /* Big rosters (4-5 a side, e.g. a 5v5): tighter rows so all ten names fit */
         html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(4)) { gap: 4px; }
         html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(4)) .dm-dual-ready-row { padding: 3px 14px; }
         html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(4)) .dm-dual-ready-name { font-size: 32px; }
         html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(4)) .dm-dual-ready-indicator svg { width: 24px; height: 24px; }
+        /* Five a side (a 5v5): ten rows plus two winner labels and the VS must fit the 827px stage, so one row is at most ~41px (KI-22) */
+        html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(5)) { gap: 3px; }
+        html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(5)) .dm-dual-ready-row { padding: 2px 14px; }
+        html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(5)) .dm-dual-ready-name { font-size: 28px; line-height: 1.2; }
+        html[data-layout="frame"] .dm-matches-dual .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(5)) .dm-dual-winner-label { margin-bottom: 4px; font-size: 20px; }
+        html[data-layout="frame"] .dm-matches-dual--focus .dm-dual-slot-panel--focus .dm-dual-ready-side:has(> .dm-dual-ready-row:nth-child(5)) .dm-dual-ready-name { font-size: 30px; }
         html[data-layout="frame"] .dm-matches-dual--focus .dm-dual-slot-panel--focus { padding: 28px; }
         html[data-layout="frame"] .dm-matches-dual--focus .dm-dual-slot-panel--focus .dm-dual-ready-name { font-size: 46px; }
         html[data-layout="frame"] .dm-matches-dual--focus .dm-dual-slot-panel--minor { flex: 0 0 340px; max-width: 340px; }
