@@ -257,3 +257,7 @@ Besides documents inside `tournaments/E2E-TEST-*`, the only other production wri
   - `users/0HpctS1C37MGo3i19gAImUXqAM73` (PLAYER9)
   - `users/bMqJpgBbHOc4LVkP5cvsgchjj292` (PLAYER10)
 - Reminder: nothing here may be deleted without the owner's say-so.
+## Cleanup 2026-12-08 21:40 UTC (owner's order: "remove all but the actual and valid tournaments")
+
+Deleted from production with `firebase firestore:delete --recursive` (document + every subcollection), 16 tournaments: E2E-TEST-2026-12-07, -07-2, -07-3, -08-1, -08-2, -08-3; e2e-fullflow-1786311548314, -1786312196229, -1795119271223, -1795119501331, -1796663033437; Sota Jatkuu mantest; betatest123; ssssssssssssssssssssssssssssssssss; testi23-10-2026; testihommia2026. Verified afterwards: the tournaments collection holds exactly "Sota Jatkuu 2026-2" and "sota-jatkuu" (both archived, untouched, action logs present); sample subcollections of three deleted ids are empty. The test player accounts (users/...) were NOT deleted; their assignedTournamentId now points at deleted tournaments, which home.html handles. Every tournament listed below this line is therefore gone.
+
