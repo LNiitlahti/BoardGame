@@ -983,6 +983,10 @@
 
 .mc-side {
   flex: 1;
+  /* min-width: 0 lets the column shrink below its longest nowrap name, so
+     .mc-player's ellipsis applies instead of the right column being pushed
+     out of the card (long names ran past the sidebar, owner test 2026-12-08). */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 3px;

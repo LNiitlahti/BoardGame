@@ -589,12 +589,16 @@ function _getTeamMatchInfo() {
         // renderReadinessStatus/renderMatchCard) instead of reading
         // side.players[] directly -- real queue entries are teams[].playerIds,
         // which side.players[] never matches.
-        const mySide = sides.find(side =>
-            getMatchSidePlayers(side).some(p =>
-                (p.teamId !== undefined && p.teamId !== null && String(p.teamId) === String(currentTeamId)) ||
-                teamData.players?.some(tp => tp.uid === p.uid || tp.name === p.name)
-            )
-        );
+        const resolved = sides.map(side => ({ side, players: getMatchSidePlayers(side) }));
+        const onMyTeam = p =>
+            (p.teamId !== undefined && p.teamId !== null && String(p.teamId) === String(currentTeamId)) ||
+            teamData.players?.some(tp => (p.uid && tp.uid === p.uid) || (p.id !== undefined && String(tp.id) === String(p.id)) || tp.name === p.name);
+        // A split team sits on BOTH sides of a 5v5: the logged-in player's own
+        // side decides the label and the Discord channel, not whichever
+        // teammate the side list happens to name first.
+        const mine = resolved.find(({ players }) => players.some(_isCurrentUserPlayer)) ||
+            resolved.find(({ players }) => players.some(onMyTeam));
+        const mySide = mine?.side;
 
         if (!mySide) continue;
 
@@ -1590,6 +1594,32 @@ function renderMatchCard(match, gameName, type) {
  *   - New: { id, playerIds: [...] }
  *   - Legacy: { players: [{ name, uid, ... }] }
  */
+/**
+ * Firebase uid for a player registry id: the registry entry first, then the
+ * team rosters. Queue sides written by admin.js carry the legacy
+ * `players: [{ id, name, originalTeamId }]` shape with NO uid, and lobbyReady
+ * plus every "is this me" check are keyed by uid.
+ */
+function _uidForPlayerId(playerId) {
+    if (playerId === undefined || playerId === null) return null;
+    const fromRegistry = gameData?.players?.[playerId]?.uid;
+    if (fromRegistry) return fromRegistry;
+    for (const team of (gameData?.teams || [])) {
+        const hit = (team.players || []).find(p => String(p.id) === String(playerId));
+        if (hit?.uid) return hit.uid;
+    }
+    return null;
+}
+
+/** Is this resolved side player the logged-in user (by uid, or by the roster id linked to that uid)? */
+function _isCurrentUserPlayer(p) {
+    const myUid = currentUser?.uid;
+    if (!myUid) return false;
+    if (p.uid && p.uid === myUid) return true;
+    const mine = teamData?.players?.find(tp => tp.uid === myUid);
+    return !!mine && mine.id !== undefined && String(mine.id) === String(p.id);
+}
+
 function getMatchSidePlayers(side) {
     if (!side) return [];
 
@@ -1614,7 +1644,7 @@ function getMatchSidePlayers(side) {
             // never the linked Firebase Auth uid -- lobbyReady and
             // currentUser.uid comparisons need the real uid, resolved from
             // the registry entry (null until the slot is linked).
-            const uid = gameData.players?.[playerId]?.uid || null;
+            const uid = _uidForPlayerId(playerId);
             return { id: playerId, uid, name, color: teamColor, teamId };
         });
     }
@@ -1630,7 +1660,7 @@ function getMatchSidePlayers(side) {
 
             const color = p.originalTeamColor ? getHexColor(p.originalTeamColor) :
                           teamId ? getTeamColorById(teamId) : '#8a8fa0';
-            return { id: playerId, uid: p.uid || null, name, color, teamId };
+            return { id: playerId, uid: p.uid || _uidForPlayerId(playerId), name, color, teamId };
         });
     }
 
@@ -2509,8 +2539,10 @@ function renderMatchCardsWithDiscord(container) {
         // Narrow "is this specifically the logged-in player" check, for the
         // "YOU" tag -- must NOT reuse isOnMyTeam here, or every teammate on
         // the roster gets tagged "YOU" too.
-        const isCurrentUser = p => !!currentUser?.uid && p.uid === currentUser.uid;
-        const mine = resolvedSides.find(({ players }) => players.some(isOnMyTeam));
+        const isCurrentUser = p => _isCurrentUserPlayer(p);
+        // The logged-in player's own side first (a split team sits on both sides).
+        const mine = resolvedSides.find(({ players }) => players.some(isCurrentUser)) ||
+            resolvedSides.find(({ players }) => players.some(isOnMyTeam));
         const mySide = mine?.side;
         const mySideId = mySide?.id || 'TEAM_A';
 

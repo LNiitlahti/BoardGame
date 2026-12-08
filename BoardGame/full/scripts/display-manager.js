@@ -384,6 +384,24 @@ class DisplayManager {
         return player.originalTeamColor || this._getTeamColor(player.originalTeamId) || '#666666';
     }
 
+    /**
+     * Firebase uid for a player registry id: the registry entry first, then
+     * the team rosters. Needed because queue sides written by admin.js carry
+     * the legacy `players: [{ id, name, originalTeamId }]` shape with NO uid,
+     * and lobbyReady is keyed by uid -- without this every player on such a
+     * side rendered as not ready even after the bot had moved them.
+     */
+    _uidForPlayerId(playerId) {
+        if (playerId === undefined || playerId === null) return null;
+        const fromRegistry = this._gameData?.players?.[playerId]?.uid;
+        if (fromRegistry) return fromRegistry;
+        for (const team of (this._gameData?.teams || [])) {
+            const hit = (team.players || []).find(p => String(p.id) === String(playerId));
+            if (hit?.uid) return hit.uid;
+        }
+        return null;
+    }
+
     _getMatchTeamPlayers(matchTeam) {
         if (!matchTeam) return [];
 
@@ -396,7 +414,7 @@ class DisplayManager {
                 // setReadyStatus()). Resolve it from the registry entry
                 // (gameState.players[playerId].uid, null until linked) so
                 // callers can actually look up this player's readiness.
-                const uid = this._gameData?.players?.[playerId]?.uid || null;
+                const uid = this._uidForPlayerId(playerId);
                 if (window.PlayerUtils) {
                     const info = window.PlayerUtils.getPlayerDisplayInfo(this._gameData, playerId);
                     return {
@@ -425,7 +443,7 @@ class DisplayManager {
         if (matchTeam.players && Array.isArray(matchTeam.players)) {
             return matchTeam.players.map(p => ({
                 id: p.id || null,
-                uid: p.uid || null,
+                uid: p.uid || this._uidForPlayerId(p.id),
                 name: p.name || 'Unknown',
                 originalTeamId: p.originalTeamId,
                 originalTeamColor: p.originalTeamColor || this._getTeamColor(p.originalTeamId) || '#666666'
@@ -2314,13 +2332,33 @@ class DisplayManager {
      * first pending match: spell windows open every round before its
      * matches, so that is where "plan spells up to here" ends.
      */
+    /**
+     * Is this queued match already on screen in one of the two slot panels
+     * (matches_in_progress, its slot not done)? The frame's up-next list
+     * skips those, so it shows what comes AFTER the matches being set up or
+     * played instead of repeating them while the admin is still in setup or
+     * lobby (owner request 2026-12-08).
+     */
+    _isShownInSlotPanel(match, data) {
+        const phase = data?.currentPhase;
+        if (phase?.name !== 'matches_in_progress') return false;
+        const slots = phase.slots || {};
+        return [1, 2].some(slot => (slots[slot] || 'setup') !== 'done' &&
+            this._matchBelongsToSlot(match, slot, phase.roundNumber, phase.startedAt));
+    }
+
     _buildUpNextModel(data) {
         const pending = (data?.gameQueue || [])
-            .filter(m => m.status !== 'ongoing' && m.status !== 'completed');
+            .filter(m => m.status !== 'ongoing' && m.status !== 'completed')
+            .filter(m => !this._isShownInSlotPanel(m, data));
         const rows = [];
         let matchCount = 0;
         let more = 0;
-        let firstRound;
+        // During matches the current round is the reference, so a list that
+        // starts with next round's matches still gets the spell-window divider.
+        const phase = data?.currentPhase;
+        let firstRound = (phase?.name === 'matches_in_progress' && typeof phase.roundNumber === 'number')
+            ? phase.roundNumber : undefined;
         let dividerDone = false;
         for (const m of pending) {
             if (m.isBreak === true) {

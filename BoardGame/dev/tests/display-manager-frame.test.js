@@ -210,3 +210,45 @@ test('broadcast: a sentAt in the future (clock skew) is capped at 10 s', () => {
     const now = Date.parse('2026-11-19T20:00:00.000Z');
     assert.strictEqual(dm()._broadcastDockDelay('2026-11-19T20:01:00.000Z', now), 10000);
 });
+
+// ── up next: matches already on a slot panel (owner request 2026-12-08) ──
+
+test('up next: matches shown in a slot panel are skipped during matches_in_progress, divider still marks the next round', () => {
+    const data = {
+        teams, players,
+        currentPhase: { name: 'matches_in_progress', roundNumber: 1, slots: { 1: 'playing', 2: 'setup' } },
+        gameQueue: [
+            match(1, { status: 'ongoing', slot: 1, roundNumber: 1 }),
+            match(2, { slot: 2, roundNumber: 1 }),
+            match(3, { slot: 1, roundNumber: 2 }),
+            match(4, { slot: 2, roundNumber: 2 })
+        ]
+    };
+    const model = dm(data)._buildUpNextModel(data);
+    assert.deepStrictEqual(model.rows.map(r => r.kind), ['divider', 'match', 'match']);
+    assert.deepStrictEqual(model.rows.filter(r => r.kind === 'match').map(r => r.match.matchNumber), [3, 4]);
+    assert.strictEqual(model.rows[1].isNext, true);
+});
+
+test('up next: a done slot hides nothing, and outside matches_in_progress nothing is skipped', () => {
+    const queue = [match(1, { slot: 1, roundNumber: 1 }), match(2, { slot: 2, roundNumber: 1 })];
+    const done = { teams, players, currentPhase: { name: 'matches_in_progress', roundNumber: 1, slots: { 1: 'done', 2: 'done' } }, gameQueue: queue };
+    assert.deepStrictEqual(dm(done)._buildUpNextModel(done).rows.map(r => r.match.matchNumber), [1, 2]);
+    const hex = { teams, players, currentPhase: { name: 'hex_placement_1', roundNumber: 1 }, gameQueue: queue };
+    assert.deepStrictEqual(dm(hex)._buildUpNextModel(hex).rows.map(r => r.match.matchNumber), [1, 2]);
+});
+
+// ── legacy side shape: uid resolved from the registry / roster ──
+
+test('legacy side players resolve their uid from the registry, then the roster, else null', () => {
+    const d = dm({ teams: [{ id: 1, players: [{ id: 'r1', name: 'R1', uid: 'ur1' }] }], players });
+    const res = d._getMatchTeamPlayers({ id: 'TEAM_B', players: [
+        { id: 'a1', name: 'A1', originalTeamId: 1 },
+        { id: 'r1', name: 'R1', originalTeamId: 1 },
+        { id: 'zz', name: 'ZZ' },
+        { id: 'b1', uid: 'explicit', name: 'B1' }
+    ] });
+    assert.deepStrictEqual(res.map(p => p.uid), ['ua1', 'ur1', null, 'explicit']);
+    // new shape unchanged
+    assert.deepStrictEqual(d._getMatchTeamPlayers({ id: 'TEAM_A', playerIds: ['a1', 'r1'] }).map(p => p.uid), ['ua1', 'ur1']);
+});
