@@ -90,8 +90,9 @@ function check(label, cond, detail = '') {
 function note(label, detail) { const d = typeof detail === 'string' ? detail : JSON.stringify(detail); checks.notes.push(`${label}: ${d}`); console.log(`NOTE ${label} :: ${d.slice(0, 700)}`); }
 
 const noise = { admin: [], tv: [], player: [] };
+const indexErrors = [];
 function watch(page, tag) {
-  page.on('console', m => { if (m.type() === 'error') noise[tag].push(`[console] ${m.text().slice(0, 200)}`); });
+  page.on('console', m => { if (m.type() === 'error') noise[tag].push(`[console] ${m.text().slice(0, 200)}`); if (/requires an index/i.test(m.text())) indexErrors.push(`${tag}: ${m.text().slice(0, 160)}`); });
   page.on('pageerror', e => noise[tag].push(`[pageerror] ${String(e.message).slice(0, 200)}`));
   page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url()) && !/googleapis\.com\/.*commit/.test(r.url())) noise[tag].push(`[http ${r.status()}] ${r.url().slice(0, 120)}`); });
   page.on('dialog', async d => { console.log(`  [dialog ${tag}] ${d.message().slice(0, 100)}`); try { await d.accept(); } catch { /* done */ } });
@@ -593,6 +594,7 @@ function appendReport({ status, players }) {
   } finally {
     const perm = permissionNoise();
     check('no permission errors on any page', perm.length === 0, perm.slice(0, 3).join('; '));
+    check('no Firestore query hit a missing composite index (KI-25)', indexErrors.length === 0, indexErrors.slice(0, 2).join('; '));
     note('timings', T);
     note('noise', { admin: noise.admin.slice(0, 10), tv: noise.tv.slice(0, 10), player: noise.player.slice(0, 5) });
     console.log(`SUMMARY rehearsal pass=${checks.pass} fail=${checks.fail}`);
