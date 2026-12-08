@@ -232,7 +232,7 @@
         _phaseManager = new PhaseManager(gameState, {
             uiManager: _uiShim,
             teamManager: _teamShim,
-            saveCallback: (btn) => saveGameState(btn),
+            saveCallback: (btn, opts) => saveGameState(btn, opts),
             canSave: () => !window._isOffline,
             logActionCallback: logAction,
             onDisplayRefresh: () => {

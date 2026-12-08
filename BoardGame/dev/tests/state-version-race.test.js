@@ -103,3 +103,25 @@ test('PhaseManager: B advancing from a stale phase must not overwrite A\'s two a
     assert.strictEqual(store[DOC].teams[0].points, 33, 'B must not drop the income');
     assert.strictEqual(okB, false, 'B\'s advance must report failure');
 });
+
+test('admin.js saveGameState: a stale AUTOMATIC save shows no toast, a stale manual save does', async () => {
+    const { client, store } = createContendedFirestore({ [DOC]: baseDoc() });
+    const A = page(client(), copy(store[DOC]));
+    const B = page(client(), copy(store[DOC]));
+    const toasts = [];
+    const prevToast = global.showToast;
+    global.showToast = (msg) => toasts.push(msg);
+    try {
+        A.gs.currentPhase.slots = { 1: 'lobby', 2: 'setup' };
+        assert.strictEqual(await A.save(), true);
+        // B (another open page) tries the same automatic step from its older snapshot
+        B.gs.currentPhase.slots = { 1: 'playing', 2: 'setup' };
+        const saveB = async (opts) => { setState({ gameState: B.gs, currentTournamentId: 'demo' }); global.window.firebaseDB = client(); return saveGameState(undefined, opts); };
+        assert.strictEqual(await saveB({ auto: true }), false, 'refused as stale');
+        assert.deepStrictEqual(toasts, [], 'no toast for the automatic step');
+        assert.strictEqual(await saveB(), false, 'still stale');
+        assert.ok(toasts.some(t => /Another admin changed/.test(t)), 'the manual save gets the toast');
+    } finally {
+        global.showToast = prevToast;
+    }
+});

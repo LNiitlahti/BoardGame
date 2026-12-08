@@ -6576,7 +6576,7 @@ async function confirmAdvanceRound(triggerBtn) {
 
 const SAVE_TIMEOUT_MS = 10000;
 
-async function saveGameState(triggerBtn) {
+async function saveGameState(triggerBtn, opts = {}) {
     if (!gameState || !currentTournamentId) {
         showStatus('No game state to save', 'warning');
         return false;
@@ -6627,6 +6627,13 @@ async function saveGameState(triggerBtn) {
     } catch (error) {
         if (typeof VersionedSave !== 'undefined' && VersionedSave.isStale(error)) {
             console.warn('[save] not saved, stale state:', error.message);
+            if (opts && opts.auto) {
+                // Automatic step (slot lobby -> playing after the bot's move) that
+                // another open admin/god page already saved: the snapshot shows
+                // exactly the state this page wanted, so no toast, no 'NOT saved'.
+                console.info('[save] automatic step already saved by another page');
+                return false;
+            }
             if (typeof showToast === 'function') showToast('Another admin changed the tournament a moment ago. Your last change was NOT saved; this page now shows the latest state.', 'warning', 8000);
             showStatus('Not saved: changed on another device', 'error');
             return false;

@@ -1166,7 +1166,7 @@ class PhaseManager {
                 this[guardKey] = true;
                 setTimeout(async () => {
                     if (this.getSlotSubPhase(slot) === 'lobby') {
-                        await this.advanceSlot(slot);
+                        await this.advanceSlot(slot, false, { auto: true });
                     }
                     this[guardKey] = false;
                 }, 100);
@@ -1186,7 +1186,7 @@ class PhaseManager {
                 this[guardKey] = true;
                 setTimeout(async () => {
                     if (this.getSlotSubPhase(id) === 'lobby') {
-                        await this.advanceSlot(id);
+                        await this.advanceSlot(id, false, { auto: true });
                     }
                     this[guardKey] = false;
                 }, 100);
@@ -1203,8 +1203,9 @@ class PhaseManager {
                 setTimeout(async () => {
                     if (this.isChallengeLobbyActive()) {
                         this._gameState.currentPhase.challengeLobbyState = 'ready';
-                        await this._save();
-                        this._ui.showStatus('Challenge lobby ready — start the match.', 'success');
+                        if ((await this._save(undefined, { auto: true })) !== false) {
+                            this._ui.showStatus('Challenge lobby ready — start the match.', 'success');
+                        }
                         this.recheckRequirements();
                         this.renderPhaseIndicator();
                     }
@@ -1425,19 +1426,24 @@ class PhaseManager {
      * @param {number} slot  1 or 2
      * @param {boolean} force  Skip requirements check
      */
-    async advanceSlot(slot, force = false) {
+    /**
+     * @param {Object} [opts]  `{ auto: true }` when fired by the lobby auto-advance
+     *        (every open admin/god page fires it at the same moment; the pages
+     *        that lose the save race must stay quiet, the state is already right).
+     */
+    async advanceSlot(slot, force = false, opts = {}) {
         if (this._refuseIfOffline()) return false;
         if (this._slotAdvanceInFlight) return false;
         this._slotAdvanceInFlight = true;
         try {
-            return await this._advanceSlotInner(slot, force);
+            return await this._advanceSlotInner(slot, force, opts);
         } finally {
             this._slotAdvanceInFlight = false;
         }
     }
 
     /** Body of advanceSlot — only ever called via the guarded wrapper above. */
-    async _advanceSlotInner(slot, force = false) {
+    async _advanceSlotInner(slot, force = false, opts = {}) {
         const gs = this._gameState;
         const expectedPhase = _isChallengeSlotId(slot) ? 'challenge_game' : 'matches_in_progress';
         if (this.getCurrentPhase() !== expectedPhase) {
@@ -1484,8 +1490,12 @@ class PhaseManager {
             window.DiscordCommands?.request('pull', { slot });
         }
 
-        if ((await this._save()) === false) {
-            this._ui.showStatus('Phase not changed: the tournament changed on another device. Check the phase and try again.', 'warning');
+        if ((await this._save(undefined, opts.auto ? { auto: true } : undefined)) === false) {
+            // An automatic step refused as stale means another open page did
+            // the same step first (owner's test 2026-12-08: admin + god pages
+            // both moved the slot to playing after the bot's move). Nothing to
+            // tell the admin; the snapshot already shows the state we wanted.
+            if (!opts.auto) this._ui.showStatus('Phase not changed: the tournament changed on another device. Check the phase and try again.', 'warning');
             return false;
         }
         this._logAction('slot_advanced', 'phase', {

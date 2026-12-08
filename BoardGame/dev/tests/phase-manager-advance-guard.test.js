@@ -167,3 +167,47 @@ test('advanceSlot and setPhaseDirect refuse while canSave() is false', async () 
     assert.strictEqual(gs.currentPhase.name, 'matches_in_progress');
     assert.strictEqual(saves, 0);
 });
+
+// ── automatic slot advance is marked, a manual one is not (owner 2026-12-08) ──
+
+test('lobby auto-advance saves with { auto: true }; a manual advanceSlot does not', async () => {
+    const gs = {
+        status: 'playing',
+        currentPhase: { name: 'matches_in_progress', roundNumber: 1, startedAt: '2026-12-08T17:00:00.000Z', slots: { 1: 'lobby', 2: 'setup' } },
+        teams: [], players: {},
+        gameQueue: [{ id: 1, matchNumber: 1, status: 'pending', slot: 1, roundNumber: 1, teams: [{ id: 'TEAM_A', playerIds: [] }, { id: 'TEAM_B', playerIds: [] }] }]
+    };
+    const calls = [];
+    const pm = makePM(gs, { saveCallback: async (btn, opts) => { calls.push(opts); } });
+    pm.renderPhaseIndicator = () => {};
+    // No linked player has to ready up, so the lobby requirement is met at once.
+    pm.recheckRequirements();
+    await new Promise(r => setTimeout(r, 250));
+    assert.strictEqual(gs.currentPhase.slots[1], 'playing', 'the slot auto-advanced');
+    assert.deepStrictEqual(calls, [{ auto: true }], 'the automatic save is marked auto');
+
+    gs.currentPhase.slots[2] = 'lobby';
+    gs.gameQueue.push({ id: 2, matchNumber: 2, status: 'pending', slot: 2, roundNumber: 1, teams: [{ id: 'TEAM_A', playerIds: [] }, { id: 'TEAM_B', playerIds: [] }] });
+    calls.length = 0;
+    assert.strictEqual(await pm.advanceSlot(2), true);
+    assert.deepStrictEqual(calls, [undefined], 'a manual advance passes no auto flag');
+});
+
+test('an automatic advance refused as stale stays quiet; a manual one tells the admin', async () => {
+    const mk = () => ({
+        status: 'playing',
+        currentPhase: { name: 'matches_in_progress', roundNumber: 1, startedAt: '2026-12-08T17:00:00.000Z', slots: { 1: 'lobby', 2: 'setup' } },
+        teams: [], players: {},
+        gameQueue: [{ id: 1, matchNumber: 1, status: 'pending', slot: 1, roundNumber: 1, teams: [{ id: 'TEAM_A', playerIds: [] }, { id: 'TEAM_B', playerIds: [] }] }]
+    });
+    const statuses = [];
+    const refused = async () => false;
+    const pm = new PhaseManager(mk(), { uiManager: { showStatus: (m) => statuses.push(m) }, saveCallback: refused, logActionCallback: () => {} });
+    pm.renderPhaseIndicator = () => {};
+    assert.strictEqual(await pm.advanceSlot(1, false, { auto: true }), false);
+    assert.deepStrictEqual(statuses, [], 'no "Phase not changed" status for an automatic step');
+    const pm2 = new PhaseManager(mk(), { uiManager: { showStatus: (m) => statuses.push(m) }, saveCallback: refused, logActionCallback: () => {} });
+    pm2.renderPhaseIndicator = () => {};
+    assert.strictEqual(await pm2.advanceSlot(1), false);
+    assert.ok(statuses.some(s => /Phase not changed/.test(s)), 'the manual step still gets the notice');
+});

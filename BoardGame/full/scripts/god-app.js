@@ -47,7 +47,7 @@ class GodApp {
     // ------------------------------------------------------------------
 
     init() {
-        const save = (triggerBtn) => this.saveGameState(triggerBtn);
+        const save = (triggerBtn, opts) => this.saveGameState(triggerBtn, opts);
         const refresh = () => this.updateDisplay();
 
         // Structured action logger
@@ -186,7 +186,7 @@ class GodApp {
         // ScoringCeremony — animated scoring sequence (Phase 3)
         if (typeof ScoringCeremony !== 'undefined') {
             this.ceremony = new ScoringCeremony(this.gameState, {
-                saveCallback: (btn) => this.saveGameState(btn),
+                saveCallback: (btn, opts) => this.saveGameState(btn, opts),
                 logActionCallback: logAction,
                 getActionLogEntries: async (round) => {
                     const result = await this.actionLogger.getActions({
@@ -1104,7 +1104,7 @@ class GodApp {
     // Persistence
     // ------------------------------------------------------------------
 
-    async saveGameState(triggerBtn) {
+    async saveGameState(triggerBtn, opts = {}) {
         if (!this.gameState?.teams || !this._currentTournamentId) {
             this.ui.showStatus('No game state to save', 'warning');
             return false;
@@ -1136,6 +1136,11 @@ class GodApp {
         } catch (error) {
             if (typeof VersionedSave !== 'undefined' && VersionedSave.isStale(error)) {
                 console.warn('[save] not saved, stale state:', error.message);
+                if (opts && opts.auto) {
+                    // Same rule as admin.js: an automatic step another page already saved stays quiet.
+                    console.info('[save] automatic step already saved by another page');
+                    return false;
+                }
                 if (typeof showToast === 'function') showToast('Another admin changed the tournament a moment ago. Your last change was NOT saved; this page now shows the latest state.', 'warning', 8000);
                 this.ui.showStatus('Not saved: changed on another device', 'error');
                 return false;
