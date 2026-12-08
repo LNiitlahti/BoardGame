@@ -1160,13 +1160,15 @@
       let tournamentName = null;
       try {
         const tournamentDoc = await db.collection('tournaments').doc(userData.assignedTournamentId).get();
-        if (tournamentDoc.exists) {
-          const tournamentData = tournamentDoc.data();
-          tournamentName = tournamentData.name || null;
-          // Onboarding is only actionable before the tournament starts
-          // playing — once it's underway (or finished), stop nagging.
-          if (tournamentData.status && tournamentData.status !== 'setup') return;
-        }
+        // The tournament is gone (deleted after a test, owner 2026-12-08):
+        // the assignment on the user document is stale and onboarding would
+        // only land on "Tournament not found", so show nothing at all.
+        if (!tournamentDoc.exists) return;
+        const tournamentData = tournamentDoc.data();
+        tournamentName = tournamentData.name || null;
+        // Onboarding is only actionable before the tournament starts
+        // playing — once it's underway (or finished), stop nagging.
+        if (tournamentData.status && tournamentData.status !== 'setup') return;
       } catch (e) {
         console.warn('[Home] Could not load tournament name for assignment banner:', e);
       }
