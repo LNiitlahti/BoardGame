@@ -346,6 +346,7 @@ Juha may change games or order. Do this:
 - With the kill switch Enabled, players are moved automatically when a lobby opens and are sent back when a result is confirmed. This is silent. admin.html shows no sign of it.
 - Where to look: god.html, tab "Discord", table "Activity". The optional status channel in Discord also shows reports.
 - Buttons in the Activity section: "Move now - match 1", "Move now - match 2", "Move now - challenge". Use them if the automatic move did not happen.
+- A player who walks into the right channel BY HAND does not turn green: nothing watches Discord, only a successful bot move sets the flag. When the lobby opens the bot retries a player who is not in any voice channel for about two minutes (1, 2, 4, 8, 16, 32, 57 s), so anyone who joins voice inside that window is moved and goes green. After that window press "Move now" for the slot (moving a player who is already in the right channel still counts as a move), or "Force all ready" in the lobby panel.
 - "Move now - challenge" may find no channel (FEATURES finding 13). If so, move people by hand. The automatic pull for challenges uses the Challenge 1-4 channels you mapped and is not affected.
 - If a move does not happen: ask the players to join the right voice channel by hand. This never blocks the game. Do not stop the flow for Discord.
 - A player who is not linked to a Discord member (section 2.3) is never moved. Check the Player Links list when someone says "I was not moved".

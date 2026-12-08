@@ -252,3 +252,20 @@ test('legacy side players resolve their uid from the registry, then the roster, 
     // new shape unchanged
     assert.deepStrictEqual(d._getMatchTeamPlayers({ id: 'TEAM_A', playerIds: ['a1', 'r1'] }).map(p => p.uid), ['ua1', 'ur1']);
 });
+
+// ── readiness dots only while the slot is in its lobby (owner 2026-12-08) ──
+
+test('match group: readiness dots render in the lobby only, never in setup or live', () => {
+    const data = { teams, players, lobbyReady: { ua1: { discord: true } } };
+    const m = match(1, { slot: 1 });
+    const d = dm(data);
+    const lobby = d._renderMatchGroup(m, data, 'lobby');
+    assert.strictEqual((lobby.match(/dm-dual-ready-indicator/g) || []).length, 4, 'one headphone dot per player in the lobby');
+    assert.ok(lobby.includes('#22c55e'), 'the ready player is green');
+    for (const state of ['setup', 'playing']) {
+        const html = d._renderMatchGroup(m, data, state);
+        assert.ok(!html.includes('dm-dual-ready-indicator'), `no dots in ${state}`);
+        assert.strictEqual((html.match(/dm-dual-ready-name/g) || []).length, 4, `names still listed in ${state}`);
+    }
+    assert.ok(d._renderMatchGroup(m, data).includes('dm-dual-ready-indicator'), 'default is the lobby look');
+});

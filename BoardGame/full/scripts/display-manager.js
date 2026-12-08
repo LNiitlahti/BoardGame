@@ -1579,9 +1579,16 @@ class DisplayManager {
      * badge alone can't show. Each match card gets its own LIVE/WAITING
      * tag straight from that queue entry's own `status`.
      */
-    _renderMatchGroup(m, data) {
+    _renderMatchGroup(m, data, slotState = 'lobby') {
         const lobbyReady = data.lobbyReady || {};
         const needLobby = data.lobbyConfirmRequired === true;
+        // Readiness is one flag per PLAYER, reset when a slot's lobby opens and
+        // set again by the bot's move. It only means something while that slot
+        // is in its lobby: in setup the players are still in the other match's
+        // channel (the same ten players sit in both 5v5 slots), and once the
+        // match is live the flags are moot. So the dots show in the lobby only
+        // (owner's manual test 2026-12-08: green for match 2 while in match 1).
+        const showReady = slotState === 'lobby';
         const dotSvg = (ready) => `<svg class="icon" viewBox="0 0 24 24" fill="currentColor" style="color:${ready ? '#22c55e' : '#ef4444'}"><circle cx="12" cy="12" r="8"/></svg>`;
 
         const gameName = this._getGameDisplayName(m.game || m.gameType);
@@ -1597,11 +1604,14 @@ class DisplayManager {
                 const r = lobbyReady[p.uid] || {};
                 const gl = !needLobby || r.gameLobby === true || r.ready === true;
                 const dc = r.discord === true || r.ready === true;
+                const indicators = showReady
+                    ? `${needLobby ? `<span class="dm-dual-ready-indicator">${dotSvg(gl)}${ICON_SVGS.gamepad2}</span>` : ''}
+                        <span class="dm-dual-ready-indicator">${dotSvg(dc)}${ICON_SVGS.headphones}</span>`
+                    : '';
                 return `
                     <div class="dm-dual-ready-row">
                         <span class="dm-dual-ready-name" style="color:${color};">${name}</span>
-                        ${needLobby ? `<span class="dm-dual-ready-indicator">${dotSvg(gl)}${ICON_SVGS.gamepad2}</span>` : ''}
-                        <span class="dm-dual-ready-indicator">${dotSvg(dc)}${ICON_SVGS.headphones}</span>
+                        ${indicators}
                     </div>`;
             }).join('');
             const side = `<div class="dm-dual-ready-side">${playersHTML}</div>`;
@@ -1714,7 +1724,7 @@ class DisplayManager {
                     ? completed.map(m => this._renderMatchResult(m)).join('')
                     : `<div class="dm-dual-slot-status">Complete</div>`;
             } else if (active.length > 0) {
-                bodyHTML = active.map(m => this._renderMatchGroup(m, data)).join('');
+                bodyHTML = active.map(m => this._renderMatchGroup(m, data, sub)).join('');
             } else if (sub === 'lobby') {
                 bodyHTML = `<div class="dm-dual-slot-status">Waiting for players...</div>`;
             } else {
