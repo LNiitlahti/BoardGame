@@ -91,6 +91,20 @@ async function waitFor(page, fn, arg, timeout) {
       const before = await read();
       await ph.tap('#drinkCounterSection .drink-btn');
       c.check('drink counter +1 within 5 s', await waitFor(ph, b => Number(document.querySelector('#drinkCounterBody .drink-total strong')?.textContent) === b + 1, before, 5000), `before ${before}, after ${await read()}`);
+      // Spam guard: the second tap inside the 10 s cooldown is refused (buttons disabled, countdown shown).
+      const disabledNow = await ph.evaluate(() => [...document.querySelectorAll('#drinkCounterBody .drink-btn')].every(b => b.disabled));
+      c.check('drink buttons disabled right after a tap', disabledNow, await text(ph, '#drinkCounterBody .drink-cooldown'));
+      await ph.evaluate(() => window.logDrink('beer'));
+      await sleep(1500);
+      c.check('second tap inside the cooldown adds nothing', await read() === before + 1, `total ${await read()}, expected ${before + 1}`);
+      // Misclick: "-1" takes one back straight away (own cooldown), then is disabled for 10 s.
+      await ph.tap('#drinkCounterSection .drink-remove-btn:not([disabled])');
+      c.check('drink -1 takes the misclick back within 5 s', await waitFor(ph, b => Number(document.querySelector('#drinkCounterBody .drink-total strong')?.textContent) === b, before, 5000), `before ${before}, after ${await read()}`);
+      const removeDisabled = await ph.evaluate(() => [...document.querySelectorAll('#drinkCounterBody .drink-remove-btn')].every(b => b.disabled));
+      c.check('-1 buttons disabled right after a removal', removeDisabled, await text(ph, '#drinkCounterBody .drink-cooldown'));
+      await ph.evaluate(() => document.querySelector('#drinkCounterSection')?.scrollIntoView({ block: 'center' }));
+      await sleep(400);
+      await shot(ph, '03-phone-drink-counter');
     } else c.note('drink counter', 'not visible');
 
     // 7. Challenge.

@@ -1981,6 +1981,11 @@ body.effect-hex-images .hex-label { z-index: 1; }
 .drink-btn-label { font-size: 13px; opacity: 0.8; }
 .drink-btn-count { font-size: 22px; font-weight: 700; }
 .drink-total { margin-top: 12px; text-align: center; opacity: 0.8; }
+.drink-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.drink-cooldown { margin-top: 6px; text-align: center; font-size: 12px; color: #c8b37e; opacity: 0.9; }
+.drink-remove-row { display: flex; gap: 10px; margin-top: 8px; }
+.drink-remove-btn { flex: 1; min-width: 0; padding: 6px 8px; font-size: 12px; opacity: 0.75; background: transparent; border: 1px solid rgba(200, 179, 126, 0.35); }
+.drink-remove-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
 /* Rank number: only shown in the phone standings list below */
 .sc-rank { display: none; }

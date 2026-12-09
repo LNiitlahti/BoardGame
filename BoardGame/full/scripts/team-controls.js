@@ -3358,12 +3358,59 @@ window.addEventListener('beforeunload', () => {
  * Called from the same snapshot callback as every other team.html renderer,
  * so the numbers update live as teammates log their own.
  */
+// One drink per DRINK_COOLDOWN_MS per player, on this device: the buttons
+// were spammable (owner's manual test 2026-12-08). A courtesy limiter only --
+// the write is a plain increment the rules cannot rate-limit -- so it is
+// honest about what it is: it stops accidental double taps and casual
+// button mashing, not a determined cheater.
+// Removing one (a misclick) has its own 10 s cooldown, separate from adding,
+// so a wrong tap can be taken back at once instead of after the add wait.
+const DRINK_COOLDOWN_MS = 10000;
+let _drinkCooldownUntil = 0;
+let _drinkRemoveCooldownUntil = 0;
+let _drinkCooldownTimer = null;
+
+function _drinkCooldownLeftMs() {
+    return Math.max(0, _drinkCooldownUntil - Date.now());
+}
+
+function _drinkRemoveCooldownLeftMs() {
+    return Math.max(0, _drinkRemoveCooldownUntil - Date.now());
+}
+
+// One shared ticker redraws the countdowns once a second and stops when both
+// cooldowns have run out (the last tick re-enables the buttons).
+function _ensureDrinkCooldownTicker() {
+    if (_drinkCooldownTimer) return;
+    _drinkCooldownTimer = setInterval(() => {
+        renderDrinkCounter();
+        if (_drinkCooldownLeftMs() === 0 && _drinkRemoveCooldownLeftMs() === 0) {
+            clearInterval(_drinkCooldownTimer);
+            _drinkCooldownTimer = null;
+        }
+    }, 1000);
+}
+
+function _startDrinkCooldown() {
+    _drinkCooldownUntil = Date.now() + DRINK_COOLDOWN_MS;
+    _ensureDrinkCooldownTicker();
+}
+
+function _startDrinkRemoveCooldown() {
+    _drinkRemoveCooldownUntil = Date.now() + DRINK_COOLDOWN_MS;
+    _ensureDrinkCooldownTicker();
+}
+
 function renderDrinkCounter() {
     const container = document.getElementById('drinkCounterBody');
     if (!container || !currentUser) return;
 
     const entry = (gameData?.drinkCounts || {})[currentUser.uid] || {};
     const total = window.DrinkCounter.totalFor(entry);
+    const leftMs = _drinkCooldownLeftMs();
+    const cooling = leftMs > 0;
+    const removeLeftMs = _drinkRemoveCooldownLeftMs();
+    const removeCooling = removeLeftMs > 0;
 
     // Vector line icons (ICON_SVGS), matching the rest of the page's icon
     // language, rather than raw color emoji -- keyed here rather than in
@@ -3373,16 +3420,32 @@ function renderDrinkCounter() {
     const DRINK_ICON_KEYS = { soft: 'cupSoda', beer: 'beerMug' };
 
     const buttonsHTML = window.DrinkCounter.DRINK_TYPES.map(type => `
-        <button class="btn drink-btn" onclick="logDrink('${type.id}')">
+        <button class="btn drink-btn" onclick="logDrink('${type.id}')" ${cooling ? 'disabled' : ''}>
             <span class="drink-btn-icon">${ICON_SVGS[DRINK_ICON_KEYS[type.id]] || ''}</span>
             <span class="drink-btn-label">${type.label}</span>
             <span class="drink-btn-count">${Number(entry[type.id]) || 0}</span>
         </button>
     `).join('');
 
+    // "Remove one" per type, for a misclick. Disabled at zero and during the
+    // removal cooldown.
+    const removeHTML = window.DrinkCounter.DRINK_TYPES.map(type => {
+        const count = Number(entry[type.id]) || 0;
+        const off = removeCooling || count <= 0;
+        return `
+        <button class="btn drink-remove-btn" data-drink="${type.id}" onclick="removeDrink('${type.id}')" ${off ? 'disabled' : ''}
+                title="Logged one by mistake? Take it back.">&minus;1 ${type.label}</button>`;
+    }).join('');
+
+    const notes = [];
+    if (cooling) notes.push(`Next one in ${Math.ceil(leftMs / 1000)} s`);
+    if (removeCooling) notes.push(`Remove again in ${Math.ceil(removeLeftMs / 1000)} s`);
+
     container.innerHTML = `
         <div class="drink-btn-row">${buttonsHTML}</div>
+        <div class="drink-remove-row">${removeHTML}</div>
         <div class="drink-total">Your total: <strong>${total}</strong></div>
+        ${notes.length ? `<div class="drink-cooldown">${notes.join(' &middot; ')}</div>` : ''}
     `;
 }
 
@@ -3405,6 +3468,13 @@ async function logDrink(typeId) {
         console.warn(`[Team Controls] logDrink('${typeId}') ignored — unknown drink type`);
         return;
     }
+    if (_drinkCooldownLeftMs() > 0) {
+        renderDrinkCounter();
+        return false;
+    }
+    // Arm the cooldown before the write so a double tap never gets two in.
+    _startDrinkCooldown();
+    renderDrinkCounter();
 
     try {
         const db = firebase.firestore();
@@ -3418,11 +3488,54 @@ async function logDrink(typeId) {
         });
 
         console.log(`[Team Controls] Logged a ${typeId}`);
+        return true;
     } catch (error) {
+        // Nothing was written, so do not make the player wait for it.
+        _drinkCooldownUntil = 0;
+        renderDrinkCounter();
         console.error('[Team Controls] Error logging drink:', error);
         // Surface it rather than letting the button look merely unresponsive.
         // A quota wall (429 resource-exhausted) reads exactly like a dead
         // button otherwise.
         showStatus('Could not log that drink: ' + error.message, 'error');
+    }
+}
+
+/**
+ * Take back one drink of a type (a misclick). Refused at zero, so a count
+ * never goes below 0 from this page, and limited to one removal per
+ * DRINK_COOLDOWN_MS so the minus button cannot be mashed either.
+ *
+ * @param {string} typeId - a DRINK_TYPES id ('soft' | 'beer')
+ * @returns {Promise<boolean|undefined>} true written, false refused
+ */
+async function removeDrink(typeId) {
+    if (!currentUser || !currentTournamentId) return;
+    if (!window.DrinkCounter.DRINK_TYPES.some(t => t.id === typeId)) {
+        console.warn(`[Team Controls] removeDrink('${typeId}') ignored — unknown drink type`);
+        return;
+    }
+    const uid = currentUser.uid;
+    const count = Number(((gameData?.drinkCounts || {})[uid] || {})[typeId]) || 0;
+    if (count <= 0 || _drinkRemoveCooldownLeftMs() > 0) {
+        renderDrinkCounter();
+        return false;
+    }
+    _startDrinkRemoveCooldown();
+    renderDrinkCounter();
+
+    try {
+        const db = firebase.firestore();
+        await db.collection('tournaments').doc(currentTournamentId).update({
+            [`drinkCounts.${uid}.${typeId}`]: firebase.firestore.FieldValue.increment(-1),
+            [`drinkCounts.${uid}.updatedAt`]: new Date().toISOString()
+        });
+        console.log(`[Team Controls] Removed a ${typeId}`);
+        return true;
+    } catch (error) {
+        _drinkRemoveCooldownUntil = 0;
+        renderDrinkCounter();
+        console.error('[Team Controls] Error removing drink:', error);
+        showStatus('Could not remove that drink: ' + error.message, 'error');
     }
 }
