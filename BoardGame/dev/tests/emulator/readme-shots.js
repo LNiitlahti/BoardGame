@@ -213,7 +213,9 @@ async function walkTo(target) {
     const now = await flow.phaseName(admin);
     if (now === target) return now;
     if ((now === PHASE.HEX1 || now === PHASE.HEX2) && await admin.$eval('#flowPrimaryBtn', b => b.disabled).catch(() => true)) await placeOwedHexes();
-    if (now === PHASE.MATCHES) throw new Error(`walkTo(${target}) reached Matches; play the slots first`);
+    // A phase with nothing to do (no hex owed, no challenge) can be passed straight to Matches:
+    // stop there and let the caller play the slots.
+    if (now === PHASE.MATCHES) return now;
     await flow.clickPrimary(admin).catch(async () => { await sleep(1500); await flow.resolveFlowConfirm(admin).catch(() => {}); });
     await sleep(600);
   }
