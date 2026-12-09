@@ -1,3 +1,4 @@
 # Kept in the repo, left out of release archives (GitHub "Source code" zips use git archive)
 /progress.html export-ignore
 /progress-screenshots/ export-ignore
+/reports/ export-ignore
