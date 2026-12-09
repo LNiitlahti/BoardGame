@@ -6,7 +6,7 @@ BoardGame is a real-time tournament management system that adds a hex-grid terri
 
 Designed for LAN events. Runs in any browser. Syncs across every screen in real time.
 
-![Hero screenshot of the hex board during a live tournament](BoardGame/docs/images/hero-board.png)
+![The tournament's opening cinematic: the hex board with a player's name flashing in their team colour](BoardGame/docs/images/cinematic.jpg)
 
 ## The Concept
 
@@ -56,15 +56,12 @@ At a LAN tournament, an admin queues matches from a central dashboard. Teams pla
 
 ## Screenshots
 
-| Admin Dashboard | Spectator Board | Statistics |
+| Setup night: seated onboarding | Admin dashboard | Spectator TV |
 |:-:|:-:|:-:|
-| ![Admin panel](BoardGame/docs/images/admin-panel.png) | ![Hex board](BoardGame/docs/images/hero-board.png) | ![Stats](BoardGame/docs/images/stats-page.png) |
-| Manage matches, teams, and the board | Live TV display (1920x1080) | Charts, leaderboards, and export |
+| ![Seated onboarding TV](BoardGame/docs/images/tv-onboarding-seated.jpg) | ![Admin dashboard](BoardGame/docs/images/admin-match-live.jpg) | ![Spectator TV](BoardGame/docs/images/tv-match-live.jpg) |
+| Every player's setup progress, laid out by where they sit | Running a live 5v5 from the guided match flow | The live match and the standings on the big screen |
 
-| Player Onboarding | Room Layout | Login |
-|:-:|:-:|:-:|
-| ![Onboarding](BoardGame/docs/images/onboarding.png) | ![Room layout](BoardGame/docs/images/room-layout.png) | ![Login screen](BoardGame/docs/images/login-screen.png) |
-| Players join and get assigned | Seating arrangement overview | Authentication page |
+All names in the screenshots are invented: they come from a scripted demo event on the local Firebase emulator (`BoardGame/dev/tests/emulator/readme-shots.js`).
 
 ## Use Cases
 
@@ -120,14 +117,14 @@ For detailed instructions, see the [Setup Guide](BoardGame/docs/guides/SETUP_GUI
 
 ## Project Status
 
-This project is in **active development**, currently at **v1.0.1-alpha**. The lightweight version ran its first live LAN event successfully in February 2026 and proved the concept. Since then, a full-featured version with the OOP module stack (phases, spells, undo/backup, replay, ceremony, and player-facing pages) plus a guided admin flow has taken over as the primary version — it ran its first live LAN event in August 2026, mostly successfully, with remaining rough edges tracked in `docs/guides/EVENT_BUG_REPORTS.md`.
+This project is in **active development**, currently at **v1.1.0-alpha** (December 2026).
 
-A hardening pass following that event closed out most of the live-event bug reports, fixed several real correctness bugs (a Discord challenge-move wiring gap, "Undo Last Action" reaching further back than intended, team.html leaking other teams' matches), and added the touch-friendly admin support, replay/export, and season-standings features described above. See `progress.html` for a detailed log. A few things from that pass — the season-standings page's Firestore permissions, and a couple of tablet/live-screen items — still need a hands-on check before the next event.
+- **February 2026:** the lightweight version ran its first live LAN event and proved the concept.
+- **August 2026:** the full version (phases, spells, undo and backup, replay, player pages, guided admin flow) ran its first LAN event, mostly successfully.
+- **Since then:** the Version 2 board with new tile art, an admin dashboard rebuilt around the phase flow, a player-first TV layout, phone and tablet layouts, shared invite links, a points ledger with undo, and the opening cinematic.
+- **December 2026:** a test campaign before the next LAN: every issue found is tracked and closed in `docs/KNOWN_ISSUES.md` (KI-01 to KI-33), checked by 816 unit tests, an emulator suite that plays whole events, and a scripted rehearsal against the live site.
 
-| Version | Status |
-|---------|--------|
-| Full | **The only version** — the OOP module stack with a guided admin dashboard (next-step prompts, phase gating, safety-rail confirmations) is what runs live events |
-| Lightweight | Retired and removed from the repo 2026-07-31 (see git history if needed) |
+It stays alpha until it has run a real LAN without surprises.
 
 ## Credits
 

@@ -29,7 +29,8 @@ const SCENARIOS = [
   { name: 'rehearsal', file: 'prod-rehearsal.js', timeoutMin: 40 },
   { name: 'tv-soak', file: 'emulator/e2e-em-tv-soak.js', timeoutMin: 70, optional: true },
   { name: 'god-load-probe', file: 'emulator/e2e-em-god-load-probe.js', timeoutMin: 30, optional: true },
-  { name: 'tv-sync-probe', file: 'emulator/e2e-em-tv-sync-probe.js', timeoutMin: 10, optional: true }
+  { name: 'tv-sync-probe', file: 'emulator/e2e-em-tv-sync-probe.js', timeoutMin: 10, optional: true },
+  { name: 'readme-shots', file: 'emulator/readme-shots.js', timeoutMin: 45, optional: true }
 ];
 
 function parseScenarioOutput(text) {
